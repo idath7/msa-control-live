@@ -68,15 +68,7 @@ git pull origin main
 git stash pop
 ```
 
-### 3. Push Perubahan Lokal ke GitHub
-```bash
-git status
-git add .
-git commit -m "Deskripsi perubahan"
-git push origin main
-```
-
-### 4. Setelah `git pull` Selesai
+### 3. Setelah `git pull` Selesai
 1. Tutup jendela CMD server lama, lalu jalankan ulang **`START-ADMIN-OBS.bat`** (atau `npm start`).
 2. Refresh halaman Admin di browser (`Ctrl + F5`).
 3. Di OBS Studio: klik dua kali Browser Source → klik **Refresh cache of current page**.
