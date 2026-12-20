@@ -3,6 +3,7 @@ import { escapeHtml, formatCountdown } from '/js/overlay-common.js';
 
 let appState = null;
 let networkInfo = null;
+let selectedObsBaseUrl = '';
 let clockOffsetMs = 0;
 let selectedSlotKey = 'teamAName';
 let isDraggingSlot = false;
@@ -784,11 +785,56 @@ function renderProfileEditor() {
   }
 }
 
+function getActiveLanUrl() {
+  if (selectedObsBaseUrl && selectedObsBaseUrl !== networkInfo?.localUrl) {
+    return selectedObsBaseUrl;
+  }
+  return networkInfo?.primaryLanUrl || window.location.origin;
+}
+
+function populateNetworkBaseSelect() {
+  const sel = document.getElementById('obsBaseUrlSelect');
+  if (!sel || !networkInfo) return;
+
+  const opts = [];
+  const seen = new Set();
+  const pushOpt = (url, label) => {
+    if (!url || seen.has(url)) return;
+    seen.add(url);
+    opts.push({ url, label });
+  };
+
+  for (const a of networkInfo.lanAddresses || []) {
+    const tag = a.type === 'ethernet' ? 'LAN / Ethernet' : a.type === 'wifi' ? 'WiFi' : a.type === 'virtual' ? 'Virtual' : 'Jaringan';
+    pushOpt(a.url, `${a.url} — ${tag} (${a.interface})`);
+  }
+  if (networkInfo.hostnameUrl) {
+    pushOpt(networkInfo.hostnameUrl, `${networkInfo.hostnameUrl} — Hostname (${networkInfo.hostname})`);
+  }
+  if (networkInfo.localUrl) {
+    pushOpt(networkInfo.localUrl, `${networkInfo.localUrl} — Hanya PC Server ini`);
+  }
+
+  // Default to the real LAN IP (never localhost when LAN addresses exist)
+  if (!selectedObsBaseUrl || !seen.has(selectedObsBaseUrl)) {
+    const originIsLan =
+      window.location.origin.startsWith('http://') &&
+      !window.location.hostname.match(/^(localhost|127\.0\.0\.1)$/i) &&
+      seen.has(window.location.origin);
+    selectedObsBaseUrl = originIsLan ? window.location.origin : networkInfo.primaryLanUrl || opts[0]?.url || window.location.origin;
+  }
+
+  sel.innerHTML = opts
+    .map((o) => `<option value="${escapeHtml(o.url)}" ${o.url === selectedObsBaseUrl ? 'selected' : ''}>${escapeHtml(o.label)}</option>`)
+    .join('');
+}
+
 function renderObsUrlsAndQr() {
-  const base = networkInfo?.localUrl || window.location.origin;
+  populateNetworkBaseSelect();
+  const base = selectedObsBaseUrl || networkInfo?.primaryLanUrl || window.location.origin;
   const overlays = [
     { name: 'In-Game Scoreboard (Utama)', path: '/overlay/ingame', desc: 'Header skor tim, logo, hari/babak, caster & frame kamera.' },
-    { name: 'Waiting / Break Screen', path: '/overlay/waiting', desc: 'Countdown timer, match berikutnya & antrian jadwal.' },
+    { name: 'Waiting / Break Screen', path: '/overlay/waiting', desc: 'Countdown timer, animasi background, frame video 16:9 & jadwal.' },
     { name: 'Match Result / Winner Screen', path: '/overlay/winner', desc: 'Pemenang match, skor akhir, MVP & teaser next match.' },
     { name: 'Lower Third, Ticker & Sponsor', path: '/overlay/lower-third', desc: 'Layer grafis transparan untuk semua scene OBS.' },
     { name: 'Master Switcher (All-in-One)', path: '/overlay/master', desc: '1 Browser Source untuk pindah In-Game / Waiting / Winner dari Admin.' }
@@ -806,13 +852,13 @@ function renderObsUrlsAndQr() {
         </div>
         <div class="btn-row">
           <button class="btn btn-sm btn-primary" data-copy-url="${escapeHtml(fullUrl)}">📋 Salin</button>
-          <a href="${escapeHtml(o.path)}" target="_blank" class="btn btn-sm">↗ Buka</a>
+          <a href="${escapeHtml(fullUrl)}" target="_blank" class="btn btn-sm">↗ Buka</a>
         </div>
       </div>`;
     })
     .join('');
 
-  const lanUrl = networkInfo?.primaryLanUrl || window.location.origin;
+  const lanUrl = getActiveLanUrl();
   document.getElementById('setupLanUrlText').textContent = lanUrl;
   document.getElementById('modalLanUrlText').textContent = lanUrl;
 
@@ -824,11 +870,17 @@ function renderObsUrlsAndQr() {
     document.getElementById('setupQrBox').textContent = err.message;
   }
 
-  const extras = (networkInfo?.lanAddresses || []).slice(1);
+  const extras = [];
+  if (networkInfo?.hostnameUrl && networkInfo.hostnameUrl !== lanUrl) {
+    extras.push(`Hostname: <code>${escapeHtml(networkInfo.hostnameUrl)}</code>`);
+  }
+  for (const a of networkInfo?.lanAddresses || []) {
+    if (a.url !== lanUrl) {
+      extras.push(`<code>${escapeHtml(a.url)}</code> (${escapeHtml(a.interface)})`);
+    }
+  }
   document.getElementById('extraLanList').innerHTML =
-    extras.length > 0
-      ? `IP alternatif: ${extras.map((e) => `<code>${escapeHtml(e.url)}</code> (${escapeHtml(e.interface)})`).join(', ')}`
-      : '';
+    extras.length > 0 ? `Alamat alternatif: ${extras.join(' • ')}` : '';
 }
 
 // =========================================================
@@ -875,8 +927,17 @@ function bindEvents() {
   qrModal.addEventListener('click', (e) => {
     if (e.target === qrModal) qrModal.classList.remove('open');
   });
-  document.getElementById('btnCopyLanUrl').onclick = () => copyText(networkInfo?.primaryLanUrl || location.origin, 'URL WiFi');
-  document.getElementById('btnCopyModalLanUrl').onclick = () => copyText(networkInfo?.primaryLanUrl || location.origin, 'URL WiFi');
+  document.getElementById('btnCopyLanUrl').onclick = () => copyText(getActiveLanUrl(), 'URL Jaringan');
+  document.getElementById('btnCopyModalLanUrl').onclick = () => copyText(getActiveLanUrl(), 'URL Jaringan');
+  document.getElementById('obsBaseUrlSelect').addEventListener('change', (e) => {
+    selectedObsBaseUrl = e.target.value;
+    renderObsUrlsAndQr();
+  });
+  document.getElementById('btnRefreshNetwork').onclick = async () => {
+    selectedObsBaseUrl = '';
+    await loadNetworkInfo();
+    toast('Daftar IP jaringan diperbarui!');
+  };
 
   // Header & setup profile switch
   const handleProfileSwitch = async (e) => {

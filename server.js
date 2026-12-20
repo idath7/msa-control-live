@@ -49,13 +49,23 @@ function makeId(prefix) {
   return `${prefix}-${crypto.randomBytes(4).toString('hex')}`;
 }
 
+function isPrivateLanIpv4(ip) {
+  return (
+    ip.startsWith('192.168.') ||
+    ip.startsWith('10.') ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(ip)
+  );
+}
+
 function getNetworkInfo(port) {
+  const hostname = os.hostname();
   const interfaces = os.networkInterfaces();
   const lanAddresses = [];
   for (const [name, addrs] of Object.entries(interfaces)) {
     if (!addrs) continue;
     for (const info of addrs) {
       if (info.family === 'IPv4' && !info.internal) {
+        if (info.address.startsWith('169.254.')) continue; // Skip link-local APIPA
         const lower = name.toLowerCase();
         const isVirtual =
           lower.includes('virtual') ||
@@ -63,21 +73,40 @@ function getNetworkInfo(port) {
           lower.includes('vbox') ||
           lower.includes('wsl') ||
           lower.includes('hyper-v') ||
-          lower.includes('docker');
+          lower.includes('docker') ||
+          lower.includes('vethernet') ||
+          lower.includes('loopback');
+        const isPrivate = isPrivateLanIpv4(info.address);
+        const isEthernet =
+          lower.includes('ethernet') || lower.includes('eth') || lower.includes('lan');
+        const isWifi =
+          lower.includes('wi-fi') || lower.includes('wifi') || lower.includes('wlan') || lower.includes('wireless');
+
+        let priority = 3;
+        if (!isVirtual && isPrivate && isEthernet) priority = 0;
+        else if (!isVirtual && isPrivate && isWifi) priority = 1;
+        else if (!isVirtual && isPrivate) priority = 2;
+        else if (isVirtual) priority = 4;
+
         lanAddresses.push({
           interface: name,
           address: info.address,
           url: `http://${info.address}:${port}`,
-          priority: isVirtual ? 1 : 0
+          type: isVirtual ? 'virtual' : isEthernet ? 'ethernet' : isWifi ? 'wifi' : 'other',
+          priority
         });
       }
     }
   }
-  lanAddresses.sort((a, b) => a.priority - b.priority);
+  lanAddresses.sort((a, b) => a.priority - b.priority || a.address.localeCompare(b.address));
+  const localUrl = `http://localhost:${port}`;
+  const hostnameUrl = `http://${hostname}:${port}`;
   return {
     port,
-    localUrl: `http://localhost:${port}`,
-    primaryLanUrl: lanAddresses.length > 0 ? lanAddresses[0].url : `http://localhost:${port}`,
+    hostname,
+    hostnameUrl,
+    localUrl,
+    primaryLanUrl: lanAddresses.length > 0 ? lanAddresses[0].url : hostnameUrl,
     lanAddresses
   };
 }
@@ -1043,22 +1072,27 @@ const server = http.createServer(async (req, res) => {
 if (require.main === module) {
   server.listen(PORT, HOST, () => {
     const net = getNetworkInfo(PORT);
+    const primaryBase = net.primaryLanUrl;
     console.log('===============================================================');
-    console.log('  OBS LIVE ADMIN & OVERLAY SYSTEM — READY');
+    console.log('  OBS LIVE ADMIN & OVERLAY SYSTEM — MULTI-PC LAN READY');
     console.log('===============================================================');
-    console.log(`  Admin Lokal   : ${net.localUrl}`);
+    console.log('  AKSES ADMIN (dari PC / HP lain di jaringan lokal yang sama):');
     if (net.lanAddresses.length > 0) {
       net.lanAddresses.forEach((a) => {
-        console.log(`  Admin WiFi    : ${a.url}  (${a.interface})`);
+        console.log(`  • ${a.url}  (${a.interface})`);
       });
     }
+    console.log(`  • ${net.hostnameUrl}  (Hostname PC Server)`);
     console.log('---------------------------------------------------------------');
-    console.log('  URL OBS Browser Source (1920 x 1080):');
-    console.log(`  • In-Game     : ${net.localUrl}/overlay/ingame`);
-    console.log(`  • Waiting     : ${net.localUrl}/overlay/waiting`);
-    console.log(`  • Winner      : ${net.localUrl}/overlay/winner`);
-    console.log(`  • Lower Third : ${net.localUrl}/overlay/lower-third`);
-    console.log(`  • Master All  : ${net.localUrl}/overlay/master`);
+    console.log('  URL OBS BROWSER SOURCE 1920x1080 (untuk PC OBS di LAN):');
+    console.log(`  • In-Game     : ${primaryBase}/overlay/ingame`);
+    console.log(`  • Waiting     : ${primaryBase}/overlay/waiting`);
+    console.log(`  • Winner      : ${primaryBase}/overlay/winner`);
+    console.log(`  • Lower Third : ${primaryBase}/overlay/lower-third`);
+    console.log(`  • Master All  : ${primaryBase}/overlay/master`);
+    console.log('---------------------------------------------------------------');
+    console.log(`  Akses khusus PC Server ini saja : ${net.localUrl}`);
+    console.log(`  Tips: Jika PC lain gagal konek, izinkan TCP port ${net.port} di Windows Firewall.`);
     console.log('===============================================================');
   });
 }

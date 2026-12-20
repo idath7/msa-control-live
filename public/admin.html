@@ -8,7 +8,7 @@
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
-    ⚠️ Anda membuka file ini secara langsung (<code>file://</code>). Jalankan <code>START-ADMIN-OBS.bat</code> lalu buka <code>http://localhost:3456</code> agar Live Preview & sinkronisasi OBS berfungsi.
+    ⚠️ Anda membuka file ini secara langsung (<code>file://</code>). Jalankan <code>START-ADMIN-OBS.bat</code> di PC Server lalu buka <code>http://&lt;IP-LAN-SERVER&gt;:3456</code> (atau <code>http://localhost:3456</code> di PC Server) agar Live Preview & sinkronisasi OBS berfungsi.
   </div>
   <!-- TOP STICKY BAR -->
   <header class="topbar">
@@ -1128,25 +1128,30 @@
           <div class="card">
             <div class="card-head">
               <div class="card-title">🎥 URL OBS Browser Source (1920 × 1080)</div>
+              <button class="btn btn-sm" id="btnRefreshNetwork" title="Deteksi ulang IP jaringan lokal">🔄 Refresh IP</button>
+            </div>
+            <div class="field" style="margin-bottom:10px;">
+              <label>Alamat Server untuk PC OBS (Jaringan Lokal / LAN)</label>
+              <select class="select" id="obsBaseUrlSelect"></select>
             </div>
             <p class="muted" style="margin-bottom:12px;">
-              Di OBS Studio: klik <b>+ Sources → Browser</b>, tempel URL di bawah, atur Width <b>1920</b> dan Height <b>1080</b>, lalu centang <i>Shutdown source when not visible</i> (opsional).
+              Di PC OBS Studio: klik <b>+ Sources → Browser</b>, tempel URL LAN di bawah, atur Width <b>1920</b> dan Height <b>1080</b>. Semua PC OBS & PC/HP Admin yang satu jaringan lokal langsung sinkron realtime.
             </p>
             <div class="item-list" id="obsUrlsList"></div>
           </div>
 
           <div class="card">
             <div class="card-head">
-              <div class="card-title">📱 Kontrol Multi-Device (WiFi Lokal)</div>
+              <div class="card-title">📱 Kontrol Multi-PC & HP (Jaringan Lokal)</div>
             </div>
             <div class="qr-panel">
               <div class="qr-box" id="setupQrBox"></div>
-              <div style="font-weight:800; font-size:15px;" id="setupLanUrlText">Memuat IP WiFi...</div>
+              <div style="font-weight:800; font-size:15px;" id="setupLanUrlText">Memuat IP jaringan...</div>
               <p class="muted">
-                Scan QR Code ini dari HP atau buka URL di laptop lain yang terhubung ke <b>WiFi / Router yang sama</b>. Semua perubahan skor dan overlay langsung sinkron realtime!
+                Scan QR Code ini dari HP atau buka URL di PC/laptop lain dalam <b>jaringan LAN / WiFi yang sama</b>. Jika PC lain belum bisa mengakses, izinkan <b>TCP port 3456</b> di Windows Firewall PC Server.
               </p>
               <div class="btn-row" style="justify-content:center;">
-                <button class="btn btn-sm btn-primary" id="btnCopyLanUrl">📋 Salin URL WiFi</button>
+                <button class="btn btn-sm btn-primary" id="btnCopyLanUrl">📋 Salin URL Jaringan</button>
               </div>
               <div id="extraLanList" class="muted" style="font-size:12px;"></div>
             </div>
@@ -1166,8 +1171,8 @@
       <div class="qr-panel" style="background:transparent; border:0; padding:6px;">
         <div class="qr-box" id="modalQrBox"></div>
         <div style="font-weight:800; font-size:15px;" id="modalLanUrlText">...</div>
-        <p class="muted">Pastikan HP dan PC OBS terhubung di jaringan WiFi yang sama.</p>
-        <button class="btn btn-primary" id="btnCopyModalLanUrl">📋 Salin Alamat WiFi</button>
+        <p class="muted">Pastikan PC OBS, PC Admin, dan HP berada di jaringan LAN / WiFi yang sama dengan PC Server.</p>
+        <button class="btn btn-primary" id="btnCopyModalLanUrl">📋 Salin URL Jaringan</button>
       </div>
     </div>
   </div>

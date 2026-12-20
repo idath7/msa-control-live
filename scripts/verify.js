@@ -101,6 +101,9 @@ async function main() {
 
     const net = await (await fetch(`${base}/api/network`)).json();
     assert.ok(net.localUrl.includes(String(port)));
+    assert.ok(net.hostname && net.hostnameUrl.includes(String(port)));
+    assert.ok(net.primaryLanUrl && net.primaryLanUrl.includes(String(port)));
+    assert.ok(Array.isArray(net.lanAddresses));
     console.log('[Verify] PASS: Initial state & network info');
 
     // 3. Verify realtime SSE receives live updates
