@@ -411,7 +411,125 @@ function renderLiveTab() {
   }
 }
 
+function normalizeNameClient(name) {
+  return String(name || '').replace(/\s+/g, ' ').trim().toUpperCase();
+}
+
+function parseMatchupLineClient(rawLine) {
+  const line = String(rawLine || '').trim();
+  if (!line) return null;
+
+  let scheduledTime = '';
+  let body = line;
+  const timePipe = body.match(/^(\d{1,2}[:.]\d{2})\s*[|\t]\s*(.+)$/);
+  if (timePipe) {
+    scheduledTime = timePipe[1].replace('.', ':');
+    body = timePipe[2].trim();
+  }
+
+  let teamA = '';
+  let teamB = '';
+
+  if (body.includes('\t')) {
+    const cols = body.split('\t').map((c) => c.trim()).filter(Boolean);
+    if (cols.length >= 3 && /^(vs\.?|v\.?s\.?|-|x)$/i.test(cols[1])) {
+      teamA = cols[0];
+      teamB = cols[2];
+    } else if (cols.length >= 2) {
+      teamA = cols[0];
+      teamB = cols[1];
+    }
+  }
+  if (!teamA && body.includes('|')) {
+    const cols = body.split('|').map((c) => c.trim()).filter(Boolean);
+    if (cols.length >= 3 && /^(vs\.?|v\.?s\.?|-|x)$/i.test(cols[1])) {
+      teamA = cols[0];
+      teamB = cols[2];
+    } else if (cols.length >= 2) {
+      teamA = cols[0];
+      teamB = cols[1];
+    }
+  }
+  if (!teamA) {
+    const vsSplit = body.split(/\s+(?:vs\.?|v\.s\.?)\s+/i);
+    if (vsSplit.length >= 2) {
+      teamA = vsSplit[0];
+      teamB = vsSplit.slice(1).join(' ');
+    }
+  }
+
+  teamA = normalizeNameClient(teamA);
+  teamB = normalizeNameClient(teamB);
+  if (!teamA || !teamB) return null;
+  if (/^(TIM|TEAM|NAMA|PESERTA)\s*(A|1|KIRI)?$/i.test(teamA) && /^(TIM|TEAM|NAMA|PESERTA)\s*(B|2|KANAN)?$/i.test(teamB)) {
+    return null;
+  }
+  return { teamA, teamB, scheduledTime };
+}
+
+function addMinutesClient(hhmm, addMin) {
+  const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(hhmm || '').trim());
+  if (!m) return '';
+  const total = (Number(m[1]) * 60 + Number(m[2]) + addMin) % (24 * 60);
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function renderBulkMatchPreview() {
+  const ta = document.getElementById('bulkMatchesText');
+  const wrap = document.getElementById('bulkMatchPreviewWrap');
+  const tbody = document.getElementById('bulkMatchPreviewBody');
+  const btn = document.getElementById('btnBulkImportMatches');
+  if (!ta || !wrap || !tbody || !btn) return;
+
+  const lines = ta.value.split(/\r?\n/);
+  const pairs = [];
+  for (const l of lines) {
+    const p = parseMatchupLineClient(l);
+    if (p) pairs.push(p);
+  }
+
+  if (pairs.length === 0) {
+    wrap.style.display = 'none';
+    tbody.innerHTML = '';
+    btn.textContent = '⚡ Import Peserta & Buat Jadwal';
+    return;
+  }
+
+  const existingNames = new Set((appState?.teams || []).map((t) => normalizeNameClient(t.name)));
+  const newUnique = new Set();
+  const startTime = document.getElementById('bulkMatchStartTime')?.value.trim() || '';
+  const intervalMin = Math.max(5, Math.min(360, Number(document.getElementById('bulkMatchInterval')?.value) || 60));
+
+  const tagFor = (name) => {
+    if (existingNames.has(name)) return `<span class="vs-tag vs-tag-exists">ADA</span>`;
+    newUnique.add(name);
+    return `<span class="vs-tag vs-tag-new">BARU</span>`;
+  };
+
+  tbody.innerHTML = pairs
+    .map((p, i) => {
+      const jam = p.scheduledTime || (startTime ? addMinutesClient(startTime, i * intervalMin) : '—');
+      return `
+      <tr>
+        <td style="text-align:center; color:var(--text-muted);">${i + 1}</td>
+        <td class="vs-cell-left">${escapeHtml(p.teamA)}${tagFor(p.teamA)}</td>
+        <td class="vs-cell-mid">VS</td>
+        <td class="vs-cell-right">${tagFor(p.teamB)}${escapeHtml(p.teamB)}</td>
+        <td style="text-align:center; color:var(--text-muted);">${escapeHtml(jam)}</td>
+      </tr>`;
+    })
+    .join('');
+
+  wrap.style.display = 'block';
+  btn.textContent = `⚡ Import ${newUnique.size} Tim Baru & ${pairs.length} Match`;
+}
+
 function renderMatchesTab() {
+  // Sync default day/stage for bulk import when user isn't editing them
+  setInputSafe('bulkMatchDay', appState.live?.day ?? 1);
+  setInputSafe('bulkMatchStage', appState.live?.stage ?? '8 BESAR');
+  renderBulkMatchPreview();
+
   // Populate new match selects without losing user selection if valid
   const selA = document.getElementById('newMatchTeamA');
   const selB = document.getElementById('newMatchTeamB');
@@ -1254,6 +1372,37 @@ function bindEvents() {
       toast('Logo tim diperbarui!');
     }
   });
+
+  // Matches tab: Bulk VS import (Excel / Word / WhatsApp)
+  const bulkMatchesText = document.getElementById('bulkMatchesText');
+  bulkMatchesText.addEventListener('input', renderBulkMatchPreview);
+  document.getElementById('bulkMatchStartTime').addEventListener('input', renderBulkMatchPreview);
+  document.getElementById('bulkMatchInterval').addEventListener('input', renderBulkMatchPreview);
+  document.getElementById('btnBulkMatchClear').onclick = () => {
+    bulkMatchesText.value = '';
+    renderBulkMatchPreview();
+  };
+  document.getElementById('btnBulkImportMatches').onclick = async () => {
+    const text = bulkMatchesText.value.trim();
+    if (!text) {
+      toast('Paste tabel daftar pertandingan (TIM A VS TIM B) terlebih dahulu', true);
+      return;
+    }
+    const res = await api('/api/matches/bulk', 'POST', {
+      text,
+      bestOf: Number(document.getElementById('bulkMatchBo').value) || 3,
+      day: Number(document.getElementById('bulkMatchDay').value) || appState.live?.day || 1,
+      stage: document.getElementById('bulkMatchStage').value.trim() || appState.live?.stage || '8 BESAR',
+      startTime: document.getElementById('bulkMatchStartTime').value.trim(),
+      intervalMin: Number(document.getElementById('bulkMatchInterval').value) || 60,
+      loadFirst: document.getElementById('bulkMatchLoadFirst').checked
+    });
+    const sum = res.importSummary || {};
+    bulkMatchesText.value = '';
+    document.getElementById('bulkMatchLoadFirst').checked = false;
+    renderBulkMatchPreview();
+    toast(`${sum.matchesCreated || 0} match ditambahkan (${sum.teamsCreated || 0} tim baru, ${sum.teamsReused || 0} tim sudah ada)!`);
+  };
 
   // Matches tab: Add match & filter & CSV export
   document.getElementById('matchFilterSelect').addEventListener('change', renderMatchesTab);

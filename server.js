@@ -379,6 +379,112 @@ function handleUpload(body) {
   return { url: `/uploads/${safeCat}/${finalName}`, filename: finalName, size: buffer.length };
 }
 
+function normalizeTeamName(name) {
+  return String(name || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toUpperCase();
+}
+
+function generateShortTag(name) {
+  const clean = normalizeTeamName(name).replace(/[()]/g, ' ');
+  const tokens = clean.split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return 'TM';
+
+  // Keep suffix like A/B if present (e.g. SMPN 1 PUGER A -> S1PA)
+  let suffix = '';
+  if (tokens.length >= 2 && /^[A-Z0-9]{1}$/.test(tokens[tokens.length - 1]) && isNaN(tokens[tokens.length - 1])) {
+    suffix = tokens.pop();
+  }
+
+  let base = '';
+  for (const tk of tokens) {
+    if (tk === 'MTS' || tk === 'MTSN') base += 'M';
+    else if (tk === 'SMP' || tk === 'SMPN') base += 'S';
+    else if (tk === 'SMA' || tk === 'SMAN') base += 'A';
+    else if (tk === 'SMK' || tk === 'SMKN') base += 'K';
+    else if (tk === 'MAN' || tk === 'MA') base += 'M';
+    else if (/^\d+$/.test(tk)) base += tk;
+    else {
+      const sub = tk.replace(/[^A-Z0-9]/g, '');
+      if (sub) base += sub[0];
+    }
+  }
+  const combined = (base + suffix).replace(/[^A-Z0-9]/g, '');
+  if (combined.length >= 2) return combined.slice(0, 6);
+  return clean.replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'TM';
+}
+
+function parseMatchupLine(rawLine) {
+  const line = String(rawLine || '').trim();
+  if (!line) return null;
+
+  let scheduledTime = '';
+  let body = line;
+
+  // Support optional leading time like "13:00 | TIM A VS TIM B" or "13:00\tTIM A\tVS\tTIM B"
+  const timePipe = body.match(/^(\d{1,2}[:.]\d{2})\s*[|\t]\s*(.+)$/);
+  if (timePipe) {
+    scheduledTime = timePipe[1].replace('.', ':');
+    body = timePipe[2].trim();
+  }
+
+  let teamA = '';
+  let teamB = '';
+
+  // 1. Tab-separated (direct copy-paste from Excel / Google Sheets / Word table)
+  if (body.includes('\t')) {
+    const cols = body.split('\t').map((c) => c.trim()).filter(Boolean);
+    if (cols.length >= 3 && /^(vs\.?|v\.?s\.?|-|x)$/i.test(cols[1])) {
+      teamA = cols[0];
+      teamB = cols[2];
+    } else if (cols.length >= 2) {
+      teamA = cols[0];
+      teamB = cols[1];
+    }
+  }
+
+  // 2. Pipe-separated: "TIM A | VS | TIM B" or "TIM A | TIM B"
+  if (!teamA && body.includes('|')) {
+    const cols = body.split('|').map((c) => c.trim()).filter(Boolean);
+    if (cols.length >= 3 && /^(vs\.?|v\.?s\.?|-|x)$/i.test(cols[1])) {
+      teamA = cols[0];
+      teamB = cols[2];
+    } else if (cols.length >= 2) {
+      teamA = cols[0];
+      teamB = cols[1];
+    }
+  }
+
+  // 3. Plain text with "VS" / "vs." / "v.s."
+  if (!teamA) {
+    const vsSplit = body.split(/\s+(?:vs\.?|v\.s\.?)\s+/i);
+    if (vsSplit.length >= 2) {
+      teamA = vsSplit[0];
+      teamB = vsSplit.slice(1).join(' ');
+    }
+  }
+
+  teamA = normalizeTeamName(teamA);
+  teamB = normalizeTeamName(teamB);
+  if (!teamA || !teamB) return null;
+  // Ignore table header rows like "TIM A VS TIM B" or "SEKOLAH A VS SEKOLAH B"
+  if (/^(TIM|TEAM|NAMA|PESERTA)\s*(A|1|KIRI)?$/i.test(teamA) && /^(TIM|TEAM|NAMA|PESERTA)\s*(B|2|KANAN)?$/i.test(teamB)) {
+    return null;
+  }
+
+  return { teamA, teamB, scheduledTime };
+}
+
+function addMinutesToTime(hhmm, addMin) {
+  const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(hhmm || '').trim());
+  if (!m) return '';
+  const total = (Number(m[1]) * 60 + Number(m[2]) + addMin) % (24 * 60);
+  const hh = String(Math.floor(total / 60)).padStart(2, '0');
+  const mm = String(total % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
 function loadMatchIntoLive(state, matchId) {
   const match = state.matches.find((m) => m.id === matchId);
   if (!match) throw new Error('Match tidak ditemukan');
@@ -864,7 +970,94 @@ async function handleApi(req, res, parsedUrl) {
     return;
   }
 
-  // Matches CRUD + Load + Reorder
+  // Matches CRUD + Bulk VS Import + Load + Reorder
+  if (pathname === '/api/matches/bulk' && method === 'POST') {
+    const rawLines = String(body.text || '').split(/\r?\n/);
+    const parsedPairs = [];
+    let skippedLines = 0;
+
+    for (const raw of rawLines) {
+      if (!raw.trim()) continue;
+      const p = parseMatchupLine(raw);
+      if (p) parsedPairs.push(p);
+      else skippedLines += 1;
+    }
+
+    if (parsedPairs.length === 0) {
+      throw new Error('Tidak ada pasangan pertandingan valid. Gunakan format: TIM KIRI VS TIM KANAN (atau paste langsung tabel dari Excel/Word).');
+    }
+
+    const bestOf = [1, 3, 5].includes(Number(body.bestOf)) ? Number(body.bestOf) : 3;
+    const day = Number(body.day) || store.getState().live.day || 1;
+    const stage = String(body.stage || store.getState().live.stage || '8 BESAR').trim();
+    const startTime = String(body.startTime || '').trim();
+    const intervalMin = Math.max(5, Math.min(360, Number(body.intervalMin) || 60));
+    const loadFirst = Boolean(body.loadFirst);
+    const palette = ['#0ea5e9', '#ef4444', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6'];
+
+    let teamsCreated = 0;
+    let teamsReused = 0;
+    let firstMatchId = '';
+
+    const state = store.mutate((s) => {
+      const findOrCreateTeam = (teamName) => {
+        const norm = normalizeTeamName(teamName);
+        const existing = s.teams.find((t) => normalizeTeamName(t.name) === norm);
+        if (existing) {
+          teamsReused += 1;
+          return existing;
+        }
+        const created = {
+          id: makeId('team'),
+          name: norm,
+          shortName: generateShortTag(norm),
+          logoUrl: '',
+          color: palette[s.teams.length % palette.length]
+        };
+        s.teams.push(created);
+        teamsCreated += 1;
+        return created;
+      };
+
+      parsedPairs.forEach((pair, idx) => {
+        const tA = findOrCreateTeam(pair.teamA);
+        const tB = findOrCreateTeam(pair.teamB);
+        const autoTime = pair.scheduledTime || (startTime ? addMinutesToTime(startTime, idx * intervalMin) : '');
+        const matchId = makeId('match');
+        if (idx === 0) firstMatchId = matchId;
+        s.matches.push({
+          id: matchId,
+          teamAId: tA.id,
+          teamBId: tB.id,
+          scoreA: 0,
+          scoreB: 0,
+          bestOf,
+          stage,
+          day,
+          scheduledTime: autoTime,
+          status: 'upcoming',
+          winnerId: '',
+          notes: ''
+        });
+      });
+
+      if (loadFirst && firstMatchId) {
+        loadMatchIntoLive(s, firstMatchId);
+      }
+    });
+
+    sendJson(res, 200, {
+      ...state,
+      importSummary: {
+        teamsCreated,
+        teamsReused,
+        matchesCreated: parsedPairs.length,
+        skippedLines
+      }
+    });
+    return;
+  }
+
   if (pathname === '/api/matches' && method === 'POST') {
     const state = store.mutate((s) => {
       s.matches.push({

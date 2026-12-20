@@ -390,47 +390,119 @@
           <div class="item-list" id="matchQueueFullList"></div>
         </div>
 
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">➕ Tambah Match ke Antrian</div>
+        <div class="stack">
+          <!-- BULK IMPORT PESERTA & JADWAL VS (COPY-PASTE EXCEL / WORD / WHATSAPP) -->
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">⚡ Import Peserta & Jadwal VS (Paste Tabel)</div>
+              <button type="button" class="btn btn-sm" id="btnBulkMatchClear">Kosongkan</button>
+            </div>
+            <div class="stack" style="gap:10px;">
+              <div class="field">
+                <label>Paste langsung dari Excel / Google Sheets / Word (format: TIM KIRI [Tab/VS] TIM KANAN)</label>
+                <textarea class="textarea" id="bulkMatchesText" style="min-height:112px; font-family:ui-monospace,Consolas,monospace; font-size:12.5px;" placeholder="MTS AL-AMIN GUMELAR&#9;VS&#9;SMPN 1 JENGGAWAH A&#10;SMPN 6 JEMBER&#9;VS&#9;SMPN 1 PANTI A&#10;SMPN 1 RAMBIPUJI A&#9;VS&#9;MTS AL-AMIEN AMBULU A&#10;SMPN 1 BALUNG A&#9;VS&#9;SMPN 1 PUGER A"></textarea>
+              </div>
+              <div class="muted" style="font-size:11.5px;">
+                💡 Mendukung copy-paste tabel 3 kolom (<code>TIM A | VS | TIM B</code>), 2 kolom Excel, maupun teks <code>TIM A VS TIM B</code>. Tim baru otomatis masuk Database Tim (tanpa duplikat).
+              </div>
+
+              <!-- LIVE PREVIEW TABEL MATCHUP -->
+              <div id="bulkMatchPreviewWrap" class="vs-preview-wrap" style="display:none;">
+                <table class="vs-preview-table">
+                  <thead>
+                    <tr>
+                      <th style="width:32px; text-align:center;">#</th>
+                      <th style="text-align:right;">Tim Kiri</th>
+                      <th style="width:44px; text-align:center;">VS</th>
+                      <th style="text-align:left;">Tim Kanan</th>
+                      <th style="width:62px; text-align:center;">Jam</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bulkMatchPreviewBody"></tbody>
+                </table>
+              </div>
+
+              <div class="form-grid-3">
+                <div class="field">
+                  <label>Format</label>
+                  <select class="select" id="bulkMatchBo">
+                    <option value="1">BO1</option>
+                    <option value="3" selected>BO3</option>
+                    <option value="5">BO5</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Hari Ke-</label>
+                  <input type="number" class="input" id="bulkMatchDay" value="9" min="1" />
+                </div>
+                <div class="field">
+                  <label>Babak / Stage</label>
+                  <input type="text" class="input" id="bulkMatchStage" placeholder="8 BESAR" />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label>Jam Mulai (Opsional)</label>
+                  <input type="text" class="input" id="bulkMatchStartTime" placeholder="13:00" />
+                </div>
+                <div class="field">
+                  <label>Jeda Antar Match (Menit)</label>
+                  <input type="number" class="input" id="bulkMatchInterval" value="60" min="5" max="360" />
+                </div>
+              </div>
+
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+                <input type="checkbox" id="bulkMatchLoadFirst" />
+                Muat match pertama langsung ke Live Scoreboard setelah import
+              </label>
+
+              <button type="button" class="btn btn-accent btn-lg" id="btnBulkImportMatches">⚡ Import Peserta & Buat Jadwal</button>
+            </div>
           </div>
-          <form id="addMatchForm" class="stack" style="gap:12px;">
-            <div class="field">
-              <label>Tim Kiri (Team A)</label>
-              <select class="select" id="newMatchTeamA" required></select>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">➕ Tambah Match Manual (Satuan)</div>
             </div>
-            <div class="field">
-              <label>Tim Kanan (Team B)</label>
-              <select class="select" id="newMatchTeamB" required></select>
-            </div>
-            <div class="form-grid-3">
+            <form id="addMatchForm" class="stack" style="gap:12px;">
               <div class="field">
-                <label>Format</label>
-                <select class="select" id="newMatchBo">
-                  <option value="1">BO1</option>
-                  <option value="3" selected>BO3</option>
-                  <option value="5">BO5</option>
-                </select>
+                <label>Tim Kiri (Team A)</label>
+                <select class="select" id="newMatchTeamA" required></select>
               </div>
               <div class="field">
-                <label>Hari Ke-</label>
-                <input type="number" class="input" id="newMatchDay" value="9" min="1" />
+                <label>Tim Kanan (Team B)</label>
+                <select class="select" id="newMatchTeamB" required></select>
+              </div>
+              <div class="form-grid-3">
+                <div class="field">
+                  <label>Format</label>
+                  <select class="select" id="newMatchBo">
+                    <option value="1">BO1</option>
+                    <option value="3" selected>BO3</option>
+                    <option value="5">BO5</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Hari Ke-</label>
+                  <input type="number" class="input" id="newMatchDay" value="9" min="1" />
+                </div>
+                <div class="field">
+                  <label>Jam (Opsional)</label>
+                  <input type="text" class="input" id="newMatchTime" placeholder="14:30" />
+                </div>
               </div>
               <div class="field">
-                <label>Jam (Opsional)</label>
-                <input type="text" class="input" id="newMatchTime" placeholder="14:30" />
+                <label>Babak / Stage</label>
+                <input type="text" class="input" id="newMatchStage" placeholder="8 BESAR" />
               </div>
-            </div>
-            <div class="field">
-              <label>Babak / Stage</label>
-              <input type="text" class="input" id="newMatchStage" placeholder="8 BESAR" />
-            </div>
-            <div class="field">
-              <label>Catatan (Opsional)</label>
-              <input type="text" class="input" id="newMatchNotes" placeholder="Contoh: Quarter Final 2" />
-            </div>
-            <button type="submit" class="btn btn-primary btn-lg">+ Tambahkan ke Jadwal</button>
-          </form>
+              <div class="field">
+                <label>Catatan (Opsional)</label>
+                <input type="text" class="input" id="newMatchNotes" placeholder="Contoh: Quarter Final 2" />
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg">+ Tambahkan ke Jadwal</button>
+            </form>
+          </div>
         </div>
       </div>
     </section>
@@ -482,6 +554,10 @@
                 <textarea class="textarea" id="bulkTeamsText" placeholder="SMAN 1 JEMBER | SMA1&#10;SMKN 2 JEMBER | SMK2&#10;MAN 1 JEMBER | MAN1"></textarea>
               </div>
               <button class="btn btn-accent" id="btnBulkImportTeams" style="margin-top:10px;">Import Semua Tim</button>
+              <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                <span class="muted" style="font-size:12px;">Punya tabel jadwal <b>TIM A VS TIM B</b> dari Excel?</span>
+                <button type="button" class="btn btn-sm btn-primary" data-goto-tab="matches">📋 Import Tabel VS →</button>
+              </div>
             </div>
 
             <div class="card">

@@ -317,6 +317,48 @@ async function main() {
     assert.strictEqual(st.waiting.videoLabel, 'HIGHLIGHT MATCH');
     console.log('[Verify] PASS: Waiting animation, video frame layout & HTTP 206 video streaming');
 
+    // 5e. Bulk VS matchup & team auto-import (Excel TSV, plain VS, deduplication, auto-time)
+    const vsText = [
+      'MTS AL-AMIN GUMELAR\tVS\tSMPN 1 JENGGAWAH A',
+      'SMPN 6 JEMBER\tVS\tSMPN 1 PANTI A',
+      'SMPN 1 RAMBIPUJI A VS MTS AL-AMIEN AMBULU A',
+      'SMPN 1 BALUNG A | VS | SMPN 1 PUGER A'
+    ].join('\n');
+    const vsRes = await (
+      await fetch(`${base}/api/matches/bulk`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: vsText,
+          bestOf: 3,
+          day: 9,
+          stage: '8 BESAR',
+          startTime: '13:00',
+          intervalMin: 60
+        })
+      })
+    ).json();
+    assert.strictEqual(vsRes.importSummary.matchesCreated, 4);
+    assert.strictEqual(vsRes.importSummary.teamsCreated, 8);
+    assert.strictEqual(vsRes.importSummary.teamsReused, 0);
+    assert.ok(vsRes.teams.some((t) => t.name === 'MTS AL-AMIN GUMELAR'));
+    assert.ok(vsRes.teams.some((t) => t.name === 'SMPN 1 JENGGAWAH A'));
+    const lastMatch = vsRes.matches[vsRes.matches.length - 1];
+    assert.strictEqual(lastMatch.scheduledTime, '16:00');
+
+    // Importing again must reuse all 8 existing teams (no duplicates)
+    const vsRes2 = await (
+      await fetch(`${base}/api/matches/bulk`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: 'MTS AL-AMIN GUMELAR\tSMPN 6 JEMBER', bestOf: 1, loadFirst: false })
+      })
+    ).json();
+    assert.strictEqual(vsRes2.importSummary.matchesCreated, 1);
+    assert.strictEqual(vsRes2.importSummary.teamsCreated, 0);
+    assert.strictEqual(vsRes2.importSummary.teamsReused, 2);
+    console.log('[Verify] PASS: Bulk VS table import, auto-time & team deduplication');
+
     // 6. Bulk Teams, Matches, Timer, Profiles
     st = await (
       await fetch(`${base}/api/teams/bulk`, {
