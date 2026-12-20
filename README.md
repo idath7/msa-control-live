@@ -45,3 +45,40 @@ Sistem manajemen admin live OBS berbasis web **realtime** (tanpa perlu install d
 - `Alt + L` : Tampilkan / sembunyikan Lower Third
 - `Alt + T` : Tampilkan / sembunyikan Running Ticker
 - `Alt + X` : Sembunyikan semua overlay sekaligus (Clean Feed)
+
+## Cara Clone, Pull & Update (Git)
+
+### 1. Pertama Kali Ambil Proyek di PC Lain (`clone`)
+```bash
+git clone https://github.com/idath7/msa-control-live.git
+cd msa-control-live
+```
+Setelah selesai, langsung jalankan **`START-ADMIN-OBS.bat`** (atau `npm start`). Tidak perlu `npm install`.
+
+### 2. Pull / Update Versi Terbaru dari GitHub
+Masuk ke folder proyek, lalu jalankan:
+```bash
+git pull origin main
+```
+
+Jika muncul error bentrok karena ada perubahan lokal:
+```bash
+git stash
+git pull origin main
+git stash pop
+```
+
+### 3. Push Perubahan Lokal ke GitHub
+```bash
+git status
+git add .
+git commit -m "Deskripsi perubahan"
+git push origin main
+```
+
+### 4. Setelah `git pull` Selesai
+1. Tutup jendela CMD server lama, lalu jalankan ulang **`START-ADMIN-OBS.bat`** (atau `npm start`).
+2. Refresh halaman Admin di browser (`Ctrl + F5`).
+3. Di OBS Studio: klik dua kali Browser Source → klik **Refresh cache of current page**.
+
+> **Data Turnamen Tetap Aman**: File `data/store.json` dan folder `data/uploads/` (logo, template PNG/SVG/PSD, video) tidak akan tertimpa saat `git pull` karena dikecualikan di `.gitignore`. Untuk memindahkan data antar PC, gunakan tombol **Download Backup JSON** dan **Restore dari JSON** di tab **Profil Event & OBS URL**.
