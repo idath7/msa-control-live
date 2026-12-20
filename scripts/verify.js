@@ -1,0 +1,405 @@
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { pathToFileURL } = require('url');
+
+// Isolate test storage in a temp directory so live data/store.json is never touched
+const tmpDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'obs-overlay-test-'));
+process.env.OBS_DATA_DIR = tmpDataDir;
+
+const { server } = require('../server');
+
+// 1x1 transparent PNG
+const TINY_PNG_DATA_URL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+// Build a synthetic valid 4x2 RGBA RLE-compressed Adobe Photoshop (.PSD) buffer
+function buildSyntheticPsd() {
+  const width = 4;
+  const height = 2;
+  const channels = 4;
+  const header = Buffer.alloc(26);
+  header.write('8BPS', 0, 'ascii');
+  header.writeUInt16BE(1, 4); // version 1
+  header.writeUInt16BE(channels, 12);
+  header.writeUInt32BE(height, 14);
+  header.writeUInt32BE(width, 18);
+  header.writeUInt16BE(8, 22); // depth
+  header.writeUInt16BE(3, 24); // RGB
+
+  const colorMode = Buffer.alloc(4); // length 0
+  const resources = Buffer.alloc(4); // length 0
+
+  // Layer section with negative layerCount (-1) indicating merged transparency
+  const layerMask = Buffer.alloc(10);
+  layerMask.writeUInt32BE(6, 0); // total layerMask length
+  layerMask.writeUInt32BE(2, 4); // layerInfo length
+  layerMask.writeInt16BE(-1, 8); // negative layer count
+
+  // Image data: compression = 1 (RLE PackBits)
+  const compBuf = Buffer.alloc(2);
+  compBuf.writeUInt16BE(1, 0);
+
+  // Each scanline of 4 identical bytes encoded as PackBits repeat: [-3, value] -> 2 bytes per row
+  const rowCounts = Buffer.alloc(channels * height * 2);
+  const rleChunks = [];
+  const channelValues = [220, 40, 120, 200]; // R, G, B, A
+  for (let ch = 0; ch < channels; ch++) {
+    for (let y = 0; y < height; y++) {
+      rowCounts.writeUInt16BE(2, (ch * height + y) * 2);
+      const rleRow = Buffer.alloc(2);
+      rleRow.writeInt8(-3, 0); // repeat 4 times
+      rleRow.writeUInt8(channelValues[ch], 1);
+      rleChunks.push(rleRow);
+    }
+  }
+
+  return Buffer.concat([header, colorMode, resources, layerMask, compBuf, rowCounts, ...rleChunks]);
+}
+
+async function main() {
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}`;
+  const uploadedFiles = [];
+
+  try {
+    console.log(`[Verify] Testing server at ${base}`);
+
+    // 1. Check all pages and static assets
+    const routes = [
+      '/',
+      '/overlay/ingame',
+      '/overlay/waiting',
+      '/overlay/winner',
+      '/overlay/lower-third',
+      '/overlay/master',
+      '/css/overlay-base.css',
+      '/css/overlay-ingame.css',
+      '/css/overlay-scenes.css',
+      '/css/admin.css',
+      '/js/overlay-common.js',
+      '/js/qrcode.js',
+      '/js/admin.js'
+    ];
+    for (const r of routes) {
+      const res = await fetch(`${base}${r}`);
+      assert.strictEqual(res.status, 200, `Expected 200 for ${r}, got ${res.status}`);
+      const txt = await res.text();
+      assert.ok(txt.length > 50, `Expected non-empty content for ${r}`);
+    }
+    console.log('[Verify] PASS: All 13 HTML/CSS/JS routes returned 200 OK');
+
+    // 2. Check initial state, health, network
+    const initState = await (await fetch(`${base}/api/state`)).json();
+    assert.strictEqual(initState.activeProfile.id, 'msa-s5');
+    assert.strictEqual(initState.live.teamAName, 'MTS MIFUL RAMBIPUJI');
+    assert.strictEqual(initState.live.teamBName, 'SMPN 1 PUGER (A)');
+
+    const net = await (await fetch(`${base}/api/network`)).json();
+    assert.ok(net.localUrl.includes(String(port)));
+    console.log('[Verify] PASS: Initial state & network info');
+
+    // 3. Verify realtime SSE receives live updates
+    const sseController = new AbortController();
+    const ssePromise = (async () => {
+      const res = await fetch(`${base}/api/events?role=overlay&view=ingame`, { signal: sseController.signal });
+      assert.strictEqual(res.status, 200);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+      let stateEvents = 0;
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const chunks = buf.split('\n\n');
+        buf = chunks.pop();
+        for (const chunk of chunks) {
+          if (chunk.includes('event: state')) {
+            stateEvents++;
+            if (chunk.includes('"scoreA":1')) {
+              sseController.abort();
+              return stateEvents;
+            }
+          }
+        }
+      }
+      return stateEvents;
+    })();
+
+    // Give SSE 150ms to attach, then mutate score
+    await new Promise((r) => setTimeout(r, 150));
+    const scored = await (
+      await fetch(`${base}/api/live/score`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ side: 'A', delta: 1 })
+      })
+    ).json();
+    assert.strictEqual(scored.live.scoreA, 1);
+
+    const sseCount = await ssePromise;
+    assert.ok(sseCount >= 2, `Expected initial + updated SSE state events, got ${sseCount}`);
+    console.log('[Verify] PASS: SSE realtime broadcast verified');
+
+    // 4. Score clamping & Swap
+    await fetch(`${base}/api/live/score`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ side: 'A', delta: 5 })
+    });
+    let st = await (await fetch(`${base}/api/state`)).json();
+    assert.strictEqual(st.live.scoreA, 2, 'BO3 max wins must clamp to 2');
+
+    st = await (
+      await fetch(`${base}/api/live/swap`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ includeScores: true })
+      })
+    ).json();
+    assert.strictEqual(st.live.scoreB, 2);
+    assert.strictEqual(st.live.teamAName, 'SMPN 1 PUGER (A)');
+    console.log('[Verify] PASS: Score clamping & side swap');
+
+    // 5. Image Upload & Serving
+    const up = await (
+      await fetch(`${base}/api/upload`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: 'test-logo.png', category: 'logos', dataUrl: TINY_PNG_DATA_URL })
+      })
+    ).json();
+    assert.ok(up.url.startsWith('/uploads/logos/'));
+    uploadedFiles.push(up.url.replace(/^\/uploads\//, ''));
+    const imgRes = await fetch(`${base}${up.url}`);
+    assert.strictEqual(imgRes.status, 200);
+    assert.strictEqual(imgRes.headers.get('content-type'), 'image/png');
+    console.log('[Verify] PASS: Upload & binary static serving');
+
+    // 5b. Native PSD -> PNG template upload & conversion + SVG template sanitization
+    const psdBuf = buildSyntheticPsd();
+    const psdRes = await (
+      await fetch(`${base}/api/upload-template?filename=semarak-test.psd`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: psdBuf
+      })
+    ).json();
+    assert.strictEqual(psdRes.sourceFormat, 'PSD');
+    assert.strictEqual(psdRes.width, 4);
+    assert.strictEqual(psdRes.height, 2);
+    assert.ok(psdRes.url.startsWith('/uploads/templates/') && psdRes.url.endsWith('.png'));
+    uploadedFiles.push(psdRes.url.replace(/^\/uploads\//, ''));
+
+    const convertedPng = Buffer.from(await (await fetch(`${base}${psdRes.url}`)).arrayBuffer());
+    assert.deepStrictEqual(
+      Array.from(convertedPng.subarray(0, 8)),
+      [137, 80, 78, 71, 13, 10, 26, 10],
+      'Converted PSD must produce valid PNG signature'
+    );
+
+    const svgRes = await (
+      await fetch(`${base}/api/upload-template?filename=banner.svg`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080"><script>evil()</script><rect width="100" height="50"/></svg>')
+      })
+    ).json();
+    assert.strictEqual(svgRes.sourceFormat, 'SVG');
+    uploadedFiles.push(svgRes.url.replace(/^\/uploads\//, ''));
+    const servedSvg = await (await fetch(`${base}${svgRes.url}`)).text();
+    assert.ok(!servedSvg.includes('<script>'), 'SVG upload must sanitize script tags');
+
+    // Patch customTemplate on profile
+    const patchedTpl = await (
+      await fetch(`${base}/api/profiles/msa-s5`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customTemplate: {
+            enabled: true,
+            ingameUrl: psdRes.url,
+            slots: { teamAName: { x: 510, y: 60 } }
+          }
+        })
+      })
+    ).json();
+    assert.strictEqual(patchedTpl.activeProfile.customTemplate.enabled, true);
+    assert.strictEqual(patchedTpl.activeProfile.customTemplate.slots.teamAName.x, 510);
+    console.log('[Verify] PASS: Native PSD->PNG conversion, SVG sanitization & custom template slot patching');
+
+    // 5c. Batch & individual overlay visibility API
+    st = await (
+      await fetch(`${base}/api/visibility`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'hide-all' })
+      })
+    ).json();
+    assert.strictEqual(st.live.showScoreboard, false);
+    assert.strictEqual(st.live.showCasterBar, false);
+    assert.strictEqual(st.live.showCorners, false);
+    assert.strictEqual(st.waiting.visible, false);
+    assert.strictEqual(st.winner.visible, false);
+    assert.strictEqual(st.lowerThird.visible, false);
+    assert.strictEqual(st.ticker.visible, false);
+    assert.strictEqual(st.sponsors.visible, false);
+
+    st = await (
+      await fetch(`${base}/api/visibility`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'show-main' })
+      })
+    ).json();
+    assert.strictEqual(st.live.showScoreboard, true);
+    assert.strictEqual(st.live.showCasterBar, true);
+    assert.strictEqual(st.live.showCorners, true);
+    assert.strictEqual(st.waiting.visible, true);
+    assert.strictEqual(st.winner.visible, true);
+    assert.strictEqual(st.lowerThird.visible, false);
+
+    st = await (
+      await fetch(`${base}/api/visibility`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ waiting: false, lowerThird: true, ticker: true })
+      })
+    ).json();
+    assert.strictEqual(st.waiting.visible, false);
+    assert.strictEqual(st.lowerThird.visible, true);
+    assert.strictEqual(st.ticker.visible, true);
+    console.log('[Verify] PASS: Batch & individual overlay visibility controls');
+
+    // 5d. Waiting animation, video frame layout & streaming video upload + HTTP 206 Range serving
+    const fakeMp4 = Buffer.from('00000018667479706d703432000000006d703432', 'hex');
+    const vidUp = await (
+      await fetch(`${base}/api/upload-video?filename=test-highlight.mp4`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: fakeMp4
+      })
+    ).json();
+    assert.ok(vidUp.url.startsWith('/uploads/videos/') && vidUp.url.endsWith('.mp4'));
+    uploadedFiles.push(vidUp.url.replace(/^\/uploads\//, ''));
+
+    const rangeRes = await fetch(`${base}${vidUp.url}`, { headers: { Range: 'bytes=0-7' } });
+    assert.strictEqual(rangeRes.status, 206, 'Video requests with Range header must return 206 Partial Content');
+    assert.strictEqual(rangeRes.headers.get('content-type'), 'video/mp4');
+    assert.strictEqual(rangeRes.headers.get('content-range'), `bytes 0-7/${fakeMp4.length}`);
+    const rangeBuf = Buffer.from(await rangeRes.arrayBuffer());
+    assert.strictEqual(rangeBuf.length, 8);
+
+    st = await (
+      await fetch(`${base}/api/waiting`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bgAnimation: 'particles',
+          layoutMode: 'video-frame',
+          videoSource: 'upload',
+          videoUrl: vidUp.url,
+          videoLabel: 'HIGHLIGHT MATCH'
+        })
+      })
+    ).json();
+    assert.strictEqual(st.waiting.bgAnimation, 'particles');
+    assert.strictEqual(st.waiting.layoutMode, 'video-frame');
+    assert.strictEqual(st.waiting.videoUrl, vidUp.url);
+    assert.strictEqual(st.waiting.videoLabel, 'HIGHLIGHT MATCH');
+    console.log('[Verify] PASS: Waiting animation, video frame layout & HTTP 206 video streaming');
+
+    // 6. Bulk Teams, Matches, Timer, Profiles
+    st = await (
+      await fetch(`${base}/api/teams/bulk`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: 'SMAN 1 JEMBER | SMA1\nMAN 2 JEMBER | MAN2' })
+      })
+    ).json();
+    assert.ok(st.teams.some((t) => t.name === 'SMAN 1 JEMBER'));
+
+    st = await (
+      await fetch(`${base}/api/waiting/timer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'set', seconds: 420 })
+      })
+    ).json();
+    assert.strictEqual(st.waiting.timer.remainingSec, 420);
+
+    st = await (
+      await fetch(`${base}/api/waiting/timer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'start' })
+      })
+    ).json();
+    assert.strictEqual(st.waiting.timer.running, true);
+    assert.ok(st.waiting.timer.endAt > Date.now());
+
+    st = await (
+      await fetch(`${base}/api/profiles`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Test Cup', duplicateFromId: 'msa-s5' })
+      })
+    ).json();
+    assert.strictEqual(st.activeProfile.name, 'Test Cup');
+    console.log('[Verify] PASS: Bulk teams, countdown timer, and event profiles');
+
+    // 7. Verify QR Code generator module
+    const qrMod = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'qrcode.js')).href);
+    const matrix = qrMod.generateQrMatrix('http://192.168.1.105:3456');
+    assert.strictEqual(matrix.length, 25, '25-char URL should use QR Version 2 (25x25)');
+    // Check top-left finder center (3,3) is dark and separator (7,0) is light
+    assert.strictEqual(matrix[3][3], 1);
+    assert.strictEqual(matrix[7][0], 0);
+    // Check dark module at (4*2+9, 8) = (17, 8)
+    assert.strictEqual(matrix[17][8], 1);
+    const svg = qrMod.renderQrSvg('http://192.168.1.105:3456');
+    assert.ok(svg.startsWith('<svg') && svg.includes('<rect'));
+    console.log('[Verify] PASS: Offline ISO QR Code generator verified');
+
+    // 8. Verify every getElementById reference exists in corresponding HTML
+    const domPairs = [
+      ['public/admin.html', 'public/js/admin.js'],
+      ['public/overlay-ingame.html', 'public/overlay-ingame.html'],
+      ['public/overlay-waiting.html', 'public/overlay-waiting.html'],
+      ['public/overlay-winner.html', 'public/overlay-winner.html'],
+      ['public/overlay-master.html', 'public/overlay-master.html']
+    ];
+    for (const [htmlRel, jsRel] of domPairs) {
+      const html = fs.readFileSync(path.join(__dirname, '..', htmlRel), 'utf8');
+      const js = fs.readFileSync(path.join(__dirname, '..', jsRel), 'utf8');
+      const ids = [...new Set([...js.matchAll(/getElementById\(['"]([^'"]+)['"]\)/g)].map((m) => m[1]))];
+      const missing = ids.filter((id) => !html.includes(`id="${id}"`));
+      assert.strictEqual(missing.length, 0, `${jsRel} references missing IDs: ${missing.join(', ')}`);
+      const setSafeIds = [...new Set([...js.matchAll(/setInputSafe\(['"]([^'"]+)['"]/g)].map((m) => m[1]))];
+      const missingSafe = setSafeIds.filter((id) => !html.includes(`id="${id}"`));
+      assert.strictEqual(missingSafe.length, 0, `${jsRel} setInputSafe missing IDs: ${missingSafe.join(', ')}`);
+    }
+    console.log('[Verify] PASS: All HTML DOM IDs referenced by frontend scripts exist');
+
+    // 9. Reset clean default state and remove test upload files
+    await fetch(`${base}/api/reset`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    for (const rel of uploadedFiles) {
+      const fullUpload = path.join(__dirname, '..', 'data', 'uploads', rel);
+      if (fs.existsSync(fullUpload)) fs.unlinkSync(fullUpload);
+    }
+    console.log('[Verify] ALL CHECKS PASSED!');
+  } finally {
+    server.close();
+    fs.rmSync(tmpDataDir, { recursive: true, force: true });
+  }
+}
+
+main().catch((err) => {
+  console.error('[Verify] FAILED:', err);
+  process.exit(1);
+});

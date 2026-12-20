@@ -1,0 +1,268 @@
+'use strict';
+
+function createDefaultCustomSlots() {
+  return {
+    teamALogo: { visible: true, x: 358, y: 13, w: 86, h: 86 },
+    teamAName: { visible: true, x: 498, y: 56, w: 325, h: 49, fontSize: 39, color: '#0f5a02', align: 'center', italic: false, shadow: false },
+    scoreA: { visible: true, x: 830, y: 56, w: 58, h: 49, fontSize: 34, color: '#4c3489', align: 'center', italic: false, shadow: false },
+    teamBLogo: { visible: true, x: 1476, y: 13, w: 86, h: 86 },
+    teamBName: { visible: true, x: 1097, y: 56, w: 325, h: 49, fontSize: 39, color: '#0f5a02', align: 'center', italic: false, shadow: false },
+    scoreB: { visible: true, x: 1032, y: 56, w: 58, h: 49, fontSize: 34, color: '#4c3489', align: 'center', italic: false, shadow: false },
+    day: { visible: true, x: 1768, y: 6, w: 118, h: 56, fontSize: 44, color: '#ffffff', align: 'center', italic: true, shadow: true, prefix: 'HARI ' },
+    stage: { visible: true, x: 1768, y: 66, w: 118, h: 52, fontSize: 24, color: '#f6b731', align: 'center', italic: true, shadow: true, prefix: 'BABAK ' },
+    caster: { visible: true, x: 1622, y: 128, w: 286, h: 28, fontSize: 16, color: '#ffffff', align: 'left', italic: false, shadow: true, prefix: '' }
+  };
+}
+
+function createDefaultCustomTemplate() {
+  return {
+    enabled: false,
+    ingameUrl: '',
+    ingameMeta: '',
+    ingameLayerMode: 'back', // 'back' (template di belakang logo/teks) | 'front' (template di depan logo, teks di atas)
+    waitingBgUrl: '',
+    waitingBgMeta: '',
+    winnerBgUrl: '',
+    winnerBgMeta: '',
+    slots: createDefaultCustomSlots()
+  };
+}
+
+function createDefaultState() {
+  return {
+    version: 1,
+    activeProfileId: 'msa-s5',
+    profiles: [
+      {
+        id: 'msa-s5',
+        name: 'MLBB Semarak Aliyah Season 5',
+        eventLine1: 'MLBB',
+        eventLine2: 'SEMARAK',
+        eventLine3: 'ALIYAH',
+        seasonTag: 'MSA SEASON 5',
+        centerTitle: 'SEMARAK ALIYAH',
+        centerSubtitle: 'SEASON 5',
+        centerLogoUrl: '',
+        defaultTeamLogoUrl: '',
+        customTemplate: createDefaultCustomTemplate(),
+        theme: {
+          wingTop: '#f3767b',
+          wingBottom: '#382985',
+          wingBorder: '#f7a600',
+          ribbonBg: '#ffffff',
+          ribbonText: '#0f5a02',
+          ribbonAccent: '#e5137e',
+          pipInactive: '#4c3489',
+          pipActive: '#ffb800',
+          stageBg: '#6c0e67',
+          stageDayColor: '#ffffff',
+          stageLabelColor: '#f6b731',
+          eventTextColor: '#143536',
+          casterBg: '#7d8285',
+          casterText: '#ffffff',
+          bgPrimary: '#130926',
+          bgSecondary: '#2d1254'
+        }
+      },
+      {
+        id: 'esports-cyber',
+        name: 'Esports Championship (Cyber Blue)',
+        eventLine1: 'MLBB',
+        eventLine2: 'PRO CUP',
+        eventLine3: '2026',
+        seasonTag: 'SEASON 1',
+        centerTitle: 'PRO CUP',
+        centerSubtitle: '2026',
+        centerLogoUrl: '',
+        defaultTeamLogoUrl: '',
+        customTemplate: createDefaultCustomTemplate(),
+        theme: {
+          wingTop: '#06b6d4',
+          wingBottom: '#1e3a8a',
+          wingBorder: '#38bdf8',
+          ribbonBg: '#0f172a',
+          ribbonText: '#f8fafc',
+          ribbonAccent: '#06b6d4',
+          pipInactive: '#334155',
+          pipActive: '#38bdf8',
+          stageBg: '#1d4ed8',
+          stageDayColor: '#ffffff',
+          stageLabelColor: '#7dd3fc',
+          eventTextColor: '#0f172a',
+          casterBg: '#1e293b',
+          casterText: '#e2e8f0',
+          bgPrimary: '#060d1f',
+          bgSecondary: '#0f2547'
+        }
+      }
+    ],
+    teams: [
+      { id: 'team-1', name: 'MTS MIFUL RAMBIPUJI', shortName: 'MFR', logoUrl: '', color: '#0ea5e9' },
+      { id: 'team-2', name: 'SMPN 1 PUGER (A)', shortName: 'PGR-A', logoUrl: '', color: '#ef4444' },
+      { id: 'team-3', name: 'MTS NEGERI 1 JEMBER', shortName: 'MTN1', logoUrl: '', color: '#22c55e' },
+      { id: 'team-4', name: 'SMPN 2 TANGGUL', shortName: 'TGL2', logoUrl: '', color: '#f59e0b' },
+      { id: 'team-5', name: 'MTS AL-QODIRI', shortName: 'ALQ', logoUrl: '', color: '#a855f7' },
+      { id: 'team-6', name: 'SMPN 1 BALUNG', shortName: 'BLG1', logoUrl: '', color: '#ec4899' }
+    ],
+    casters: [
+      { id: 'caster-1', name: "Raka 'Vexa'" },
+      { id: 'caster-2', name: "Dimas 'Kibo'" },
+      { id: 'caster-3', name: "Nadia 'Lylia'" }
+    ],
+    matches: [
+      {
+        id: 'match-1',
+        teamAId: 'team-1',
+        teamBId: 'team-2',
+        scoreA: 0,
+        scoreB: 0,
+        bestOf: 3,
+        stage: '8 BESAR',
+        day: 9,
+        scheduledTime: '13:00',
+        status: 'live',
+        winnerId: '',
+        notes: 'Quarter Final 1'
+      },
+      {
+        id: 'match-2',
+        teamAId: 'team-3',
+        teamBId: 'team-4',
+        scoreA: 0,
+        scoreB: 0,
+        bestOf: 3,
+        stage: '8 BESAR',
+        day: 9,
+        scheduledTime: '14:30',
+        status: 'upcoming',
+        winnerId: '',
+        notes: 'Quarter Final 2'
+      },
+      {
+        id: 'match-3',
+        teamAId: 'team-5',
+        teamBId: 'team-6',
+        scoreA: 0,
+        scoreB: 0,
+        bestOf: 3,
+        stage: '8 BESAR',
+        day: 9,
+        scheduledTime: '16:00',
+        status: 'upcoming',
+        winnerId: '',
+        notes: 'Quarter Final 3'
+      }
+    ],
+    live: {
+      currentMatchId: 'match-1',
+      teamAId: 'team-1',
+      teamBId: 'team-2',
+      teamAName: 'MTS MIFUL RAMBIPUJI',
+      teamBName: 'SMPN 1 PUGER (A)',
+      teamALogo: '',
+      teamBLogo: '',
+      scoreA: 0,
+      scoreB: 0,
+      bestOf: 3,
+      scoreStyle: 'pips',
+      day: 9,
+      stagePrefix: 'BABAK',
+      stage: '8 BESAR',
+      casterText: "Raka 'Vexa' & Dimas 'Kibo'",
+      showCasterBar: true,
+      showScoreboard: true,
+      showCorners: true,
+      cornerMode: 'off',
+      cornerLeftLabel: 'BLUE SIDE CAM',
+      cornerRightLabel: 'RED SIDE CAM',
+      showTickerOnIngame: false,
+      showLowerThirdOnIngame: true,
+      showSponsorOnIngame: false,
+      masterView: 'ingame',
+      lastScoreEvent: { side: null, ts: 0 }
+    },
+    waiting: {
+      visible: true,
+      headline: 'SEGERA DIMULAI',
+      subheadline: 'PERTANDINGAN BERIKUTNYA',
+      bgAnimation: 'aurora', // aurora | grid | particles | pulse | kenburns | static
+      layoutMode: 'standard', // standard | video-frame | video-focus
+      videoSource: 'obs-slot', // obs-slot | chroma | upload
+      videoUrl: '',
+      videoMeta: '',
+      videoLabel: 'HIGHLIGHT / VIDEO FEED',
+      videoMuted: true,
+      videoFit: 'cover',
+      showNextMatch: true,
+      showQueue: true,
+      transparentBg: false,
+      timer: {
+        durationSec: 300,
+        remainingSec: 300,
+        running: false,
+        endAt: null
+      }
+    },
+    winner: {
+      visible: true,
+      overrideWinnerSide: 'auto',
+      headline: 'MATCH RESULT',
+      victoryLabel: 'VICTORY',
+      mvpName: '',
+      mvpHero: '',
+      mvpStat: '',
+      customNote: '',
+      showNextTeaser: true,
+      transparentBg: false
+    },
+    lowerThird: {
+      visible: false,
+      badge: 'INFO MATCH',
+      title: 'MTS MIFUL RAMBIPUJI vs SMPN 1 PUGER (A)',
+      subtitle: 'Babak 8 Besar • Format Best of 3 • MLBB Semarak Aliyah Season 5',
+      position: 'bottom-left',
+      autoHideSec: 0,
+      shownAt: 0,
+      presets: [
+        {
+          id: 'lt-1',
+          badge: 'CASTER ON AIR',
+          title: "Raka 'Vexa' & Dimas 'Kibo'",
+          subtitle: 'Live Commentary • MLBB Semarak Aliyah Season 5'
+        },
+        {
+          id: 'lt-2',
+          badge: 'PENGUMUMAN',
+          title: 'Jaga Sportivitas & Fair Play!',
+          subtitle: 'Dukung tim favoritmu dengan komentar positif di live chat'
+        },
+        {
+          id: 'lt-3',
+          badge: 'JADWAL HARI 9',
+          title: 'Babak 8 Besar Sedang Berlangsung',
+          subtitle: 'Semua pertandingan menggunakan format Best of 3 (BO3)'
+        }
+      ]
+    },
+    ticker: {
+      visible: false,
+      speed: 70,
+      label: 'LIVE INFO',
+      includeLiveScore: true,
+      items: [
+        'Selamat menyaksikan MLBB Semarak Aliyah Season 5 — Hari 9 Babak 8 Besar!',
+        'Jangan lupa like, subscribe, dan dukung tim sekolah favoritmu di kolom live chat!',
+        'Format pertandingan Babak 8 Besar menggunakan sistem Best of 3 (BO3).'
+      ]
+    },
+    sponsors: {
+      visible: false,
+      position: 'bottom-right',
+      intervalSec: 8,
+      label: 'SUPPORTED BY',
+      items: []
+    }
+  };
+}
+
+module.exports = { createDefaultState, createDefaultCustomTemplate, createDefaultCustomSlots };

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS Master All-in-One Overlay</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+    .layer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      /* Delay hiding so the child overlay's OUT animation plays completely */
+      transition: opacity 0.25s ease 0.5s, visibility 0s linear 0.75s;
+    }
+    .layer.active {
+      opacity: 1;
+      visibility: visible;
+      z-index: 2;
+      transition: opacity 0.1s ease 0s, visibility 0s linear 0s;
+    }
+  </style>
+</head>
+<body>
+  <iframe class="layer" id="view-ingame" src="/overlay/ingame?preview=1" allowtransparency="true"></iframe>
+  <iframe class="layer" id="view-waiting" src="/overlay/waiting?preview=1" allowtransparency="true"></iframe>
+  <iframe class="layer" id="view-winner" src="/overlay/winner?preview=1" allowtransparency="true"></iframe>
+
+  <script type="module">
+    import { connectOverlayState } from '/js/overlay-common.js';
+
+    const views = {
+      ingame: document.getElementById('view-ingame'),
+      waiting: document.getElementById('view-waiting'),
+      winner: document.getElementById('view-winner')
+    };
+
+    let latestState = null;
+
+    function pushToChildren(state) {
+      if (!state) return;
+      const target = state.live?.masterView || 'ingame';
+      for (const [key, frame] of Object.entries(views)) {
+        const masterActive = key === target;
+        frame.classList.toggle('active', masterActive);
+        try {
+          frame.contentWindow?.postMessage({ type: 'OBS_STATE', state, masterActive }, '*');
+        } catch {
+          // Ignore
+        }
+      }
+    }
+
+    for (const frame of Object.values(views)) {
+      frame.addEventListener('load', () => pushToChildren(latestState));
+    }
+
+    window.addEventListener('message', (evt) => {
+      if (evt.data?.type === 'OBS_PREVIEW_READY' && latestState) {
+        pushToChildren(latestState);
+      }
+    });
+
+    connectOverlayState('master', (state) => {
+      latestState = state;
+      pushToChildren(state);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1774 @@
+import { renderQrSvg } from '/js/qrcode.js';
+import { escapeHtml, formatCountdown } from '/js/overlay-common.js';
+
+let appState = null;
+let networkInfo = null;
+let clockOffsetMs = 0;
+let selectedSlotKey = 'teamAName';
+let isDraggingSlot = false;
+
+const SLOT_DEFS = [
+  { key: 'teamALogo', label: 'Logo Kiri', type: 'logo' },
+  { key: 'teamAName', label: 'Nama Tim Kiri', type: 'text' },
+  { key: 'scoreA', label: 'Skor Kiri', type: 'score' },
+  { key: 'teamBLogo', label: 'Logo Kanan', type: 'logo' },
+  { key: 'teamBName', label: 'Nama Tim Kanan', type: 'text' },
+  { key: 'scoreB', label: 'Skor Kanan', type: 'score' },
+  { key: 'day', label: 'Hari', type: 'text', hasPrefix: true },
+  { key: 'stage', label: 'Babak', type: 'text', hasPrefix: true },
+  { key: 'caster', label: 'Caster', type: 'text', hasPrefix: true }
+];
+
+const DEFAULT_CUSTOM_SLOTS = {
+  teamALogo: { visible: true, x: 358, y: 13, w: 86, h: 86 },
+  teamAName: { visible: true, x: 498, y: 56, w: 325, h: 49, fontSize: 39, color: '#0f5a02', align: 'center', italic: false, shadow: false },
+  scoreA: { visible: true, x: 830, y: 56, w: 58, h: 49, fontSize: 34, color: '#4c3489', align: 'center', italic: false, shadow: false },
+  teamBLogo: { visible: true, x: 1476, y: 13, w: 86, h: 86 },
+  teamBName: { visible: true, x: 1097, y: 56, w: 325, h: 49, fontSize: 39, color: '#0f5a02', align: 'center', italic: false, shadow: false },
+  scoreB: { visible: true, x: 1032, y: 56, w: 58, h: 49, fontSize: 34, color: '#4c3489', align: 'center', italic: false, shadow: false },
+  day: { visible: true, x: 1768, y: 6, w: 118, h: 56, fontSize: 44, color: '#ffffff', align: 'center', italic: true, shadow: true, prefix: 'HARI ' },
+  stage: { visible: true, x: 1768, y: 66, w: 118, h: 52, fontSize: 24, color: '#f6b731', align: 'center', italic: true, shadow: true, prefix: 'BABAK ' },
+  caster: { visible: true, x: 1622, y: 128, w: 286, h: 28, fontSize: 16, color: '#ffffff', align: 'left', italic: false, shadow: true, prefix: '' }
+};
+
+const THEME_COLOR_FIELDS = [
+  { key: 'wingTop', label: 'Wing Atas' },
+  { key: 'wingBottom', label: 'Wing Bawah' },
+  { key: 'wingBorder', label: 'Border Emas' },
+  { key: 'ribbonBg', label: 'Bar Nama Tim' },
+  { key: 'ribbonText', label: 'Teks Nama Tim' },
+  { key: 'ribbonAccent', label: 'Aksen Pink' },
+  { key: 'pipInactive', label: 'Pip Skor Mati' },
+  { key: 'pipActive', label: 'Pip Skor Aktif' },
+  { key: 'stageBg', label: 'Kotak Hari/Babak' },
+  { key: 'stageLabelColor', label: 'Teks Babak' },
+  { key: 'eventTextColor', label: 'Teks Event' },
+  { key: 'casterBg', label: 'Bar Caster' },
+  { key: 'bgPrimary', label: 'BG Scene 1' },
+  { key: 'bgSecondary', label: 'BG Scene 2' }
+];
+
+// =========================================================
+// HELPERS & API
+// =========================================================
+function toast(message, isError = false) {
+  const stack = document.getElementById('toastStack');
+  const el = document.createElement('div');
+  el.className = `toast ${isError ? 'error' : ''}`;
+  el.textContent = message;
+  stack.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+async function api(url, method = 'GET', body = null) {
+  const opts = { method, headers: {} };
+  if (body !== null) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(url, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errMsg = data.error || `Request gagal (${res.status})`;
+    toast(errMsg, true);
+    throw new Error(errMsg);
+  }
+  return data;
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Gagal membaca file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadImageFile(file, category) {
+  const dataUrl = await readFileAsDataUrl(file);
+  const res = await api('/api/upload', 'POST', {
+    filename: file.name,
+    category,
+    dataUrl
+  });
+  return res.url;
+}
+
+async function uploadVideoFile(file) {
+  const res = await fetch(`/api/upload-video?filename=${encodeURIComponent(file.name)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: file
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = data.error || `Gagal upload video (${res.status})`;
+    toast(msg, true);
+    throw new Error(msg);
+  }
+  return data;
+}
+
+async function uploadTemplateFile(file) {
+  const res = await fetch(`/api/upload-template?filename=${encodeURIComponent(file.name)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: file
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = data.error || `Gagal upload template (${res.status})`;
+    toast(msg, true);
+    throw new Error(msg);
+  }
+  return data;
+}
+
+function setInputSafe(id, value) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (document.activeElement === el) return;
+  if (el.type === 'checkbox') {
+    el.checked = Boolean(value);
+  } else {
+    el.value = value ?? '';
+  }
+}
+
+async function copyText(text, label = 'URL') {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(`${label} berhasil disalin!`);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    toast(`${label} disalin!`);
+  }
+}
+
+function teamById(id) {
+  return (appState?.teams || []).find((t) => t.id === id) || null;
+}
+
+function renderAvatarHtml(logoUrl, shortText) {
+  if (logoUrl) return `<img src="${escapeHtml(logoUrl)}" alt="" />`;
+  return escapeHtml((shortText || 'TM').slice(0, 4).toUpperCase());
+}
+
+// =========================================================
+// SSE REALTIME SYNC
+// =========================================================
+function connectRealtime() {
+  const pill = document.getElementById('sseStatusPill');
+  const txt = document.getElementById('sseStatusText');
+  let es = null;
+
+  function open() {
+    if (es) es.close();
+    es = new EventSource('/api/events?role=admin&view=dashboard');
+    es.onopen = () => {
+      pill.classList.add('online');
+      txt.textContent = 'Realtime Aktif';
+    };
+    es.addEventListener('state', (evt) => {
+      try {
+        const next = JSON.parse(evt.data);
+        if (next.serverTime) clockOffsetMs = next.serverTime - Date.now();
+        appState = next;
+        renderAll();
+      } catch (e) {
+        console.error(e);
+      }
+    });
+    es.addEventListener('clients', (evt) => {
+      try {
+        const stats = JSON.parse(evt.data);
+        document.getElementById('clientsStatusPill').textContent = `OBS: ${stats.overlays} • Admin: ${stats.admins}`;
+      } catch {
+        // Ignore
+      }
+    });
+    es.onerror = () => {
+      pill.classList.remove('online');
+      txt.textContent = 'Reconnecting...';
+      es.close();
+      setTimeout(open, 1500);
+    };
+  }
+
+  open();
+}
+
+async function loadNetworkInfo() {
+  try {
+    networkInfo = await api('/api/network');
+    renderObsUrlsAndQr();
+  } catch {
+    // Ignore
+  }
+}
+
+// =========================================================
+// RENDERING
+// =========================================================
+function setSelectOptionsSafe(id, html) {
+  const el = document.getElementById(id);
+  if (!el || document.activeElement === el) return;
+  if (el.dataset.lastHtml !== html) {
+    el.innerHTML = html;
+    el.dataset.lastHtml = html;
+  }
+}
+
+function syncPreviewFrame() {
+  const frame = document.getElementById('previewFrame');
+  if (!frame || !appState) return;
+  try {
+    frame.contentWindow?.postMessage({ type: 'OBS_STATE', state: appState }, '*');
+  } catch {
+    // Ignore
+  }
+}
+
+function updatePreviewScale() {
+  const box = document.getElementById('previewBox');
+  const frame = document.getElementById('previewFrame');
+  if (!box || !frame) return;
+  const w = box.clientWidth;
+  if (w > 0) {
+    const scale = w / 1920;
+    frame.style.transform = `scale(${scale})`;
+  }
+}
+
+function renderAll() {
+  if (!appState) return;
+  const profile = appState.activeProfile || {};
+
+  // Header profile dropdown
+  document.getElementById('activeEventSubtitle').textContent = profile.name || 'Tournament Profile';
+  const profOpts = (appState.profiles || [])
+    .map((p) => `<option value="${escapeHtml(p.id)}" ${p.id === appState.activeProfileId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`)
+    .join('');
+  setSelectOptionsSafe('headerProfileSelect', profOpts);
+  setSelectOptionsSafe('setupProfileSelect', profOpts);
+
+  renderLiveTab();
+  renderMatchesTab();
+  renderTeamsTab();
+  renderGraphicsTab();
+  renderTemplateTab();
+  renderProfileEditor();
+  syncPreviewFrame();
+}
+
+function renderTeamSelectOptions(selectedId, includeManual = true) {
+  const opts = [];
+  if (includeManual) opts.push(`<option value="">— Manual / Tanpa Database —</option>`);
+  for (const t of appState.teams || []) {
+    opts.push(
+      `<option value="${escapeHtml(t.id)}" ${t.id === selectedId ? 'selected' : ''}>${escapeHtml(t.name)} (${escapeHtml(t.shortName)})</option>`
+    );
+  }
+  return opts.join('');
+}
+
+function renderLiveTab() {
+  const live = appState.live || {};
+  const lt = appState.lowerThird || {};
+  const tk = appState.ticker || {};
+  const sp = appState.sponsors || {};
+
+  // Team selectors & avatars
+  setSelectOptionsSafe('liveTeamASelect', renderTeamSelectOptions(live.teamAId, true));
+  setSelectOptionsSafe('liveTeamBSelect', renderTeamSelectOptions(live.teamBId, true));
+
+  setInputSafe('liveTeamANameInput', live.teamAName);
+  setInputSafe('liveTeamBNameInput', live.teamBName);
+
+  const tA = teamById(live.teamAId);
+  const tB = teamById(live.teamBId);
+  document.getElementById('liveAvatarA').innerHTML = renderAvatarHtml(live.teamALogo, tA?.shortName || 'A');
+  document.getElementById('liveAvatarB').innerHTML = renderAvatarHtml(live.teamBLogo, tB?.shortName || 'B');
+
+  // Scores & BO
+  document.getElementById('liveScoreA').textContent = String(live.scoreA ?? 0);
+  document.getElementById('liveScoreB').textContent = String(live.scoreB ?? 0);
+  document.querySelectorAll('[data-bo]').forEach((btn) => {
+    btn.classList.toggle('active-pill', Number(btn.dataset.bo) === Number(live.bestOf));
+  });
+  setInputSafe('liveScoreStyle', live.scoreStyle || 'pips');
+
+  // Scoreboard & caster visibility buttons
+  const sbBtn = document.getElementById('btnToggleScoreboard');
+  const sbOn = live.showScoreboard !== false;
+  sbBtn.textContent = sbOn ? '👁️ Scoreboard: ON' : '🙈 Scoreboard: HIDDEN';
+  sbBtn.classList.toggle('btn-green', sbOn);
+  sbBtn.classList.toggle('btn-danger', !sbOn);
+
+  const cbBtn = document.getElementById('btnToggleCasterBar');
+  const cbOn = live.showCasterBar !== false;
+  cbBtn.textContent = cbOn ? '🎙️ Bar Caster: ON' : '🔇 Bar Caster: OFF';
+  cbBtn.classList.toggle('btn-green', cbOn);
+
+  // Day / Stage / Caster
+  setInputSafe('liveDayInput', live.day ?? 1);
+  setInputSafe('liveStagePrefixInput', live.stagePrefix ?? 'BABAK');
+  setInputSafe('liveStageInput', live.stage ?? '');
+  setInputSafe('liveCasterInput', live.casterText ?? '');
+
+  document.querySelectorAll('#stagePresetChips .chip').forEach((ch) => {
+    ch.classList.toggle('selected', (live.stage || '').toUpperCase() === ch.dataset.stage);
+  });
+
+  // Caster quick chips
+  const activeCasters = (live.casterText || '').split('&').map((x) => x.trim().toLowerCase());
+  document.getElementById('casterQuickChips').innerHTML = (appState.casters || [])
+    .map((c) => {
+      const sel = activeCasters.includes(c.name.toLowerCase());
+      return `<button type="button" class="chip ${sel ? 'selected' : ''}" data-toggle-caster="${escapeHtml(c.name)}">${escapeHtml(c.name)}</button>`;
+    })
+    .join('');
+
+  // Quick switches
+  setInputSafe('quickToggleLt', Boolean(lt.visible));
+  document.getElementById('quickLtPreview').textContent = lt.title ? `${lt.badge}: ${lt.title}` : 'Belum diisi';
+  setInputSafe('quickToggleTicker', Boolean(tk.visible));
+  setInputSafe('quickToggleTickerIngame', Boolean(live.showTickerOnIngame));
+  setInputSafe('quickToggleSponsor', Boolean(sp.visible));
+  setInputSafe('quickToggleSponsorIngame', Boolean(live.showSponsorOnIngame));
+  const activeSponsorCount = (sp.items || []).filter((i) => i.active !== false).length;
+  const spStatusEl = document.getElementById('quickSponsorStatus');
+  if (spStatusEl) {
+    spStatusEl.textContent =
+      activeSponsorCount > 0
+        ? `${activeSponsorCount} sponsor aktif • ${live.showSponsorOnIngame ? 'Tampil di semua scene' : 'Waiting/Winner/Lower Third'}`
+        : 'Belum ada sponsor — tambah di tab Waiting, Winner & Ticker';
+  }
+
+  // Corner controls
+  setInputSafe('liveCornerMode', live.cornerMode || 'off');
+  setInputSafe('quickToggleCorners', live.showCorners !== false);
+  setInputSafe('liveCornerLeftLabel', live.cornerLeftLabel || '');
+  setInputSafe('liveCornerRightLabel', live.cornerRightLabel || '');
+
+  // Unified Show/Hide Overlay buttons
+  const setVisBtn = (id, isOn) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.classList.toggle('is-on', Boolean(isOn));
+    const badge = btn.querySelector('.vis-state');
+    if (badge) badge.textContent = isOn ? 'TAMPIL' : 'HIDE';
+  };
+  setVisBtn('visBtnScoreboard', live.showScoreboard !== false);
+  setVisBtn('visBtnCaster', live.showCasterBar !== false);
+  setVisBtn('visBtnCorners', live.showCorners !== false && (live.cornerMode || 'off') !== 'off');
+  setVisBtn('visBtnWaiting', appState.waiting?.visible !== false);
+  setVisBtn('visBtnWinner', appState.winner?.visible !== false);
+  setVisBtn('visBtnLowerThird', Boolean(lt.visible));
+  setVisBtn('visBtnTicker', Boolean(tk.visible));
+  setVisBtn('visBtnSponsors', Boolean(sp.visible));
+
+  // Master switcher pills
+  document.querySelectorAll('#masterViewBtns [data-master]').forEach((btn) => {
+    btn.classList.toggle('active-pill', btn.dataset.master === (live.masterView || 'ingame'));
+  });
+
+  // Quick upcoming queue in sidebar
+  const upcoming = (appState.matches || []).filter((m) => m.status === 'live' || m.status === 'upcoming').slice(0, 4);
+  const qEl = document.getElementById('quickQueueList');
+  if (upcoming.length === 0) {
+    qEl.innerHTML = `<div class="muted" style="text-align:center; padding:16px;">Belum ada jadwal match mendatang.</div>`;
+  } else {
+    qEl.innerHTML = upcoming
+      .map((m) => {
+        const a = teamById(m.teamAId);
+        const b = teamById(m.teamBId);
+        const isLive = m.status === 'live';
+        return `
+        <div class="list-row ${isLive ? 'is-live' : ''}">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+              <span class="badge ${isLive ? 'badge-live' : 'badge-upcoming'}">${isLive ? 'LIVE' : 'UPCOMING'}</span>
+              <span class="muted">${escapeHtml(m.scheduledTime || `Hari ${m.day}`)} • BO${m.bestOf} • ${escapeHtml(m.stage)}</span>
+            </div>
+            <div style="font-weight:800; font-size:13.5px;">${escapeHtml(a?.name || 'TBA')} <span style="color:var(--primary);">vs</span> ${escapeHtml(b?.name || 'TBA')}</div>
+          </div>
+          ${
+            isLive
+              ? `<span class="badge" style="color:#fde68a;">${m.scoreA} - ${m.scoreB}</span>`
+              : `<button class="btn btn-sm btn-primary" data-load-match="${escapeHtml(m.id)}">Load Live</button>`
+          }
+        </div>`;
+      })
+      .join('');
+  }
+}
+
+function renderMatchesTab() {
+  // Populate new match selects without losing user selection if valid
+  const selA = document.getElementById('newMatchTeamA');
+  const selB = document.getElementById('newMatchTeamB');
+  const prevA = selA.value;
+  const prevB = selB.value;
+  const teams = appState.teams || [];
+  selA.innerHTML = renderTeamSelectOptions(prevA || teams[0]?.id, false);
+  selB.innerHTML = renderTeamSelectOptions(prevB || teams[1]?.id || teams[0]?.id, false);
+
+  const filter = document.getElementById('matchFilterSelect').value;
+  const list = (appState.matches || []).filter((m) => {
+    if (filter === 'active') return m.status === 'live' || m.status === 'upcoming';
+    if (filter === 'finished') return m.status === 'finished';
+    return true;
+  });
+
+  const container = document.getElementById('matchQueueFullList');
+  if (list.length === 0) {
+    container.innerHTML = `<div class="muted" style="text-align:center; padding:28px;">Belum ada pertandingan pada filter ini.</div>`;
+    return;
+  }
+
+  container.innerHTML = list
+    .map((m) => {
+      const a = teamById(m.teamAId);
+      const b = teamById(m.teamBId);
+      const badgeCls =
+        m.status === 'live' ? 'badge-live' : m.status === 'finished' ? 'badge-finished' : 'badge-upcoming';
+      return `
+      <div class="list-row ${m.status === 'live' ? 'is-live' : ''}">
+        <div style="flex:1; min-width:220px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:5px;">
+            <span class="badge ${badgeCls}">${escapeHtml(m.status)}</span>
+            <span class="muted">Hari ${m.day || 1} • ${escapeHtml(m.stage || '')} • BO${m.bestOf || 3}${m.scheduledTime ? ` • ${escapeHtml(m.scheduledTime)}` : ''}</span>
+          </div>
+          <div style="font-size:15px; font-weight:800;">
+            ${escapeHtml(a?.name || 'TBA')}
+            <span style="color:var(--primary); margin:0 6px;">${m.scoreA} — ${m.scoreB}</span>
+            ${escapeHtml(b?.name || 'TBA')}
+          </div>
+          ${m.notes ? `<div class="muted" style="margin-top:3px;">${escapeHtml(m.notes)}</div>` : ''}
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-sm btn-primary" data-load-match="${escapeHtml(m.id)}">▶ Load Live</button>
+          <button class="btn btn-sm" data-move-match="${escapeHtml(m.id)}" data-dir="-1" title="Naikkan urutan">↑</button>
+          <button class="btn btn-sm" data-move-match="${escapeHtml(m.id)}" data-dir="1" title="Turunkan urutan">↓</button>
+          <button class="btn btn-sm btn-danger" data-del-match="${escapeHtml(m.id)}" title="Hapus">🗑</button>
+        </div>
+      </div>`;
+    })
+    .join('');
+}
+
+function renderTeamsTab() {
+  const teams = appState.teams || [];
+  document.getElementById('teamCountLabel').textContent = String(teams.length);
+
+  document.getElementById('teamCardsGrid').innerHTML = teams
+    .map(
+      (t) => `
+    <div class="team-card">
+      <div class="team-card-top">
+        <div class="mini-team-avatar" style="border-color:${escapeHtml(t.color || '#f59e0b')};">
+          ${renderAvatarHtml(t.logoUrl, t.shortName)}
+        </div>
+        <div style="flex:1; min-width:0;">
+          <div style="font-weight:800; font-size:14px; word-break:break-word;">${escapeHtml(t.name)}</div>
+          <div class="muted">Tag: ${escapeHtml(t.shortName || '-')}</div>
+        </div>
+      </div>
+      <div class="btn-row" style="justify-content:space-between;">
+        <label class="btn btn-sm" style="cursor:pointer;">
+          🖼️ Ganti Logo
+          <input type="file" accept="image/*" data-upload-team-logo="${escapeHtml(t.id)}" style="display:none;" />
+        </label>
+        <div class="btn-row">
+          <button class="btn btn-sm" data-rename-team="${escapeHtml(t.id)}">✏️ Edit</button>
+          <button class="btn btn-sm btn-danger" data-del-team="${escapeHtml(t.id)}">🗑</button>
+        </div>
+      </div>
+    </div>`
+    )
+    .join('');
+
+  document.getElementById('casterDbList').innerHTML = (appState.casters || [])
+    .map(
+      (c) => `
+    <span class="chip" style="display:inline-flex; align-items:center; gap:8px; cursor:default;">
+      ${escapeHtml(c.name)}
+      <button type="button" data-del-caster="${escapeHtml(c.id)}" style="background:none; border:0; color:#fca5a5; cursor:pointer; font-weight:800;">✕</button>
+    </span>`
+    )
+    .join('');
+}
+
+function renderGraphicsTab() {
+  const w = appState.waiting || {};
+  const win = appState.winner || {};
+  const lt = appState.lowerThird || {};
+  const tk = appState.ticker || {};
+  const sp = appState.sponsors || {};
+
+  // Waiting
+  const waitOn = w.visible !== false;
+  const waitBtn = document.getElementById('btnToggleWaitingMain');
+  waitBtn.textContent = waitOn ? '🔴 Sembunyikan (Tampil)' : '▶ Tampilkan On-Air';
+  waitBtn.classList.toggle('btn-danger', waitOn);
+  waitBtn.classList.toggle('btn-green', !waitOn);
+  setInputSafe('waitHeadline', w.headline);
+  setInputSafe('waitSubheadline', w.subheadline);
+  setInputSafe('waitBgAnimation', w.bgAnimation || 'aurora');
+  setInputSafe('waitLayoutMode', w.layoutMode || 'standard');
+  setInputSafe('waitVideoSource', w.videoSource || 'obs-slot');
+  setInputSafe('waitVideoLabel', w.videoLabel ?? 'HIGHLIGHT / VIDEO FEED');
+  setInputSafe('waitVideoUrlInput', w.videoUrl || '');
+  setInputSafe('waitVideoFit', w.videoFit || 'cover');
+  setInputSafe('waitVideoMuted', w.videoMuted !== false);
+  setInputSafe('waitShowNextMatch', w.showNextMatch !== false);
+  setInputSafe('waitShowQueue', w.showQueue !== false);
+  setInputSafe('waitTransparentBg', Boolean(w.transparentBg));
+
+  const layoutMode = w.layoutMode || 'standard';
+  const vSource = w.videoSource || 'obs-slot';
+  document.getElementById('waitVideoConfigBox').style.display = layoutMode === 'standard' ? 'none' : 'flex';
+  document.getElementById('waitVideoUploadGroup').style.display = vSource === 'upload' ? 'flex' : 'none';
+  const tipEl = document.getElementById('waitVideoObsTip');
+  if (tipEl) {
+    tipEl.style.display = vSource === 'obs-slot' ? 'block' : vSource === 'chroma' ? 'block' : 'none';
+    tipEl.innerHTML =
+      vSource === 'chroma'
+        ? '💡 Area dalam frame berisi hijau solid (<code>#00FF00</code>) — gunakan filter <b>Chroma Key</b> di OBS jika ingin menaruh video di belakangnya.'
+        : '💡 Area dalam frame otomatis <b>100% transparan</b> meski background beranimasi aktif. Di OBS, letakkan <b>Media Source / Video / Kamera</b> tepat di bawah Browser Source <code>/overlay/waiting</code> dan paskan ke dalam frame 16:9.';
+  }
+  document.getElementById('waitVideoMeta').textContent = w.videoUrl
+    ? `Terpasang: ${w.videoMeta || w.videoUrl}`
+    : 'Belum ada video diupload.';
+
+  // Winner
+  const winOn = win.visible !== false;
+  const winBtn = document.getElementById('btnToggleWinnerMain');
+  winBtn.textContent = winOn ? '🔴 Sembunyikan (Tampil)' : '▶ Tampilkan On-Air';
+  winBtn.classList.toggle('btn-danger', winOn);
+  winBtn.classList.toggle('btn-green', !winOn);
+  setInputSafe('winOverrideSide', win.overrideWinnerSide || 'auto');
+  setInputSafe('winHeadline', win.headline);
+  setInputSafe('winVictoryLabel', win.victoryLabel);
+  setInputSafe('winMvpName', win.mvpName);
+  setInputSafe('winMvpHero', win.mvpHero);
+  setInputSafe('winMvpStat', win.mvpStat);
+  setInputSafe('winCustomNote', win.customNote);
+  setInputSafe('winShowNextTeaser', win.showNextTeaser !== false);
+  setInputSafe('winTransparentBg', Boolean(win.transparentBg));
+
+  // Lower Third
+  setInputSafe('ltBadge', lt.badge);
+  setInputSafe('ltTitle', lt.title);
+  setInputSafe('ltSubtitle', lt.subtitle);
+  setInputSafe('ltPosition', lt.position || 'bottom-left');
+  setInputSafe('ltAutoHide', String(lt.autoHideSec || 0));
+
+  const ltBtn = document.getElementById('btnToggleLtMain');
+  ltBtn.textContent = lt.visible ? '🔴 Sembunyikan (Sedang Tayang)' : '▶ Tampilkan On-Air';
+  ltBtn.classList.toggle('btn-danger', Boolean(lt.visible));
+  ltBtn.classList.toggle('btn-green', !lt.visible);
+
+  document.getElementById('ltPresetList').innerHTML = (lt.presets || [])
+    .map(
+      (p) => `
+    <div class="list-row">
+      <div style="flex:1; min-width:180px;">
+        <span class="badge" style="margin-bottom:4px;">${escapeHtml(p.badge)}</span>
+        <div style="font-weight:800; font-size:13px;">${escapeHtml(p.title)}</div>
+        <div class="muted">${escapeHtml(p.subtitle)}</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-sm btn-primary" data-fire-lt-preset="${escapeHtml(p.id)}">⚡ Tayangkan</button>
+        <button class="btn btn-sm btn-danger" data-del-lt-preset="${escapeHtml(p.id)}">✕</button>
+      </div>
+    </div>`
+    )
+    .join('');
+
+  // Ticker
+  setInputSafe('tickerVisibleToggle', Boolean(tk.visible));
+  setInputSafe('tickerLabel', tk.label);
+  setInputSafe('tickerSpeed', tk.speed || 70);
+  document.getElementById('tickerSpeedVal').textContent = String(tk.speed || 70);
+  setInputSafe('tickerIncludeScore', tk.includeLiveScore !== false);
+  setInputSafe('tickerItemsTextarea', (tk.items || []).join('\n'));
+
+  // Sponsors
+  setInputSafe('sponsorVisibleToggle', Boolean(sp.visible));
+  setInputSafe('sponsorOnIngameToggle', Boolean(appState.live?.showSponsorOnIngame));
+  setInputSafe('sponsorLabel', sp.label);
+  setInputSafe('sponsorPosition', sp.position || 'bottom-right');
+  setInputSafe('sponsorInterval', sp.intervalSec || 8);
+
+  const spList = document.getElementById('sponsorList');
+  if (!sp.items || sp.items.length === 0) {
+    spList.innerHTML = sp.visible
+      ? `<div style="text-align:center; padding:12px; border-radius:8px; border:1px solid rgba(245,158,11,0.5); background:rgba(245,158,11,0.12); color:#fde68a; font-size:12.5px;">⚠️ Saklar Sponsor sedang <b>ON</b>, tapi daftar sponsor masih kosong. Tambahkan nama/logo sponsor di form atas agar kotak sponsor tampil di OBS.</div>`
+      : `<div class="muted" style="text-align:center; padding:12px;">Belum ada sponsor ditambahkan.</div>`;
+  } else {
+    spList.innerHTML = sp.items
+      .map(
+        (item) => `
+      <div class="list-row">
+        <div style="display:flex; align-items:center; gap:10px;">
+          ${
+            item.logoUrl
+              ? `<img src="${escapeHtml(item.logoUrl)}" style="width:44px; height:28px; object-fit:contain; background:#fff; border-radius:4px; padding:2px;" />`
+              : `<span class="badge">TEXT</span>`
+          }
+          <strong>${escapeHtml(item.name)}</strong>
+        </div>
+        <button class="btn btn-sm btn-danger" data-del-sponsor="${escapeHtml(item.id)}">Hapus</button>
+      </div>`
+      )
+      .join('');
+  }
+}
+
+function updateTemplateStageScale() {
+  const wrap = document.getElementById('tplStageWrap');
+  const stage = document.getElementById('tplStage1080');
+  if (!wrap || !stage) return;
+  const w = wrap.clientWidth;
+  if (w > 0) {
+    const scale = w / 1920;
+    stage.style.transform = `scale(${scale})`;
+  }
+}
+
+function getActiveCustomTemplate() {
+  return appState?.activeProfile?.customTemplate || { enabled: false, slots: DEFAULT_CUSTOM_SLOTS };
+}
+
+function getSlotSampleText(key) {
+  const live = appState?.live || {};
+  const tpl = getActiveCustomTemplate();
+  const cfg = tpl.slots?.[key] || {};
+  switch (key) {
+    case 'teamALogo': return 'LOGO A';
+    case 'teamBLogo': return 'LOGO B';
+    case 'teamAName': return live.teamAName || 'TIM KIRI';
+    case 'teamBName': return live.teamBName || 'TIM KANAN';
+    case 'scoreA': return String(live.scoreA ?? 0);
+    case 'scoreB': return String(live.scoreB ?? 0);
+    case 'day': return `${cfg.prefix ?? ''}${live.day ?? 9}`;
+    case 'stage': return `${cfg.prefix ?? ''}${live.stage || '8 BESAR'}`;
+    case 'caster': return `${cfg.prefix ?? ''}${live.casterText || 'CASTER ON AIR'}`;
+    default: return key;
+  }
+}
+
+function renderSlotInspector() {
+  const tpl = getActiveCustomTemplate();
+  const def = SLOT_DEFS.find((d) => d.key === selectedSlotKey) || SLOT_DEFS[1];
+  const cfg = tpl.slots?.[def.key] || DEFAULT_CUSTOM_SLOTS[def.key] || {};
+
+  document.getElementById('tplSlotPickerChips').innerHTML = SLOT_DEFS.map(
+    (d) => `<button type="button" class="chip ${d.key === selectedSlotKey ? 'selected' : ''}" data-pick-slot="${d.key}">${escapeHtml(d.label)}</button>`
+  ).join('');
+
+  setInputSafe('slotVisibleInput', cfg.visible !== false);
+  setInputSafe('slotXInput', Math.round(Number(cfg.x) || 0));
+  setInputSafe('slotYInput', Math.round(Number(cfg.y) || 0));
+  setInputSafe('slotWInput', Math.round(Number(cfg.w) || 100));
+  setInputSafe('slotHInput', Math.round(Number(cfg.h) || 40));
+
+  const isLogo = def.type === 'logo';
+  document.getElementById('slotTextStyleGroup').style.display = isLogo ? 'none' : 'flex';
+  document.getElementById('slotPrefixField').style.display = def.hasPrefix ? 'flex' : 'none';
+
+  if (!isLogo) {
+    setInputSafe('slotFontSizeInput', Number(cfg.fontSize) || 32);
+    setInputSafe('slotColorInput', cfg.color || '#ffffff');
+    setInputSafe('slotAlignInput', cfg.align || 'center');
+    setInputSafe('slotPrefixInput', cfg.prefix ?? '');
+    setInputSafe('slotItalicInput', Boolean(cfg.italic));
+    setInputSafe('slotShadowInput', Boolean(cfg.shadow));
+  }
+}
+
+function renderTemplateTab() {
+  if (!appState || isDraggingSlot) return;
+  const tpl = getActiveCustomTemplate();
+  const isCustom = Boolean(tpl.enabled);
+
+  document.getElementById('btnModeBuiltin').classList.toggle('active-pill', !isCustom);
+  document.getElementById('btnModeCustom').classList.toggle('active-pill', isCustom);
+  setInputSafe('tplEnabledToggle', isCustom);
+  document.getElementById('tplStatusText').textContent = isCustom
+    ? tpl.ingameUrl
+      ? 'Mode: Template Custom AKTIF'
+      : 'Mode Custom (Upload gambar dulu)'
+    : 'Mode: Desain Bawaan (HTML/SVG)';
+  setInputSafe('tplLayerMode', tpl.ingameLayerMode || 'back');
+
+  document.getElementById('tplIngameMeta').textContent = tpl.ingameUrl
+    ? `Terpasang: ${tpl.ingameMeta || tpl.ingameUrl}`
+    : 'Belum ada template In-Game diupload.';
+  document.getElementById('tplWaitingMeta').textContent = tpl.waitingBgUrl
+    ? `Terpasang: ${tpl.waitingBgMeta || tpl.waitingBgUrl}`
+    : 'Menggunakan background tema bawaan.';
+  document.getElementById('tplWinnerMeta').textContent = tpl.winnerBgUrl
+    ? `Terpasang: ${tpl.winnerBgMeta || tpl.winnerBgUrl}`
+    : 'Menggunakan background tema bawaan.';
+
+  // Stage image
+  const img = document.getElementById('tplStageImg');
+  const empty = document.getElementById('tplStageEmpty');
+  if (tpl.ingameUrl) {
+    if (img.dataset.src !== tpl.ingameUrl) {
+      img.src = tpl.ingameUrl;
+      img.dataset.src = tpl.ingameUrl;
+    }
+    img.style.display = 'block';
+    empty.style.display = 'none';
+  } else {
+    img.style.display = 'none';
+    empty.style.display = 'flex';
+  }
+
+  // Render draggable slots on 1920x1080 editor canvas
+  const layer = document.getElementById('tplDragSlotsLayer');
+  layer.innerHTML = SLOT_DEFS.map((def) => {
+    const cfg = tpl.slots?.[def.key] || DEFAULT_CUSTOM_SLOTS[def.key];
+    const hiddenCls = cfg.visible === false ? 'is-hidden' : '';
+    const selCls = def.key === selectedSlotKey ? 'is-selected' : '';
+    const sample = escapeHtml(getSlotSampleText(def.key));
+    const justify = cfg.align === 'left' ? 'flex-start' : cfg.align === 'right' ? 'flex-end' : 'center';
+    const fontStyle = cfg.italic ? 'italic' : 'normal';
+    const color = def.type === 'logo' ? '#ffffff' : cfg.color || '#ffffff';
+    const fz = def.type === 'logo' ? 20 : Math.min(Number(cfg.fontSize) || 32, Number(cfg.h) || 44);
+    return `
+      <div class="tpl-drag-slot ${hiddenCls} ${selCls}"
+           data-slot-key="${def.key}"
+           style="left:${Math.round(cfg.x)}px; top:${Math.round(cfg.y)}px; width:${Math.round(cfg.w)}px; height:${Math.round(cfg.h)}px; justify-content:${justify};">
+        <span class="tpl-slot-tag">${escapeHtml(def.label)} (${Math.round(cfg.x)}, ${Math.round(cfg.y)})</span>
+        <span class="tpl-slot-sample" style="color:${escapeHtml(color)}; font-size:${fz}px; font-style:${fontStyle};">${sample}</span>
+        <div class="tpl-resize-handle" data-resize-slot="${def.key}" title="Tarik untuk ubah ukuran"></div>
+      </div>`;
+  }).join('');
+
+  renderSlotInspector();
+  updateTemplateStageScale();
+}
+
+function renderProfileEditor() {
+  const p = appState.activeProfile;
+  if (!p) return;
+  setInputSafe('profName', p.name);
+  setInputSafe('profEv1', p.eventLine1);
+  setInputSafe('profEv2', p.eventLine2);
+  setInputSafe('profEv3', p.eventLine3);
+  setInputSafe('profSeasonTag', p.seasonTag);
+  setInputSafe('profCenterTitle', p.centerTitle);
+  setInputSafe('profCenterSub', p.centerSubtitle);
+
+  const colorGrid = document.getElementById('profileColorsGrid');
+  // Avoid rebuilding if user is actively dragging a color picker
+  if (!colorGrid.contains(document.activeElement)) {
+    colorGrid.innerHTML = THEME_COLOR_FIELDS.map(
+      (f) => `
+      <label class="color-item">
+        <span>${escapeHtml(f.label)}</span>
+        <input type="color" data-theme-key="${f.key}" value="${escapeHtml(p.theme?.[f.key] || '#ffffff')}" />
+      </label>`
+    ).join('');
+  }
+}
+
+function renderObsUrlsAndQr() {
+  const base = networkInfo?.localUrl || window.location.origin;
+  const overlays = [
+    { name: 'In-Game Scoreboard (Utama)', path: '/overlay/ingame', desc: 'Header skor tim, logo, hari/babak, caster & frame kamera.' },
+    { name: 'Waiting / Break Screen', path: '/overlay/waiting', desc: 'Countdown timer, match berikutnya & antrian jadwal.' },
+    { name: 'Match Result / Winner Screen', path: '/overlay/winner', desc: 'Pemenang match, skor akhir, MVP & teaser next match.' },
+    { name: 'Lower Third, Ticker & Sponsor', path: '/overlay/lower-third', desc: 'Layer grafis transparan untuk semua scene OBS.' },
+    { name: 'Master Switcher (All-in-One)', path: '/overlay/master', desc: '1 Browser Source untuk pindah In-Game / Waiting / Winner dari Admin.' }
+  ];
+
+  document.getElementById('obsUrlsList').innerHTML = overlays
+    .map((o) => {
+      const fullUrl = `${base}${o.path}`;
+      return `
+      <div class="url-row">
+        <div style="flex:1; min-width:200px;">
+          <div style="font-weight:800; font-size:13.5px;">${escapeHtml(o.name)}</div>
+          <div class="url-code">${escapeHtml(fullUrl)}</div>
+          <div class="muted" style="font-size:11.5px;">${escapeHtml(o.desc)}</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-sm btn-primary" data-copy-url="${escapeHtml(fullUrl)}">📋 Salin</button>
+          <a href="${escapeHtml(o.path)}" target="_blank" class="btn btn-sm">↗ Buka</a>
+        </div>
+      </div>`;
+    })
+    .join('');
+
+  const lanUrl = networkInfo?.primaryLanUrl || window.location.origin;
+  document.getElementById('setupLanUrlText').textContent = lanUrl;
+  document.getElementById('modalLanUrlText').textContent = lanUrl;
+
+  try {
+    const svg = renderQrSvg(lanUrl, { margin: 2, darkColor: '#0f172a', lightColor: '#ffffff' });
+    document.getElementById('setupQrBox').innerHTML = svg;
+    document.getElementById('modalQrBox').innerHTML = svg;
+  } catch (err) {
+    document.getElementById('setupQrBox').textContent = err.message;
+  }
+
+  const extras = (networkInfo?.lanAddresses || []).slice(1);
+  document.getElementById('extraLanList').innerHTML =
+    extras.length > 0
+      ? `IP alternatif: ${extras.map((e) => `<code>${escapeHtml(e.url)}</code> (${escapeHtml(e.interface)})`).join(', ')}`
+      : '';
+}
+
+// =========================================================
+// LIVE COUNTDOWN CLOCK IN ADMIN
+// =========================================================
+setInterval(() => {
+  if (!appState) return;
+  const t = appState.waiting?.timer || {};
+  let left = Number(t.remainingSec) || 0;
+  if (t.running && t.endAt) {
+    left = Math.max(0, Math.ceil((t.endAt - (Date.now() + clockOffsetMs)) / 1000));
+  }
+  const formatted = formatCountdown(left);
+  document.getElementById('liveAdminClock').textContent = formatted;
+  document.getElementById('graphicsAdminClock').textContent = formatted;
+}, 300);
+
+// =========================================================
+// EVENT LISTENERS
+// =========================================================
+function bindEvents() {
+  // Navigation tabs
+  function switchTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabName}`));
+    if (tabName === 'live') requestAnimationFrame(updatePreviewScale);
+    if (tabName === 'template') requestAnimationFrame(updateTemplateStageScale);
+  }
+
+  document.getElementById('navTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tab]');
+    if (btn) switchTab(btn.dataset.tab);
+  });
+
+  document.body.addEventListener('click', (e) => {
+    const gotoBtn = e.target.closest('[data-goto-tab]');
+    if (gotoBtn) switchTab(gotoBtn.dataset.gotoTab);
+  });
+
+  // QR Modal
+  const qrModal = document.getElementById('qrModal');
+  document.getElementById('btnOpenQrModal').onclick = () => qrModal.classList.add('open');
+  document.getElementById('btnCloseQrModal').onclick = () => qrModal.classList.remove('open');
+  qrModal.addEventListener('click', (e) => {
+    if (e.target === qrModal) qrModal.classList.remove('open');
+  });
+  document.getElementById('btnCopyLanUrl').onclick = () => copyText(networkInfo?.primaryLanUrl || location.origin, 'URL WiFi');
+  document.getElementById('btnCopyModalLanUrl').onclick = () => copyText(networkInfo?.primaryLanUrl || location.origin, 'URL WiFi');
+
+  // Header & setup profile switch
+  const handleProfileSwitch = async (e) => {
+    await api('/api/profiles/activate', 'POST', { id: e.target.value });
+    toast('Profil turnamen diaktifkan!');
+  };
+  document.getElementById('headerProfileSelect').addEventListener('change', handleProfileSwitch);
+  document.getElementById('setupProfileSelect').addEventListener('change', handleProfileSwitch);
+
+  // Preview monitor controls
+  const previewBox = document.getElementById('previewBox');
+  const previewFrame = document.getElementById('previewFrame');
+  if (typeof ResizeObserver !== 'undefined' && previewBox) {
+    new ResizeObserver(updatePreviewScale).observe(previewBox);
+  }
+  window.addEventListener('resize', updatePreviewScale);
+  updatePreviewScale();
+
+  previewFrame.addEventListener('load', () => {
+    updatePreviewScale();
+    syncPreviewFrame();
+  });
+
+  window.addEventListener('message', (evt) => {
+    if (evt.data?.type === 'OBS_PREVIEW_READY') {
+      syncPreviewFrame();
+    }
+  });
+
+  document.querySelectorAll('[data-preview]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-preview]').forEach((b) => b.classList.remove('active-pill'));
+      btn.classList.add('active-pill');
+      const targetPath = btn.dataset.preview;
+      previewFrame.src = `${targetPath}?preview=1`;
+      const openLink = document.getElementById('previewOpenFullLink');
+      if (openLink) openLink.href = targetPath;
+    });
+  });
+  document.getElementById('previewCheckerToggle').addEventListener('change', (e) => {
+    previewBox.classList.toggle('checker', e.target.checked);
+  });
+
+  // Master switcher (ensures target scene is marked visible so switching never hits a blank hidden scene)
+  document.getElementById('masterViewBtns').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-master]');
+    if (!btn) return;
+    const view = btn.dataset.master;
+    await api('/api/live', 'PATCH', { masterView: view });
+    if (view === 'ingame' && appState?.live?.showScoreboard === false) {
+      await api('/api/visibility', 'POST', { showScoreboard: true });
+    } else if (view === 'waiting' && appState?.waiting?.visible === false) {
+      await api('/api/visibility', 'POST', { waiting: true });
+    } else if (view === 'winner' && appState?.winner?.visible === false) {
+      await api('/api/visibility', 'POST', { winner: true });
+    }
+    toast(`Master Scene → ${view.toUpperCase()}`);
+  });
+
+  // Unified Show / Hide Overlay Controls
+  document.getElementById('btnShowMainOverlays').onclick = async () => {
+    await api('/api/visibility', 'POST', { action: 'show-main' });
+    toast('Overlay utama ditampilkan!');
+  };
+  document.getElementById('btnHideAllOverlays').onclick = async () => {
+    await api('/api/visibility', 'POST', { action: 'hide-all' });
+    toast('Semua overlay disembunyikan (Clean Feed)');
+  };
+  document.querySelectorAll('[data-vis-toggle]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!appState) return;
+      const key = btn.dataset.visToggle;
+      if (key === 'showCorners') {
+        if ((appState.live.cornerMode || 'off') === 'off') {
+          toast('Pilih mode Kotak Sudut (selain Off) terlebih dahulu', true);
+          return;
+        }
+        const next = !(appState.live.showCorners !== false);
+        await api('/api/visibility', 'POST', { showCorners: next });
+        return;
+      }
+      const curMap = {
+        showScoreboard: appState.live.showScoreboard !== false,
+        showCasterBar: appState.live.showCasterBar !== false,
+        waiting: appState.waiting?.visible !== false,
+        winner: appState.winner?.visible !== false,
+        lowerThird: Boolean(appState.lowerThird?.visible),
+        ticker: Boolean(appState.ticker?.visible),
+        sponsors: Boolean(appState.sponsors?.visible)
+      };
+      await api('/api/visibility', 'POST', { [key]: !curMap[key] });
+      if (key === 'sponsors' && !curMap.sponsors && (appState.sponsors?.items || []).length === 0) {
+        toast('Sponsor diaktifkan, tapi daftar masih kosong — tambah logo/nama di tab Waiting, Winner & Ticker', true);
+      }
+    });
+  });
+
+  // Score buttons
+  document.getElementById('btnScoreAPlus').onclick = () => api('/api/live/score', 'POST', { side: 'A', delta: 1 });
+  document.getElementById('btnScoreAMinus').onclick = () => api('/api/live/score', 'POST', { side: 'A', delta: -1 });
+  document.getElementById('btnScoreBPlus').onclick = () => api('/api/live/score', 'POST', { side: 'B', delta: 1 });
+  document.getElementById('btnScoreBMinus').onclick = () => api('/api/live/score', 'POST', { side: 'B', delta: -1 });
+  document.getElementById('btnResetScores').onclick = () => api('/api/live/score', 'POST', { side: 'reset' });
+  document.getElementById('btnSwapAll').onclick = () => api('/api/live/swap', 'POST', { includeScores: true });
+  document.getElementById('btnSwapTeamsOnly').onclick = () => api('/api/live/swap', 'POST', { includeScores: false });
+  document.getElementById('btnFinishNext').onclick = async () => {
+    await api('/api/live/finish-next', 'POST', { loadNext: true });
+    toast('Match selesai! Antrian berikutnya dimuat.');
+  };
+
+  // Team selectors & inline names
+  document.getElementById('liveTeamASelect').addEventListener('change', (e) => {
+    api('/api/live', 'PATCH', { teamAId: e.target.value });
+  });
+  document.getElementById('liveTeamBSelect').addEventListener('change', (e) => {
+    api('/api/live', 'PATCH', { teamBId: e.target.value });
+  });
+  document.getElementById('liveTeamANameInput').addEventListener('change', (e) => {
+    api('/api/live', 'PATCH', { teamAId: '', teamAName: e.target.value.trim() || 'TIM KIRI' });
+  });
+  document.getElementById('liveTeamBNameInput').addEventListener('change', (e) => {
+    api('/api/live', 'PATCH', { teamBId: '', teamBName: e.target.value.trim() || 'TIM KANAN' });
+  });
+
+  // BO & Score style
+  document.querySelectorAll('[data-bo]').forEach((btn) => {
+    btn.addEventListener('click', () => api('/api/live', 'PATCH', { bestOf: Number(btn.dataset.bo) }));
+  });
+  document.getElementById('liveScoreStyle').addEventListener('change', (e) => {
+    api('/api/live', 'PATCH', { scoreStyle: e.target.value });
+  });
+
+  // Visibility toggles
+  document.getElementById('btnToggleScoreboard').onclick = () => {
+    api('/api/live', 'PATCH', { showScoreboard: !(appState.live.showScoreboard !== false) });
+  };
+  document.getElementById('btnToggleCasterBar').onclick = () => {
+    api('/api/live', 'PATCH', { showCasterBar: !(appState.live.showCasterBar !== false) });
+  };
+
+  // Day / Stage / Caster
+  document.getElementById('btnDayMinus').onclick = () => {
+    api('/api/live', 'PATCH', { day: Math.max(1, Number(appState.live.day || 1) - 1) });
+  };
+  document.getElementById('btnDayPlus').onclick = () => {
+    api('/api/live', 'PATCH', { day: Number(appState.live.day || 1) + 1 });
+  };
+  document.getElementById('liveDayInput').addEventListener('change', (e) => {
+    api('/api/live', 'PATCH', { day: Math.max(1, Number(e.target.value) || 1) });
+  });
+  document.getElementById('liveStagePrefixInput').addEventListener('change', (e) => {
+    api('/api/live', 'PATCH', { stagePrefix: e.target.value.trim() });
+  });
+  document.getElementById('liveStageInput').addEventListener('change', (e) => {
+    api('/api/live', 'PATCH', { stage: e.target.value.trim() });
+  });
+  document.getElementById('stagePresetChips').addEventListener('click', (e) => {
+    const ch = e.target.closest('[data-stage]');
+    if (ch) api('/api/live', 'PATCH', { stage: ch.dataset.stage });
+  });
+  document.getElementById('liveCasterInput').addEventListener('change', (e) => {
+    api('/api/live', 'PATCH', { casterText: e.target.value.trim() });
+  });
+  document.getElementById('btnClearCaster').onclick = () => {
+    api('/api/live', 'PATCH', { casterText: '' });
+  };
+  document.getElementById('casterQuickChips').addEventListener('click', (e) => {
+    const ch = e.target.closest('[data-toggle-caster]');
+    if (!ch) return;
+    const picked = ch.dataset.toggleCaster;
+    const current = (appState.live.casterText || '')
+      .split('&')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const existsIdx = current.findIndex((c) => c.toLowerCase() === picked.toLowerCase());
+    if (existsIdx >= 0) current.splice(existsIdx, 1);
+    else current.push(picked);
+    api('/api/live', 'PATCH', { casterText: current.join(' & ') });
+  });
+
+  // Quick switches & corners
+  document.getElementById('quickToggleLt').addEventListener('change', (e) => {
+    api('/api/lower-third', 'PATCH', { visible: e.target.checked });
+  });
+  document.getElementById('quickToggleTicker').addEventListener('change', (e) => {
+    api('/api/ticker', 'PATCH', { visible: e.target.checked });
+  });
+  document.getElementById('quickToggleTickerIngame').addEventListener('change', (e) => {
+    api('/api/live', 'PATCH', { showTickerOnIngame: e.target.checked });
+  });
+  document.getElementById('quickToggleSponsor').addEventListener('change', async (e) => {
+    await api('/api/sponsors', 'PATCH', { visible: e.target.checked });
+    if (e.target.checked && (appState?.sponsors?.items || []).length === 0) {
+      toast('Daftar sponsor masih kosong — tambah logo/nama di tab Waiting, Winner & Ticker', true);
+    }
+  });
+  document.getElementById('quickToggleSponsorIngame').addEventListener('change', (e) => {
+    api('/api/live', 'PATCH', { showSponsorOnIngame: e.target.checked });
+  });
+  document.getElementById('liveCornerMode').addEventListener('change', (e) => {
+    const mode = e.target.value;
+    api('/api/live', 'PATCH', mode === 'off' ? { cornerMode: 'off' } : { cornerMode: mode, showCorners: true });
+  });
+  document.getElementById('quickToggleCorners').addEventListener('change', (e) => {
+    api('/api/visibility', 'POST', { showCorners: e.target.checked });
+  });
+  document.getElementById('liveCornerLeftLabel').addEventListener('change', (e) => {
+    api('/api/live', 'PATCH', { cornerLeftLabel: e.target.value.trim() });
+  });
+  document.getElementById('liveCornerRightLabel').addEventListener('change', (e) => {
+    api('/api/live', 'PATCH', { cornerRightLabel: e.target.value.trim() });
+  });
+
+  // Countdown buttons (shared across Live & Graphics tabs)
+  document.body.addEventListener('click', async (e) => {
+    const actBtn = e.target.closest('[data-timer-action]');
+    if (actBtn) {
+      await api('/api/waiting/timer', 'POST', { action: actBtn.dataset.timerAction });
+      return;
+    }
+    const setBtn = e.target.closest('[data-timer-set]');
+    if (setBtn) {
+      await api('/api/waiting/timer', 'POST', { action: 'set', seconds: Number(setBtn.dataset.timerSet) });
+      toast(`Timer diset ke ${Math.round(Number(setBtn.dataset.timerSet) / 60)} menit`);
+      return;
+    }
+    const addBtn = e.target.closest('[data-timer-add]');
+    if (addBtn) {
+      await api('/api/waiting/timer', 'POST', { action: 'add', seconds: Number(addBtn.dataset.timerAdd) });
+      return;
+    }
+    const copyBtn = e.target.closest('[data-copy-url]');
+    if (copyBtn) {
+      copyText(copyBtn.dataset.copyUrl, 'URL OBS');
+      return;
+    }
+    const loadMatchBtn = e.target.closest('[data-load-match]');
+    if (loadMatchBtn) {
+      await api(`/api/matches/${loadMatchBtn.dataset.loadMatch}/load`, 'POST');
+      toast('Match dimuat ke Live Scoreboard!');
+      return;
+    }
+    const moveMatchBtn = e.target.closest('[data-move-match]');
+    if (moveMatchBtn) {
+      await api(`/api/matches/${moveMatchBtn.dataset.moveMatch}/move`, 'POST', {
+        direction: Number(moveMatchBtn.dataset.dir)
+      });
+      return;
+    }
+    const delMatchBtn = e.target.closest('[data-del-match]');
+    if (delMatchBtn) {
+      if (confirm('Hapus match ini dari jadwal?')) {
+        await api(`/api/matches/${delMatchBtn.dataset.delMatch}`, 'DELETE');
+      }
+      return;
+    }
+    const delTeamBtn = e.target.closest('[data-del-team]');
+    if (delTeamBtn) {
+      if (confirm('Hapus tim ini dari database?')) {
+        await api(`/api/teams/${delTeamBtn.dataset.delTeam}`, 'DELETE');
+        toast('Tim dihapus');
+      }
+      return;
+    }
+    const renameBtn = e.target.closest('[data-rename-team]');
+    if (renameBtn) {
+      const t = teamById(renameBtn.dataset.renameTeam);
+      if (!t) return;
+      const nextName = prompt('Nama baru tim:', t.name);
+      if (nextName && nextName.trim()) {
+        const nextShort = prompt('Singkatan / Tag:', t.shortName || '') ?? t.shortName;
+        await api(`/api/teams/${t.id}`, 'PATCH', { name: nextName.trim(), shortName: nextShort.trim() });
+        toast('Data tim diperbarui');
+      }
+      return;
+    }
+    const delCasterBtn = e.target.closest('[data-del-caster]');
+    if (delCasterBtn) {
+      await api(`/api/casters/${delCasterBtn.dataset.delCaster}`, 'DELETE');
+      return;
+    }
+    const firePreset = e.target.closest('[data-fire-lt-preset]');
+    if (firePreset) {
+      const p = (appState.lowerThird.presets || []).find((x) => x.id === firePreset.dataset.fireLtPreset);
+      if (p) {
+        await api('/api/lower-third', 'PATCH', {
+          badge: p.badge,
+          title: p.title,
+          subtitle: p.subtitle,
+          visible: true
+        });
+        toast('Lower Third ditayangkan!');
+      }
+      return;
+    }
+    const delPreset = e.target.closest('[data-del-lt-preset]');
+    if (delPreset) {
+      await api(`/api/lower-third/presets/${delPreset.dataset.delLtPreset}`, 'DELETE');
+      return;
+    }
+    const delSponsor = e.target.closest('[data-del-sponsor]');
+    if (delSponsor) {
+      await api(`/api/sponsors/items/${delSponsor.dataset.delSponsor}`, 'DELETE');
+      return;
+    }
+  });
+
+  // Upload replacement team logo directly from card
+  document.body.addEventListener('change', async (e) => {
+    const teamUpload = e.target.closest('[data-upload-team-logo]');
+    if (teamUpload && teamUpload.files?.[0]) {
+      const url = await uploadImageFile(teamUpload.files[0], 'logos');
+      await api(`/api/teams/${teamUpload.dataset.uploadTeamLogo}`, 'PATCH', { logoUrl: url });
+      toast('Logo tim diperbarui!');
+    }
+  });
+
+  // Matches tab: Add match & filter & CSV export
+  document.getElementById('matchFilterSelect').addEventListener('change', renderMatchesTab);
+  document.getElementById('addMatchForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await api('/api/matches', 'POST', {
+      teamAId: document.getElementById('newMatchTeamA').value,
+      teamBId: document.getElementById('newMatchTeamB').value,
+      bestOf: Number(document.getElementById('newMatchBo').value),
+      day: Number(document.getElementById('newMatchDay').value) || 1,
+      scheduledTime: document.getElementById('newMatchTime').value.trim(),
+      stage: document.getElementById('newMatchStage').value.trim() || appState.live.stage,
+      notes: document.getElementById('newMatchNotes').value.trim()
+    });
+    document.getElementById('newMatchNotes').value = '';
+    toast('Match ditambahkan ke jadwal!');
+  });
+
+  document.getElementById('btnExportMatchesCsv').onclick = () => {
+    const rows = [['Status', 'Hari', 'Babak', 'Jam', 'Format', 'Tim Kiri', 'Skor Kiri', 'Skor Kanan', 'Tim Kanan', 'Catatan']];
+    for (const m of appState.matches || []) {
+      const a = teamById(m.teamAId)?.name || 'TBA';
+      const b = teamById(m.teamBId)?.name || 'TBA';
+      rows.push([m.status, m.day, m.stage, m.scheduledTime, `BO${m.bestOf}`, a, m.scoreA, m.scoreB, b, m.notes]);
+    }
+    const csv = rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `hasil-pertandingan-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+  };
+
+  // Teams tab: Add team, bulk import, add caster
+  document.getElementById('addTeamForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fileInput = document.getElementById('newTeamLogoFile');
+    let logoUrl = '';
+    if (fileInput.files?.[0]) {
+      logoUrl = await uploadImageFile(fileInput.files[0], 'logos');
+    }
+    await api('/api/teams', 'POST', {
+      name: document.getElementById('newTeamName').value.trim(),
+      shortName: document.getElementById('newTeamShort').value.trim(),
+      color: document.getElementById('newTeamColor').value,
+      logoUrl
+    });
+    e.target.reset();
+    toast('Tim baru ditambahkan!');
+  });
+
+  document.getElementById('btnBulkImportTeams').onclick = async () => {
+    const text = document.getElementById('bulkTeamsText').value.trim();
+    if (!text) return toast('Masukkan minimal 1 nama tim', true);
+    await api('/api/teams/bulk', 'POST', { text });
+    document.getElementById('bulkTeamsText').value = '';
+    toast('Daftar tim berhasil diimport!');
+  };
+
+  document.getElementById('addCasterForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('newCasterName');
+    await api('/api/casters', 'POST', { name: input.value.trim() });
+    input.value = '';
+    toast('Caster ditambahkan!');
+  });
+
+  // Graphics tab: Waiting
+  document.getElementById('btnToggleWaitingMain').onclick = () => {
+    if (appState) api('/api/visibility', 'POST', { waiting: !(appState.waiting?.visible !== false) });
+  };
+  document.getElementById('waitHeadline').addEventListener('change', (e) => api('/api/waiting', 'PATCH', { headline: e.target.value }));
+  document.getElementById('waitSubheadline').addEventListener('change', (e) => api('/api/waiting', 'PATCH', { subheadline: e.target.value }));
+  document.getElementById('waitBgAnimation').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { bgAnimation: e.target.value });
+    toast(`Animasi Waiting → ${e.target.options[e.target.selectedIndex].text}`);
+  });
+  document.getElementById('waitLayoutMode').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { layoutMode: e.target.value });
+  });
+  document.getElementById('waitVideoSource').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { videoSource: e.target.value });
+  });
+  document.getElementById('waitVideoLabel').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { videoLabel: e.target.value.trim() });
+  });
+  document.getElementById('waitVideoUrlInput').addEventListener('change', (e) => {
+    const val = e.target.value.trim();
+    api('/api/waiting', 'PATCH', { videoUrl: val, videoMeta: val ? 'URL Eksternal' : '' });
+  });
+  document.getElementById('waitVideoFit').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { videoFit: e.target.value });
+  });
+  document.getElementById('waitVideoMuted').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { videoMuted: e.target.checked });
+  });
+  document.getElementById('waitVideoFile').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    toast(`Mengupload video ${file.name}...`);
+    try {
+      const res = await uploadVideoFile(file);
+      await api('/api/waiting', 'PATCH', { videoUrl: res.url, videoMeta: res.meta, videoSource: 'upload' });
+      toast(`Video Waiting terpasang! (${res.meta})`);
+    } finally {
+      e.target.value = '';
+    }
+  });
+  document.getElementById('btnClearWaitingVideo').onclick = async () => {
+    await api('/api/waiting', 'PATCH', { videoUrl: '', videoMeta: '' });
+    toast('Video Waiting dihapus');
+  };
+  document.getElementById('waitHeadlineChips').addEventListener('click', (e) => {
+    const ch = e.target.closest('[data-wait-hl]');
+    if (ch) api('/api/waiting', 'PATCH', { headline: ch.dataset.waitHl });
+  });
+  document.getElementById('btnSetCustomTimer').onclick = () => {
+    const mins = Math.max(1, Number(document.getElementById('waitCustomMinutes').value) || 5);
+    api('/api/waiting/timer', 'POST', { action: 'set', seconds: mins * 60 });
+    toast(`Timer diatur ke ${mins} menit`);
+  };
+  document.getElementById('waitShowNextMatch').addEventListener('change', (e) => api('/api/waiting', 'PATCH', { showNextMatch: e.target.checked }));
+  document.getElementById('waitShowQueue').addEventListener('change', (e) => api('/api/waiting', 'PATCH', { showQueue: e.target.checked }));
+  document.getElementById('waitTransparentBg').addEventListener('change', (e) => api('/api/waiting', 'PATCH', { transparentBg: e.target.checked }));
+
+  // Graphics tab: Winner
+  document.getElementById('btnToggleWinnerMain').onclick = () => {
+    if (appState) api('/api/visibility', 'POST', { winner: !(appState.winner?.visible !== false) });
+  };
+  document.getElementById('winOverrideSide').addEventListener('change', (e) => api('/api/winner', 'PATCH', { overrideWinnerSide: e.target.value }));
+  document.getElementById('winHeadline').addEventListener('change', (e) => api('/api/winner', 'PATCH', { headline: e.target.value }));
+  document.getElementById('winVictoryLabel').addEventListener('change', (e) => api('/api/winner', 'PATCH', { victoryLabel: e.target.value }));
+  document.getElementById('winMvpName').addEventListener('change', (e) => api('/api/winner', 'PATCH', { mvpName: e.target.value }));
+  document.getElementById('winMvpHero').addEventListener('change', (e) => api('/api/winner', 'PATCH', { mvpHero: e.target.value }));
+  document.getElementById('winMvpStat').addEventListener('change', (e) => api('/api/winner', 'PATCH', { mvpStat: e.target.value }));
+  document.getElementById('winCustomNote').addEventListener('change', (e) => api('/api/winner', 'PATCH', { customNote: e.target.value }));
+  document.getElementById('winShowNextTeaser').addEventListener('change', (e) => api('/api/winner', 'PATCH', { showNextTeaser: e.target.checked }));
+  document.getElementById('winTransparentBg').addEventListener('change', (e) => api('/api/winner', 'PATCH', { transparentBg: e.target.checked }));
+
+  // Graphics tab: Lower Third
+  const getLtDraft = () => ({
+    badge: document.getElementById('ltBadge').value.trim(),
+    title: document.getElementById('ltTitle').value.trim(),
+    subtitle: document.getElementById('ltSubtitle').value.trim(),
+    position: document.getElementById('ltPosition').value,
+    autoHideSec: Number(document.getElementById('ltAutoHide').value) || 0
+  });
+  document.getElementById('btnToggleLtMain').onclick = () => {
+    api('/api/lower-third', 'PATCH', { ...getLtDraft(), visible: !appState.lowerThird.visible });
+  };
+  document.getElementById('btnApplyLtShow').onclick = async () => {
+    await api('/api/lower-third', 'PATCH', { ...getLtDraft(), visible: true });
+    toast('Lower Third ditayangkan!');
+  };
+  document.getElementById('btnSaveLtPreset').onclick = async () => {
+    await api('/api/lower-third/presets', 'POST', getLtDraft());
+    toast('Preset Lower Third tersimpan!');
+  };
+
+  // Graphics tab: Ticker
+  document.getElementById('tickerVisibleToggle').addEventListener('change', (e) => api('/api/ticker', 'PATCH', { visible: e.target.checked }));
+  document.getElementById('tickerIncludeScore').addEventListener('change', (e) => api('/api/ticker', 'PATCH', { includeLiveScore: e.target.checked }));
+  document.getElementById('tickerSpeed').addEventListener('input', (e) => {
+    document.getElementById('tickerSpeedVal').textContent = e.target.value;
+  });
+  document.getElementById('btnSaveTicker').onclick = async () => {
+    const items = document
+      .getElementById('tickerItemsTextarea')
+      .value.split(/\r?\n/)
+      .map((x) => x.trim())
+      .filter(Boolean);
+    await api('/api/ticker', 'PATCH', {
+      label: document.getElementById('tickerLabel').value.trim() || 'LIVE INFO',
+      speed: Number(document.getElementById('tickerSpeed').value) || 70,
+      items
+    });
+    toast('Running Ticker diperbarui!');
+  };
+
+  // Graphics tab: Sponsors
+  document.getElementById('sponsorVisibleToggle').addEventListener('change', async (e) => {
+    await api('/api/sponsors', 'PATCH', { visible: e.target.checked });
+    if (e.target.checked && (appState?.sponsors?.items || []).length === 0) {
+      toast('Tambahkan minimal 1 nama/logo sponsor di bawah agar tampil di OBS', true);
+    }
+  });
+  document.getElementById('sponsorOnIngameToggle').addEventListener('change', (e) => {
+    api('/api/live', 'PATCH', { showSponsorOnIngame: e.target.checked });
+  });
+  document.getElementById('sponsorLabel').addEventListener('change', (e) => api('/api/sponsors', 'PATCH', { label: e.target.value }));
+  document.getElementById('sponsorPosition').addEventListener('change', (e) => api('/api/sponsors', 'PATCH', { position: e.target.value }));
+  document.getElementById('sponsorInterval').addEventListener('change', (e) => api('/api/sponsors', 'PATCH', { intervalSec: Number(e.target.value) || 8 }));
+  document.getElementById('addSponsorForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = document.getElementById('newSponsorLogoFile').files?.[0];
+    let logoUrl = '';
+    if (f) logoUrl = await uploadImageFile(f, 'sponsors');
+    await api('/api/sponsors/items', 'POST', {
+      name: document.getElementById('newSponsorName').value.trim(),
+      logoUrl
+    });
+    e.target.reset();
+    toast('Sponsor ditambahkan!');
+  });
+
+  // Setup tab: Profile CRUD & Colors & Logos
+  document.getElementById('btnDuplicateProfile').onclick = async () => {
+    const name = prompt('Nama profil turnamen baru:', `${appState.activeProfile.name} (Baru)`);
+    if (!name || !name.trim()) return;
+    await api('/api/profiles', 'POST', { name: name.trim(), duplicateFromId: appState.activeProfileId });
+    toast('Profil baru dibuat & diaktifkan!');
+  };
+
+  document.getElementById('btnDeleteProfile').onclick = async () => {
+    if (!confirm(`Hapus profil "${appState.activeProfile.name}"?`)) return;
+    await api(`/api/profiles/${appState.activeProfileId}`, 'DELETE');
+    toast('Profil dihapus');
+  };
+
+  document.getElementById('btnSaveProfile').onclick = async () => {
+    const theme = {};
+    document.querySelectorAll('#profileColorsGrid [data-theme-key]').forEach((inp) => {
+      theme[inp.dataset.themeKey] = inp.value;
+    });
+    await api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', {
+      name: document.getElementById('profName').value.trim(),
+      eventLine1: document.getElementById('profEv1').value.trim(),
+      eventLine2: document.getElementById('profEv2').value.trim(),
+      eventLine3: document.getElementById('profEv3').value.trim(),
+      seasonTag: document.getElementById('profSeasonTag').value.trim(),
+      centerTitle: document.getElementById('profCenterTitle').value.trim(),
+      centerSubtitle: document.getElementById('profCenterSub').value.trim(),
+      theme
+    });
+    toast('Profil turnamen disimpan & langsung tampil di OBS!');
+  };
+
+  // Realtime theme color preview on color change
+  document.getElementById('profileColorsGrid').addEventListener('change', (e) => {
+    const inp = e.target.closest('[data-theme-key]');
+    if (!inp) return;
+    api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', {
+      theme: { [inp.dataset.themeKey]: inp.value }
+    });
+  });
+
+  document.getElementById('profCenterLogoFile').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = await uploadImageFile(file, 'events');
+    await api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', { centerLogoUrl: url });
+    e.target.value = '';
+    toast('Logo tengah turnamen diperbarui!');
+  });
+  document.getElementById('btnResetCenterLogo').onclick = async () => {
+    await api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', { centerLogoUrl: '' });
+    toast('Logo tengah dikembalikan ke SVG bawaan');
+  };
+
+  document.getElementById('profDefaultTeamLogoFile').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = await uploadImageFile(file, 'events');
+    await api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', { defaultTeamLogoUrl: url });
+    e.target.value = '';
+    toast('Logo default tim diperbarui!');
+  });
+  document.getElementById('btnResetDefaultTeamLogo').onclick = async () => {
+    await api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', { defaultTeamLogoUrl: '' });
+    toast('Logo default tim dikembalikan ke SVG bawaan');
+  };
+
+  // =========================================================
+  // CUSTOM TEMPLATE (PNG/SVG/PSD/AI) & DRAG-AND-DROP EDITOR
+  // =========================================================
+  const tplStageWrap = document.getElementById('tplStageWrap');
+  if (typeof ResizeObserver !== 'undefined' && tplStageWrap) {
+    new ResizeObserver(updateTemplateStageScale).observe(tplStageWrap);
+  }
+  window.addEventListener('resize', updateTemplateStageScale);
+
+  const patchCustomTemplate = (payload) =>
+    api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', { customTemplate: payload });
+
+  const patchSingleSlot = (slotKey, partial) =>
+    patchCustomTemplate({ slots: { [slotKey]: partial } });
+
+  document.getElementById('btnModeBuiltin').onclick = async () => {
+    await patchCustomTemplate({ enabled: false });
+    toast('Beralih ke Desain Bawaan (HTML/SVG)');
+  };
+  document.getElementById('btnModeCustom').onclick = async () => {
+    const tpl = getActiveCustomTemplate();
+    if (!tpl.ingameUrl) {
+      toast('Upload dulu file template PNG / SVG / PSD Anda', true);
+      return;
+    }
+    await patchCustomTemplate({ enabled: true });
+    toast('Template Custom AKTIF di OBS!');
+  };
+  document.getElementById('tplEnabledToggle').addEventListener('change', async (e) => {
+    const wantOn = e.target.checked;
+    if (wantOn && !getActiveCustomTemplate().ingameUrl) {
+      e.target.checked = false;
+      toast('Upload dulu gambar template In-Game', true);
+      return;
+    }
+    await patchCustomTemplate({ enabled: wantOn });
+    toast(wantOn ? 'Template Custom AKTIF di OBS!' : 'Kembali ke Desain Bawaan');
+  });
+  document.getElementById('tplLayerMode').addEventListener('change', (e) => {
+    patchCustomTemplate({ ingameLayerMode: e.target.value });
+  });
+
+  // Template Uploads (In-Game, Waiting, Winner)
+  document.getElementById('tplIngameFile').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    toast(`Memproses ${file.name}...`);
+    try {
+      const res = await uploadTemplateFile(file);
+      await patchCustomTemplate({ ingameUrl: res.url, ingameMeta: res.meta, enabled: true });
+      toast(`Template In-Game aktif! (${res.meta})`);
+    } finally {
+      e.target.value = '';
+    }
+  });
+  document.getElementById('btnClearIngameTpl').onclick = async () => {
+    await patchCustomTemplate({ ingameUrl: '', ingameMeta: '', enabled: false });
+    toast('Template In-Game dihapus (kembali ke desain bawaan)');
+  };
+
+  document.getElementById('tplWaitingFile').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    toast(`Memproses ${file.name}...`);
+    try {
+      const res = await uploadTemplateFile(file);
+      await patchCustomTemplate({ waitingBgUrl: res.url, waitingBgMeta: res.meta });
+      toast(`Background Waiting Screen terpasang!`);
+    } finally {
+      e.target.value = '';
+    }
+  });
+  document.getElementById('btnClearWaitingTpl').onclick = async () => {
+    await patchCustomTemplate({ waitingBgUrl: '', waitingBgMeta: '' });
+    toast('Background Waiting dikembalikan ke bawaan');
+  };
+
+  document.getElementById('tplWinnerFile').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    toast(`Memproses ${file.name}...`);
+    try {
+      const res = await uploadTemplateFile(file);
+      await patchCustomTemplate({ winnerBgUrl: res.url, winnerBgMeta: res.meta });
+      toast(`Background Winner Screen terpasang!`);
+    } finally {
+      e.target.value = '';
+    }
+  });
+  document.getElementById('btnClearWinnerTpl').onclick = async () => {
+    await patchCustomTemplate({ winnerBgUrl: '', winnerBgMeta: '' });
+    toast('Background Winner dikembalikan ke bawaan');
+  };
+
+  // Zoom toggles
+  document.getElementById('btnZoomTopBar').onclick = () => {
+    tplStageWrap.classList.add('zoom-top');
+    document.getElementById('btnZoomTopBar').classList.add('active-pill');
+    document.getElementById('btnZoomFullCanvas').classList.remove('active-pill');
+    updateTemplateStageScale();
+  };
+  document.getElementById('btnZoomFullCanvas').onclick = () => {
+    tplStageWrap.classList.remove('zoom-top');
+    document.getElementById('btnZoomFullCanvas').classList.add('active-pill');
+    document.getElementById('btnZoomTopBar').classList.remove('active-pill');
+    updateTemplateStageScale();
+  };
+
+  // Mirror Left -> Right symmetrically across 1920px canvas
+  document.getElementById('btnMirrorLeftToRight').onclick = async () => {
+    const s = getActiveCustomTemplate().slots || DEFAULT_CUSTOM_SLOTS;
+    const mirrorBox = (src) => ({
+      ...src,
+      x: Math.max(0, Math.round(1920 - (Number(src.x) || 0) - (Number(src.w) || 80)))
+    });
+    const mirrorAlign = (a) => (a === 'left' ? 'right' : a === 'right' ? 'left' : 'center');
+    const bName = mirrorBox(s.teamAName);
+    bName.align = mirrorAlign(s.teamAName.align);
+    await patchCustomTemplate({
+      slots: {
+        teamBLogo: mirrorBox(s.teamALogo),
+        teamBName: bName,
+        scoreB: mirrorBox(s.scoreA)
+      }
+    });
+    toast('Posisi Tim Kanan dicerminkan simetris dari Tim Kiri!');
+  };
+
+  document.getElementById('btnResetSlots').onclick = async () => {
+    await patchCustomTemplate({ slots: structuredClone(DEFAULT_CUSTOM_SLOTS) });
+    toast('Posisi semua slot dikembalikan ke default');
+  };
+
+  // Slot picker chips
+  document.getElementById('tplSlotPickerChips').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-pick-slot]');
+    if (!btn) return;
+    selectedSlotKey = btn.dataset.pickSlot;
+    renderTemplateTab();
+  });
+
+  // Slot inspector inputs
+  const bindSlotInput = (elId, prop, parser = (v) => v) => {
+    document.getElementById(elId).addEventListener('change', (e) => {
+      const val = e.target.type === 'checkbox' ? e.target.checked : parser(e.target.value);
+      patchSingleSlot(selectedSlotKey, { [prop]: val });
+    });
+  };
+  bindSlotInput('slotVisibleInput', 'visible');
+  bindSlotInput('slotXInput', 'x', (v) => Math.max(0, Math.min(1920, Number(v) || 0)));
+  bindSlotInput('slotYInput', 'y', (v) => Math.max(0, Math.min(1080, Number(v) || 0)));
+  bindSlotInput('slotWInput', 'w', (v) => Math.max(20, Math.min(1920, Number(v) || 100)));
+  bindSlotInput('slotHInput', 'h', (v) => Math.max(16, Math.min(1080, Number(v) || 40)));
+  bindSlotInput('slotFontSizeInput', 'fontSize', (v) => Math.max(10, Math.min(160, Number(v) || 32)));
+  bindSlotInput('slotColorInput', 'color');
+  bindSlotInput('slotAlignInput', 'align');
+  bindSlotInput('slotPrefixInput', 'prefix');
+  bindSlotInput('slotItalicInput', 'italic');
+  bindSlotInput('slotShadowInput', 'shadow');
+
+  // Pointer Drag & Resize directly on 1920x1080 canvas
+  const dragLayer = document.getElementById('tplDragSlotsLayer');
+  let dragCtx = null;
+
+  dragLayer.addEventListener('pointerdown', (e) => {
+    const resizeEl = e.target.closest('[data-resize-slot]');
+    const slotEl = e.target.closest('[data-slot-key]');
+    if (!slotEl) return;
+
+    const key = slotEl.dataset.slotKey;
+    selectedSlotKey = key;
+    const tpl = getActiveCustomTemplate();
+    const cfg = tpl.slots?.[key] || DEFAULT_CUSTOM_SLOTS[key];
+    const scale = (tplStageWrap.clientWidth || 960) / 1920;
+
+    isDraggingSlot = true;
+    dragCtx = {
+      key,
+      mode: resizeEl ? 'resize' : 'move',
+      el: slotEl,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: Number(cfg.x) || 0,
+      origY: Number(cfg.y) || 0,
+      origW: Number(cfg.w) || 100,
+      origH: Number(cfg.h) || 40,
+      curX: Number(cfg.x) || 0,
+      curY: Number(cfg.y) || 0,
+      curW: Number(cfg.w) || 100,
+      curH: Number(cfg.h) || 40,
+      scale
+    };
+
+    dragLayer.querySelectorAll('.tpl-drag-slot').forEach((n) => n.classList.toggle('is-selected', n === slotEl));
+    renderSlotInspector();
+    slotEl.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+
+  dragLayer.addEventListener('pointermove', (e) => {
+    if (!dragCtx) return;
+    const dx = Math.round((e.clientX - dragCtx.startX) / dragCtx.scale);
+    const dy = Math.round((e.clientY - dragCtx.startY) / dragCtx.scale);
+
+    if (dragCtx.mode === 'move') {
+      dragCtx.curX = Math.max(0, Math.min(1920 - dragCtx.origW, dragCtx.origX + dx));
+      dragCtx.curY = Math.max(0, Math.min(1080 - dragCtx.origH, dragCtx.origY + dy));
+      dragCtx.el.style.left = `${dragCtx.curX}px`;
+      dragCtx.el.style.top = `${dragCtx.curY}px`;
+      document.getElementById('slotXInput').value = dragCtx.curX;
+      document.getElementById('slotYInput').value = dragCtx.curY;
+    } else {
+      dragCtx.curW = Math.max(24, Math.min(1920 - dragCtx.origX, dragCtx.origW + dx));
+      dragCtx.curH = Math.max(18, Math.min(1080 - dragCtx.origY, dragCtx.origH + dy));
+      dragCtx.el.style.width = `${dragCtx.curW}px`;
+      dragCtx.el.style.height = `${dragCtx.curH}px`;
+      document.getElementById('slotWInput').value = dragCtx.curW;
+      document.getElementById('slotHInput').value = dragCtx.curH;
+    }
+
+    const tag = dragCtx.el.querySelector('.tpl-slot-tag');
+    const def = SLOT_DEFS.find((d) => d.key === dragCtx.key);
+    if (tag && def) {
+      tag.textContent = `${def.label} (${dragCtx.curX}, ${dragCtx.curY})`;
+    }
+  });
+
+  const endDrag = async () => {
+    if (!dragCtx) return;
+    const done = dragCtx;
+    dragCtx = null;
+    isDraggingSlot = false;
+    await patchSingleSlot(done.key, {
+      x: done.curX,
+      y: done.curY,
+      w: done.curW,
+      h: done.curH
+    });
+  };
+
+  dragLayer.addEventListener('pointerup', endDrag);
+  dragLayer.addEventListener('pointercancel', endDrag);
+
+  // Backup / Restore / Reset
+  document.getElementById('restoreJsonFile').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const json = JSON.parse(text);
+      await api('/api/restore', 'POST', json);
+      toast('Backup data berhasil dipulihkan!');
+    } catch {
+      toast('File JSON tidak valid', true);
+    }
+    e.target.value = '';
+  });
+
+  document.getElementById('btnResetFactory').onclick = async () => {
+    if (!confirm('Reset semua data kembali ke contoh default MLBB Semarak Aliyah?')) return;
+    await api('/api/reset', 'POST', {});
+    toast('Data dikembalikan ke default');
+  };
+
+  // Keyboard shortcuts (safe with Alt key so typing in inputs never conflicts)
+  window.addEventListener('keydown', (e) => {
+    if (!e.altKey || e.ctrlKey || e.metaKey) return;
+    const key = e.key.toLowerCase();
+    if (key === '1') {
+      e.preventDefault();
+      api('/api/live/score', 'POST', { side: 'A', delta: 1 });
+    } else if (key === '2') {
+      e.preventDefault();
+      api('/api/live/score', 'POST', { side: 'B', delta: 1 });
+    } else if (key === 's') {
+      e.preventDefault();
+      api('/api/live/swap', 'POST', { includeScores: true });
+    } else if (key === 'h') {
+      e.preventDefault();
+      if (appState) api('/api/visibility', 'POST', { showScoreboard: !(appState.live.showScoreboard !== false) });
+    } else if (key === 'c') {
+      e.preventDefault();
+      if (appState) api('/api/visibility', 'POST', { showCasterBar: !(appState.live.showCasterBar !== false) });
+    } else if (key === 'l') {
+      e.preventDefault();
+      if (appState) api('/api/visibility', 'POST', { lowerThird: !appState.lowerThird.visible });
+    } else if (key === 't') {
+      e.preventDefault();
+      if (appState) api('/api/visibility', 'POST', { ticker: !appState.ticker.visible });
+    } else if (key === 'x') {
+      e.preventDefault();
+      api('/api/visibility', 'POST', { action: 'hide-all' });
+      toast('Semua overlay disembunyikan (Clean Feed)');
+    }
+  });
+}
+
+// =========================================================
+// INIT
+// =========================================================
+if (window.location.protocol === 'file:') {
+  const warn = document.getElementById('fileProtocolWarn');
+  if (warn) warn.style.display = 'block';
+}
+bindEvents();
+connectRealtime();
+loadNetworkInfo();

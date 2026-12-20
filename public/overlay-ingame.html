@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS In-Game Overlay</title>
+  <link rel="stylesheet" href="/css/overlay-base.css" />
+  <link rel="stylesheet" href="/css/overlay-ingame.css" />
+</head>
+<body>
+  <div class="stage-1080" id="stage">
+    <!-- TOP SCOREBOARD + EVENT PANEL -->
+    <div class="topbar-wrapper is-hidden" id="topbar">
+      <!-- Center-Left Match Header -->
+      <div class="match-header">
+        <!-- Left Curved Logo Wing -->
+        <div class="logo-wing logo-wing-left">
+          <svg class="wing-bg-svg" viewBox="0 0 174 124" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="wingGradL" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" style="stop-color: var(--wing-top)" />
+                <stop offset="100%" style="stop-color: var(--wing-bottom)" />
+              </linearGradient>
+            </defs>
+            <path d="M 0,0 L 112,0 Q 124,78 169,119 L 0,119 Z" fill="url(#wingGradL)" />
+            <path d="M 112,0 Q 124,78 169,119 L 0,119" fill="none" style="stroke: var(--wing-border)" stroke-width="8" stroke-linejoin="miter" />
+          </svg>
+          <div class="wing-logo-holder" id="teamALogo"></div>
+        </div>
+
+        <!-- Left White Ribbon -->
+        <div class="ribbon-bar ribbon-left" id="ribbonLeft">
+          <div class="team-name-slot">
+            <div class="team-name" id="teamAName">MTS MIFUL RAMBIPUJI</div>
+          </div>
+          <div class="score-cluster style-pips" id="scoreClusterA">
+            <div class="score-pips" id="pipsA"></div>
+            <div class="score-num" id="scoreNumA">0</div>
+          </div>
+        </div>
+        <div class="ribbon-accent-strip ribbon-accent-left"></div>
+        <div class="ribbon-gold-trim ribbon-gold-left"></div>
+
+        <!-- Center Event Shield Badge -->
+        <div class="center-emblem" id="centerEmblem"></div>
+
+        <!-- Right White Ribbon -->
+        <div class="ribbon-bar ribbon-right" id="ribbonRight">
+          <div class="team-name-slot">
+            <div class="team-name" id="teamBName">SMPN 1 PUGER (A)</div>
+          </div>
+          <div class="score-cluster style-pips" id="scoreClusterB">
+            <div class="score-pips" id="pipsB"></div>
+            <div class="score-num" id="scoreNumB">0</div>
+          </div>
+        </div>
+        <div class="ribbon-accent-strip ribbon-accent-right"></div>
+        <div class="ribbon-gold-trim ribbon-gold-right"></div>
+
+        <!-- Right Curved Logo Wing (Mirrored) -->
+        <div class="logo-wing logo-wing-right">
+          <svg class="wing-bg-svg" viewBox="0 0 174 124" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="wingGradR" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" style="stop-color: var(--wing-top)" />
+                <stop offset="100%" style="stop-color: var(--wing-bottom)" />
+              </linearGradient>
+            </defs>
+            <path d="M 174,0 L 62,0 Q 50,78 5,119 L 174,119 Z" fill="url(#wingGradR)" />
+            <path d="M 62,0 Q 50,78 5,119 L 174,119" fill="none" style="stroke: var(--wing-border)" stroke-width="8" stroke-linejoin="miter" />
+          </svg>
+          <div class="wing-logo-holder" id="teamBLogo"></div>
+        </div>
+      </div>
+
+      <!-- Top-Right Event + Stage + Caster Box -->
+      <div class="event-panel">
+        <div class="event-top-row">
+          <div class="event-title-box">
+            <div class="event-title-line" id="evLine1">MLBB</div>
+            <div class="event-title-line" id="evLine2">SEMARAK</div>
+            <div class="event-title-line" id="evLine3">ALIYAH</div>
+          </div>
+          <div class="event-stage-box">
+            <div class="stage-day-row">
+              <span class="stage-day-label">HARI</span>
+              <span class="stage-day-num" id="stageDayNum">9</span>
+            </div>
+            <div class="stage-round-prefix" id="stagePrefix">BABAK</div>
+            <div class="stage-round-value" id="stageValue">8 BESAR</div>
+          </div>
+          <div class="event-season-strip">
+            <div class="event-season-text" id="seasonTag">MSA SEASON 5</div>
+          </div>
+        </div>
+        <div class="caster-bar" id="casterBar">
+          <svg class="caster-mic-icon" viewBox="0 0 24 24">
+            <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a1 1 0 1 0-2 0 3 3 0 0 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V19H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-3.1A5 5 0 0 0 17 11z"/>
+          </svg>
+          <div class="caster-names" id="casterNames"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CUSTOM TEMPLATE MODE LAYER (PNG / SVG / PSD / AI) -->
+    <div class="custom-overlay-layer is-hidden" id="customOverlayLayer">
+      <img class="custom-tpl-img" id="customTemplateImg" alt="Custom Overlay Template" />
+      <div class="custom-slot custom-slot-logo" id="cSlotTeamALogo"></div>
+      <div class="custom-slot" id="cSlotTeamAName"><span class="custom-slot-text" id="cTextTeamAName"></span></div>
+      <div class="custom-slot" id="cSlotScoreA"></div>
+      <div class="custom-slot custom-slot-logo" id="cSlotTeamBLogo"></div>
+      <div class="custom-slot" id="cSlotTeamBName"><span class="custom-slot-text" id="cTextTeamBName"></span></div>
+      <div class="custom-slot" id="cSlotScoreB"></div>
+      <div class="custom-slot" id="cSlotDay"><span class="custom-slot-text" id="cTextDay"></span></div>
+      <div class="custom-slot" id="cSlotStage"><span class="custom-slot-text" id="cTextStage"></span></div>
+      <div class="custom-slot" id="cSlotCaster"><span class="custom-slot-text custom-slot-caster" id="cTextCaster"></span></div>
+    </div>
+
+    <!-- OPTIONAL BOTTOM CORNER SLOTS -->
+    <div class="corner-slot corner-left" id="cornerLeft">
+      <div class="corner-frame-chrome"><span class="cam-live-dot"></span><span id="cornerLeftLabel">BLUE SIDE CAM</span></div>
+      <div class="corner-branded-inner">
+        <div class="corner-branded-logo" id="cornerLeftLogo"></div>
+        <div class="corner-branded-title" id="cornerLeftTitle"></div>
+      </div>
+    </div>
+
+    <div class="corner-slot corner-right" id="cornerRight">
+      <div class="corner-frame-chrome"><span class="cam-live-dot"></span><span id="cornerRightLabel">RED SIDE CAM</span></div>
+      <div class="corner-branded-inner">
+        <div class="corner-branded-logo" id="cornerRightLogo"></div>
+        <div class="corner-branded-title" id="cornerRightTitle"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      fitStageToViewport,
+      applyTheme,
+      autoFitSingleLine,
+      onFontsReady,
+      connectOverlayState,
+      getCenterBadgeSvg,
+      renderTeamLogoHtml,
+      resolveTeamById,
+      SharedBroadcastWidgets,
+      escapeHtml
+    } from '/js/overlay-common.js';
+
+    const stage = document.getElementById('stage');
+    fitStageToViewport(stage);
+    const widgets = new SharedBroadcastWidgets(stage);
+
+    let lastScoreTs = 0;
+
+    function buildPips(container, totalPips, activeCount, reverseOrder = false) {
+      let html = '';
+      for (let i = 0; i < totalPips; i++) {
+        // Fill from inner side outward so pips light symmetrically next to center badge
+        const idx = reverseOrder ? i : totalPips - 1 - i;
+        const isOn = idx < activeCount;
+        html += `<span class="score-pip ${isOn ? 'active' : ''}"></span>`;
+      }
+      container.innerHTML = html;
+    }
+
+    let lastRenderedState = null;
+    let isMasterActive = true;
+    let lastScoreboardShown = null;
+    let staggerTimer = null;
+    let lastActiveCornerMode = 'off';
+
+    function setLayerVisibility(el, shouldShow) {
+      if (!el) return;
+      el.classList.toggle('is-hidden', !shouldShow);
+    }
+
+    function applyCustomSlotBox(el, cfg, visibleOverride = true, useSoftHide = false) {
+      if (!el || !cfg) return;
+      const enabledBySlot = cfg.visible !== false;
+      if (useSoftHide && enabledBySlot) {
+        el.style.display = 'flex';
+        el.classList.toggle('is-hidden', !visibleOverride);
+      } else {
+        el.style.display = enabledBySlot && visibleOverride ? 'flex' : 'none';
+        el.classList.remove('is-hidden');
+      }
+      el.style.left = `${Number(cfg.x) || 0}px`;
+      el.style.top = `${Number(cfg.y) || 0}px`;
+      el.style.width = `${Math.max(16, Number(cfg.w) || 100)}px`;
+      el.style.height = `${Math.max(16, Number(cfg.h) || 40)}px`;
+      const align = cfg.align || 'center';
+      el.classList.remove('align-left', 'align-center', 'align-right', 'has-shadow');
+      el.classList.add(`align-${align}`);
+      if (cfg.shadow) el.classList.add('has-shadow');
+    }
+
+    function applyCustomTextStyle(textEl, cfg) {
+      if (!textEl || !cfg) return;
+      textEl.style.color = cfg.color || '#ffffff';
+      textEl.style.fontStyle = cfg.italic ? 'italic' : 'normal';
+    }
+
+    function fitAllTeamTexts() {
+      autoFitSingleLine(document.getElementById('teamAName'), { maxFontPx: 39, minFontPx: 23, minScaleX: 0.76 });
+      autoFitSingleLine(document.getElementById('teamBName'), { maxFontPx: 39, minFontPx: 23, minScaleX: 0.76 });
+      autoFitSingleLine(document.getElementById('cornerLeftTitle'), { maxFontPx: 32, minFontPx: 20, minScaleX: 0.76 });
+      autoFitSingleLine(document.getElementById('cornerRightTitle'), { maxFontPx: 32, minFontPx: 20, minScaleX: 0.76 });
+
+      const tpl = lastRenderedState?.activeProfile?.customTemplate;
+      if (tpl?.enabled && tpl?.ingameUrl && tpl?.slots) {
+        const s = tpl.slots;
+        const originFor = (align) => (align === 'left' ? 'left center' : align === 'right' ? 'right center' : 'center center');
+        autoFitSingleLine(document.getElementById('cTextTeamAName'), {
+          maxFontPx: Number(s.teamAName?.fontSize) || 39,
+          minFontPx: 18,
+          minScaleX: 0.72,
+          origin: originFor(s.teamAName?.align)
+        });
+        autoFitSingleLine(document.getElementById('cTextTeamBName'), {
+          maxFontPx: Number(s.teamBName?.fontSize) || 39,
+          minFontPx: 18,
+          minScaleX: 0.72,
+          origin: originFor(s.teamBName?.align)
+        });
+        autoFitSingleLine(document.getElementById('cTextDay'), {
+          maxFontPx: Number(s.day?.fontSize) || 44,
+          minFontPx: 16,
+          minScaleX: 0.74,
+          origin: originFor(s.day?.align)
+        });
+        autoFitSingleLine(document.getElementById('cTextStage'), {
+          maxFontPx: Number(s.stage?.fontSize) || 24,
+          minFontPx: 14,
+          minScaleX: 0.74,
+          origin: originFor(s.stage?.align)
+        });
+        autoFitSingleLine(document.getElementById('cTextCaster'), {
+          maxFontPx: Number(s.caster?.fontSize) || 16,
+          minFontPx: 11,
+          minScaleX: 0.8,
+          origin: originFor(s.caster?.align || 'left')
+        });
+      }
+    }
+
+    onFontsReady(fitAllTeamTexts);
+
+    function renderCustomTemplateOverlay(state, { nameA, nameB, logoAHtml, logoBHtml, maxPips, scoreA, scoreB, style }) {
+      const profile = state.activeProfile || {};
+      const live = state.live || {};
+      const tpl = profile.customTemplate || {};
+      const useCustom = Boolean(tpl.enabled && tpl.ingameUrl);
+
+      const builtInTopbar = document.getElementById('topbar');
+      const customLayer = document.getElementById('customOverlayLayer');
+
+      builtInTopbar.style.display = useCustom ? 'none' : 'block';
+      customLayer.classList.toggle('active', useCustom);
+      customLayer.classList.toggle('layer-front', tpl.ingameLayerMode === 'front');
+
+      if (!useCustom) return;
+
+      const img = document.getElementById('customTemplateImg');
+      if (img.dataset.src !== tpl.ingameUrl) {
+        img.src = tpl.ingameUrl;
+        img.dataset.src = tpl.ingameUrl;
+      }
+
+      const slots = tpl.slots || {};
+
+      // Logos
+      const elLogoA = document.getElementById('cSlotTeamALogo');
+      applyCustomSlotBox(elLogoA, slots.teamALogo);
+      elLogoA.innerHTML = logoAHtml;
+
+      const elLogoB = document.getElementById('cSlotTeamBLogo');
+      applyCustomSlotBox(elLogoB, slots.teamBLogo);
+      elLogoB.innerHTML = logoBHtml;
+
+      // Team names
+      applyCustomSlotBox(document.getElementById('cSlotTeamAName'), slots.teamAName);
+      const tAEl = document.getElementById('cTextTeamAName');
+      tAEl.textContent = nameA;
+      applyCustomTextStyle(tAEl, slots.teamAName);
+
+      applyCustomSlotBox(document.getElementById('cSlotTeamBName'), slots.teamBName);
+      const tBEl = document.getElementById('cTextTeamBName');
+      tBEl.textContent = nameB;
+      applyCustomTextStyle(tBEl, slots.teamBName);
+
+      // Scores (respects scoreStyle pips / numbers / both)
+      const renderCustomScore = (slotId, cfg, score, reverse) => {
+        const container = document.getElementById(slotId);
+        applyCustomSlotBox(container, cfg);
+        const pipHtml = (() => {
+          let s = '<div class="score-pips">';
+          for (let i = 0; i < maxPips; i++) {
+            const idx = reverse ? i : maxPips - 1 - i;
+            const isOn = idx < score;
+            const skew = reverse ? 'skewX(18deg)' : 'skewX(-18deg)';
+            const bg = isOn ? 'var(--pip-active)' : cfg?.color || 'var(--pip-inactive)';
+            s += `<span class="score-pip ${isOn ? 'active' : ''}" style="transform:${skew}; ${isOn ? '' : `background:${escapeHtml(bg)};`}"></span>`;
+          }
+          return s + '</div>';
+        })();
+        const numHtml = `<span class="custom-score-num" style="font-size:${Number(cfg?.fontSize) || 34}px; color:${escapeHtml(cfg?.color || '#ffffff')};">${score}</span>`;
+        if (style === 'numbers') container.innerHTML = `<div class="custom-score-wrap">${numHtml}</div>`;
+        else if (style === 'both') container.innerHTML = `<div class="custom-score-wrap">${reverse ? numHtml + pipHtml : pipHtml + numHtml}</div>`;
+        else container.innerHTML = `<div class="custom-score-wrap">${pipHtml}</div>`;
+      };
+      renderCustomScore('cSlotScoreA', slots.scoreA, scoreA, false);
+      renderCustomScore('cSlotScoreB', slots.scoreB, scoreB, true);
+
+      // Day, Stage, Caster
+      applyCustomSlotBox(document.getElementById('cSlotDay'), slots.day);
+      const dayEl = document.getElementById('cTextDay');
+      dayEl.textContent = `${slots.day?.prefix ?? ''}${live.day ?? 1}`;
+      applyCustomTextStyle(dayEl, slots.day);
+
+      applyCustomSlotBox(document.getElementById('cSlotStage'), slots.stage);
+      const stgEl = document.getElementById('cTextStage');
+      stgEl.textContent = `${slots.stage?.prefix ?? ''}${live.stage || ''}`;
+      applyCustomTextStyle(stgEl, slots.stage);
+
+      applyCustomSlotBox(document.getElementById('cSlotCaster'), slots.caster, live.showCasterBar !== false, true);
+      const cstEl = document.getElementById('cTextCaster');
+      cstEl.textContent = `${slots.caster?.prefix ?? ''}${live.casterText || ''}`;
+      applyCustomTextStyle(cstEl, slots.caster);
+    }
+
+    function applyScoreboardVisibilityWithEntrance(shouldShow) {
+      const topbar = document.getElementById('topbar');
+      const customLayer = document.getElementById('customOverlayLayer');
+
+      if (lastScoreboardShown === null) {
+        lastScoreboardShown = shouldShow;
+        if (shouldShow) {
+          // Start hidden for 1 frame so initial OBS load plays smooth entrance
+          topbar.classList.add('is-hidden');
+          customLayer.classList.add('is-hidden');
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              topbar.classList.add('stagger-enter');
+              customLayer.classList.add('stagger-enter');
+              setLayerVisibility(topbar, true);
+              setLayerVisibility(customLayer, true);
+              clearTimeout(staggerTimer);
+              staggerTimer = setTimeout(() => {
+                topbar.classList.remove('stagger-enter');
+                customLayer.classList.remove('stagger-enter');
+              }, 750);
+            });
+          });
+        } else {
+          setLayerVisibility(topbar, false);
+          setLayerVisibility(customLayer, false);
+        }
+        return;
+      }
+
+      if (lastScoreboardShown !== shouldShow) {
+        lastScoreboardShown = shouldShow;
+        clearTimeout(staggerTimer);
+        if (shouldShow) {
+          topbar.classList.add('stagger-enter');
+          customLayer.classList.add('stagger-enter');
+          staggerTimer = setTimeout(() => {
+            topbar.classList.remove('stagger-enter');
+            customLayer.classList.remove('stagger-enter');
+          }, 750);
+        } else {
+          topbar.classList.remove('stagger-enter');
+          customLayer.classList.remove('stagger-enter');
+        }
+      }
+      setLayerVisibility(topbar, shouldShow);
+      setLayerVisibility(customLayer, shouldShow);
+    }
+
+    function render(state, meta = {}) {
+      lastRenderedState = state;
+      if (typeof meta.masterActive === 'boolean') {
+        isMasterActive = meta.masterActive;
+      }
+      const profile = state.activeProfile || {};
+      const live = state.live || {};
+      applyTheme(profile);
+
+      // Show/Hide scoreboard (respects Master Switcher when embedded in /overlay/master)
+      const scoreboardShown = live.showScoreboard !== false && isMasterActive;
+      applyScoreboardVisibilityWithEntrance(scoreboardShown);
+
+      // Team names
+      const nameA = live.teamAName || 'TIM KIRI';
+      const nameB = live.teamBName || 'TIM KANAN';
+      const elA = document.getElementById('teamAName');
+      const elB = document.getElementById('teamBName');
+      elA.textContent = nameA;
+      elB.textContent = nameB;
+
+      // Team logos
+      const teamAObj = resolveTeamById(state, live.teamAId);
+      const teamBObj = resolveTeamById(state, live.teamBId);
+      const logoAHtml = renderTeamLogoHtml(live.teamALogo, profile.defaultTeamLogoUrl, teamAObj?.shortName || 'MSA');
+      const logoBHtml = renderTeamLogoHtml(live.teamBLogo, profile.defaultTeamLogoUrl, teamBObj?.shortName || 'MSA');
+      document.getElementById('teamALogo').innerHTML = logoAHtml;
+      document.getElementById('teamBLogo').innerHTML = logoBHtml;
+
+      // Center emblem
+      const centerEl = document.getElementById('centerEmblem');
+      if (profile.centerLogoUrl) {
+        centerEl.innerHTML = `<img src="${escapeHtml(profile.centerLogoUrl)}" alt="Event Logo" />`;
+      } else {
+        centerEl.innerHTML = getCenterBadgeSvg(profile);
+      }
+
+      // Score pips & numbers
+      const bestOf = Number(live.bestOf) || 3;
+      const maxPips = Math.max(1, Math.ceil(bestOf / 2));
+      const scoreA = Number(live.scoreA) || 0;
+      const scoreB = Number(live.scoreB) || 0;
+      const style = live.scoreStyle || 'pips';
+
+      const clusterA = document.getElementById('scoreClusterA');
+      const clusterB = document.getElementById('scoreClusterB');
+      clusterA.className = `score-cluster style-${style}`;
+      clusterB.className = `score-cluster style-${style}`;
+
+      buildPips(document.getElementById('pipsA'), maxPips, scoreA, false);
+      buildPips(document.getElementById('pipsB'), maxPips, scoreB, true);
+      document.getElementById('scoreNumA').textContent = String(scoreA);
+      document.getElementById('scoreNumB').textContent = String(scoreB);
+
+      // Flash animation on new score
+      if (live.lastScoreEvent && live.lastScoreEvent.ts && live.lastScoreEvent.ts !== lastScoreTs) {
+        lastScoreTs = live.lastScoreEvent.ts;
+        const targetRibbon =
+          live.lastScoreEvent.side === 'A'
+            ? document.getElementById('ribbonLeft')
+            : live.lastScoreEvent.side === 'B'
+            ? document.getElementById('ribbonRight')
+            : null;
+        if (targetRibbon) {
+          targetRibbon.classList.remove('score-flash');
+          void targetRibbon.offsetWidth;
+          targetRibbon.classList.add('score-flash');
+        }
+      }
+
+      // Event top-right box
+      document.getElementById('evLine1').textContent = profile.eventLine1 || 'MLBB';
+      document.getElementById('evLine2').textContent = profile.eventLine2 || 'SEMARAK';
+      document.getElementById('evLine3').textContent = profile.eventLine3 || 'ALIYAH';
+      document.getElementById('stageDayNum').textContent = String(live.day ?? 1);
+      document.getElementById('stagePrefix').textContent = live.stagePrefix ?? 'BABAK';
+      const stageValEl = document.getElementById('stageValue');
+      stageValEl.textContent = live.stage || '8 BESAR';
+      stageValEl.classList.toggle('compact', (live.stage || '').length > 10);
+      document.getElementById('seasonTag').textContent = profile.seasonTag || 'MSA SEASON 5';
+
+      // Caster bar
+      const casterBar = document.getElementById('casterBar');
+      casterBar.classList.toggle('is-hidden', live.showCasterBar === false);
+      document.getElementById('casterNames').textContent = live.casterText || '';
+
+      // Corner slots (off | cam-frame | placeholder | branded) with smooth slide IN/OUT
+      const mode = live.cornerMode || 'off';
+      if (mode !== 'off') {
+        lastActiveCornerMode = mode;
+      }
+      const cornersVisible = mode !== 'off' && live.showCorners !== false && isMasterActive;
+      const modeToKeep = mode !== 'off' ? mode : lastActiveCornerMode;
+      const cLeft = document.getElementById('cornerLeft');
+      const cRight = document.getElementById('cornerRight');
+      cLeft.className = `corner-slot corner-left ${modeToKeep !== 'off' ? `mode-${modeToKeep}` : ''} ${cornersVisible ? 'is-visible' : ''}`;
+      cRight.className = `corner-slot corner-right ${modeToKeep !== 'off' ? `mode-${modeToKeep}` : ''} ${cornersVisible ? 'is-visible' : ''}`;
+      document.getElementById('cornerLeftLabel').textContent = live.cornerLeftLabel || nameA;
+      document.getElementById('cornerRightLabel').textContent = live.cornerRightLabel || nameB;
+      document.getElementById('cornerLeftLogo').innerHTML = logoAHtml;
+      document.getElementById('cornerRightLogo').innerHTML = logoBHtml;
+      document.getElementById('cornerLeftTitle').textContent = nameA;
+      document.getElementById('cornerRightTitle').textContent = nameB;
+
+      // Render Custom Template overlay if enabled on active profile
+      renderCustomTemplateOverlay(state, { nameA, nameB, logoAHtml, logoBHtml, maxPips, scoreA, scoreB, style });
+
+      // Measure & fit team names after score style/pips & text are updated
+      fitAllTeamTexts();
+
+      // Shared broadcast widgets on In-Game
+      widgets.update(state, {
+        lowerThird: live.showLowerThirdOnIngame !== false && isMasterActive,
+        ticker: live.showTickerOnIngame === true && isMasterActive,
+        sponsor: live.showSponsorOnIngame === true && isMasterActive
+      });
+    }
+
+    connectOverlayState('ingame', render);
+  </script>
+</body>
+</html>

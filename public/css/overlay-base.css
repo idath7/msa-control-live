@@ -1,0 +1,395 @@
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Big+Shoulders+Display:wght@700;800;900&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+
+:root {
+  --font-team-condensed: 'Big Shoulders Display', 'Barlow Condensed', 'Arial Narrow', 'Impact', sans-serif;
+  --wing-top: #f3767b;
+  --wing-bottom: #382985;
+  --wing-border: #f7a600;
+  --ribbon-bg: #ffffff;
+  --ribbon-text: #0f5a02;
+  --ribbon-accent: #e5137e;
+  --pip-inactive: #4c3489;
+  --pip-active: #ffb800;
+  --stage-bg: #6c0e67;
+  --stage-day-color: #ffffff;
+  --stage-label-color: #f6b731;
+  --event-text-color: #143536;
+  --caster-bg: #7d8285;
+  --caster-text: #ffffff;
+  --bg-primary: #130926;
+  --bg-secondary: #2d1254;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: 'Barlow Condensed', 'Impact', 'Arial Narrow', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.stage-1080 {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform: translate(-50%, -50%);
+  transform-origin: center center;
+  overflow: hidden;
+}
+
+/* =========================================================
+   SHARED LOWER THIRD (Directional Slide + Wipe IN / OUT)
+   ========================================================= */
+.lt-layer {
+  position: absolute;
+  bottom: 72px;
+  left: 56px;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-84px);
+  transition: opacity 0.28s ease 0.08s,
+    transform 0.36s cubic-bezier(0.4, 0, 1, 1) 0.06s,
+    visibility 0s linear 0.44s;
+}
+
+.lt-layer.pos-bottom-center {
+  left: 50%;
+  transform: translate(-50%, 54px) scale(0.96);
+}
+
+.lt-layer.pos-bottom-right {
+  left: auto;
+  right: 56px;
+  transform: translateX(84px);
+}
+
+.lt-layer.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0);
+  transition: opacity 0.34s ease 0s,
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0s,
+    visibility 0s linear 0s;
+}
+
+.lt-layer.pos-bottom-center.visible {
+  transform: translate(-50%, 0) scale(1);
+}
+
+.lt-card {
+  display: flex;
+  align-items: stretch;
+  min-width: 560px;
+  max-width: 980px;
+  background: linear-gradient(125deg, rgba(20, 10, 42, 0.96) 0%, rgba(45, 18, 84, 0.96) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-left: 8px solid var(--wing-border);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 0 28px rgba(229, 19, 126, 0.25);
+  clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 0 100%);
+  overflow: hidden;
+}
+
+.lt-badge,
+.lt-title,
+.lt-subtitle {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.22s ease 0s, transform 0.26s ease 0s;
+}
+
+.lt-layer.visible .lt-badge {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.3s ease 0.12s, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+}
+
+.lt-layer.visible .lt-title {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.32s ease 0.18s, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+}
+
+.lt-layer.visible .lt-subtitle {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.32s ease 0.24s, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.24s;
+}
+
+.lt-accent-bar {
+  width: 12px;
+  background: linear-gradient(180deg, var(--wing-top) 0%, var(--ribbon-accent) 50%, var(--wing-border) 100%);
+}
+
+.lt-body {
+  padding: 18px 34px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lt-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  background: linear-gradient(90deg, var(--ribbon-accent), var(--stage-bg));
+  color: #ffffff;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 4px 14px;
+  border-radius: 3px;
+  margin-bottom: 4px;
+}
+
+.lt-badge::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--wing-border);
+  box-shadow: 0 0 8px var(--wing-border);
+}
+
+.lt-title {
+  color: #ffffff;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.lt-subtitle {
+  color: rgba(255, 255, 255, 0.85);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* =========================================================
+   SHARED RUNNING TICKER (Slide Up IN / Slide Down OUT)
+   ========================================================= */
+.ticker-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 46px;
+  z-index: 55;
+  display: flex;
+  align-items: stretch;
+  background: rgba(16, 8, 34, 0.94);
+  border-top: 3px solid var(--wing-border);
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45);
+  transform: translateY(100%);
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 0.34s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.26s ease,
+    visibility 0s linear 0.34s;
+}
+
+.ticker-layer.visible {
+  transform: translateY(0);
+  opacity: 1;
+  visibility: visible;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease,
+    visibility 0s linear 0s;
+}
+
+.ticker-layer:not(.visible) .ticker-track {
+  animation-play-state: paused;
+}
+
+.ticker-tag {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 28px 0 22px;
+  background: linear-gradient(90deg, var(--stage-bg), var(--ribbon-accent));
+  color: #ffffff;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+  z-index: 2;
+}
+
+.ticker-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fde047;
+  box-shadow: 0 0 10px #fde047;
+  animation: pulseDot 1.4s infinite ease-in-out;
+}
+
+.ticker-viewport {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.ticker-track {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  will-change: transform;
+  animation: tickerScroll var(--ticker-duration, 26s) linear infinite;
+}
+
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  color: #f8fafc;
+  padding-right: 48px;
+  letter-spacing: 0.01em;
+}
+
+.ticker-sep {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: var(--wing-border);
+  margin-right: 48px;
+}
+
+@keyframes tickerScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes pulseDot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
+/* =========================================================
+   SHARED SPONSOR ROTATOR (Directional Edge Slide IN / OUT)
+   ========================================================= */
+.sponsor-layer {
+  position: absolute;
+  z-index: 52;
+  bottom: 68px;
+  right: 36px;
+  width: 260px;
+  background: linear-gradient(145deg, rgba(20, 10, 42, 0.93), rgba(45, 18, 84, 0.93));
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-top: 4px solid var(--wing-border);
+  border-radius: 10px;
+  padding: 10px 14px 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(72px) scale(0.95);
+  transition: opacity 0.28s ease,
+    transform 0.34s cubic-bezier(0.4, 0, 1, 1),
+    visibility 0s linear 0.34s;
+  pointer-events: none;
+}
+
+.sponsor-layer.pos-bottom-left {
+  right: auto;
+  left: 36px;
+  transform: translateX(-72px) scale(0.95);
+}
+
+.sponsor-layer.pos-top-left {
+  bottom: auto;
+  right: auto;
+  top: 24px;
+  left: 24px;
+  transform: translateX(-72px) scale(0.95);
+}
+
+.sponsor-layer.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0) scale(1);
+  transition: opacity 0.34s ease,
+    transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.sponsor-label {
+  text-align: center;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--stage-label-color);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.sponsor-stage {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.sponsor-stage.is-swapping {
+  opacity: 0;
+  transform: scale(0.92);
+}
+
+.sponsor-logo-img {
+  max-width: 220px;
+  max-height: 68px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
+}
+
+.sponsor-name-fallback {
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}

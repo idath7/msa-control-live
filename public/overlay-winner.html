@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS Match Result / Winner Screen</title>
+  <link rel="stylesheet" href="/css/overlay-base.css" />
+  <link rel="stylesheet" href="/css/overlay-scenes.css" />
+</head>
+<body>
+  <div class="stage-1080" id="stage">
+    <div class="scene-canvas is-hidden" id="sceneCanvas">
+      <img class="custom-scene-bg" id="customWinnerBg" alt="" />
+      <div class="scene-bg-grid"></div>
+
+      <!-- TOP HEADER -->
+      <div class="scene-top-bar">
+        <div class="scene-brand">
+          <div class="scene-brand-logo" id="eventLogo"></div>
+          <div class="scene-brand-text">
+            <div class="scene-brand-title" id="eventTitle">MLBB SEMARAK ALIYAH</div>
+            <div class="scene-brand-season" id="eventSeason">MSA SEASON 5</div>
+          </div>
+        </div>
+        <div class="scene-stage-pill">
+          <span class="scene-stage-day" id="stageDay">HARI 9</span>
+          <span class="scene-stage-sep"></span>
+          <span class="scene-stage-round" id="stageRound">BABAK 8 BESAR</span>
+        </div>
+      </div>
+
+      <!-- MAIN WINNER SHOWCASE -->
+      <div class="winner-main">
+        <div class="winner-kicker" id="winnerHeadline">MATCH RESULT</div>
+
+        <div class="winner-spotlight">
+          <div class="winner-emblem-wrap">
+            <div class="winner-emblem-ring" id="winnerLogo"></div>
+          </div>
+          <div class="winner-victory-ribbon" id="victoryLabel">VICTORY</div>
+          <div class="winner-name-wrap">
+            <div class="winner-team-name" id="winnerTeamName">MTS MIFUL RAMBIPUJI</div>
+          </div>
+        </div>
+
+        <div class="winner-score-bar">
+          <div class="ws-team left" id="wsTeamA">
+            <div class="ws-logo" id="wsLogoA"></div>
+            <div class="ws-name-wrap"><div class="ws-name" id="wsNameA">TIM A</div></div>
+          </div>
+          <div class="ws-score-box">
+            <span class="ws-digit" id="wsScoreA">2</span>
+            <span class="ws-dash">—</span>
+            <span class="ws-digit" id="wsScoreB">0</span>
+          </div>
+          <div class="ws-team right" id="wsTeamB">
+            <div class="ws-logo" id="wsLogoB"></div>
+            <div class="ws-name-wrap"><div class="ws-name" id="wsNameB">TIM B</div></div>
+          </div>
+        </div>
+
+        <div class="winner-mvp-card" id="mvpCard">
+          <span class="mvp-tag">MATCH MVP</span>
+          <span class="mvp-player" id="mvpPlayer"></span>
+          <span class="mvp-detail" id="mvpDetail"></span>
+        </div>
+
+        <div class="winner-note" id="winnerNote"></div>
+
+        <div class="winner-next-teaser" id="nextTeaser">
+          <span class="winner-next-label">NEXT MATCH:</span>
+          <span id="nextTeaserText"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      fitStageToViewport,
+      applyTheme,
+      autoFitSingleLine,
+      onFontsReady,
+      connectOverlayState,
+      getCenterBadgeSvg,
+      renderTeamLogoHtml,
+      resolveTeamById,
+      SharedBroadcastWidgets,
+      escapeHtml
+    } from '/js/overlay-common.js';
+
+    const stage = document.getElementById('stage');
+    fitStageToViewport(stage);
+    const widgets = new SharedBroadcastWidgets(stage);
+
+    function fitWinnerTeamNames() {
+      autoFitSingleLine(document.getElementById('winnerTeamName'), { maxFontPx: 104, minFontPx: 54, minScaleX: 0.78, origin: 'center center' });
+      autoFitSingleLine(document.getElementById('wsNameA'), { maxFontPx: 44, minFontPx: 24, minScaleX: 0.76, origin: 'left center' });
+      autoFitSingleLine(document.getElementById('wsNameB'), { maxFontPx: 44, minFontPx: 24, minScaleX: 0.76, origin: 'right center' });
+    }
+
+    onFontsReady(fitWinnerTeamNames);
+
+    let isMasterActive = true;
+    let lastSceneShown = null;
+
+    function applySceneVisibility(shouldShow) {
+      const canvas = document.getElementById('sceneCanvas');
+      if (lastSceneShown === null) {
+        lastSceneShown = shouldShow;
+        if (shouldShow) {
+          canvas.classList.add('is-hidden');
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              canvas.classList.remove('is-hidden');
+            });
+          });
+        } else {
+          canvas.classList.add('is-hidden');
+        }
+        return;
+      }
+      lastSceneShown = shouldShow;
+      canvas.classList.toggle('is-hidden', !shouldShow);
+    }
+
+    function render(state, meta = {}) {
+      if (typeof meta.masterActive === 'boolean') {
+        isMasterActive = meta.masterActive;
+      }
+      const profile = state.activeProfile || {};
+      const live = state.live || {};
+      const winner = state.winner || {};
+      applyTheme(profile);
+
+      document.getElementById('sceneCanvas').classList.toggle('transparent-bg', Boolean(winner.transparentBg));
+      applySceneVisibility(winner.visible !== false && isMasterActive);
+
+      const bgImg = document.getElementById('customWinnerBg');
+      const customBgUrl = profile.customTemplate?.winnerBgUrl || '';
+      if (customBgUrl) {
+        if (bgImg.dataset.src !== customBgUrl) {
+          bgImg.src = customBgUrl;
+          bgImg.dataset.src = customBgUrl;
+        }
+        bgImg.classList.add('active');
+      } else {
+        bgImg.classList.remove('active');
+      }
+
+      // Header branding
+      const logoEl = document.getElementById('eventLogo');
+      logoEl.innerHTML = profile.centerLogoUrl
+        ? `<img src="${escapeHtml(profile.centerLogoUrl)}" alt="Event" />`
+        : getCenterBadgeSvg(profile);
+      document.getElementById('eventTitle').textContent =
+        `${profile.eventLine1 || ''} ${profile.eventLine2 || ''} ${profile.eventLine3 || ''}`.trim() || profile.name;
+      document.getElementById('eventSeason').textContent = profile.seasonTag || 'SEASON 5';
+      document.getElementById('stageDay').textContent = `HARI ${live.day ?? 1}`;
+      document.getElementById('stageRound').textContent = `${live.stagePrefix || 'BABAK'} ${live.stage || ''}`.trim();
+
+      // Determine winning side
+      const sA = Number(live.scoreA) || 0;
+      const sB = Number(live.scoreB) || 0;
+      let winSide = 'A';
+      if (winner.overrideWinnerSide === 'A' || winner.overrideWinnerSide === 'B') {
+        winSide = winner.overrideWinnerSide;
+      } else if (sB > sA) {
+        winSide = 'B';
+      } else {
+        winSide = 'A';
+      }
+
+      const teamA = resolveTeamById(state, live.teamAId);
+      const teamB = resolveTeamById(state, live.teamBId);
+      const logoA = renderTeamLogoHtml(live.teamALogo, profile.defaultTeamLogoUrl, teamA?.shortName || 'A');
+      const logoB = renderTeamLogoHtml(live.teamBLogo, profile.defaultTeamLogoUrl, teamB?.shortName || 'B');
+
+      document.getElementById('winnerHeadline').textContent = winner.headline || 'MATCH RESULT';
+      document.getElementById('victoryLabel').textContent = winner.victoryLabel || 'VICTORY';
+      document.getElementById('winnerTeamName').textContent =
+        winSide === 'A' ? live.teamAName || 'TIM KIRI' : live.teamBName || 'TIM KANAN';
+      document.getElementById('winnerLogo').innerHTML = winSide === 'A' ? logoA : logoB;
+
+      // Score recap bar
+      document.getElementById('wsLogoA').innerHTML = logoA;
+      document.getElementById('wsLogoB').innerHTML = logoB;
+      document.getElementById('wsNameA').textContent = live.teamAName || 'TIM KIRI';
+      document.getElementById('wsNameB').textContent = live.teamBName || 'TIM KANAN';
+      document.getElementById('wsScoreA').textContent = String(sA);
+      document.getElementById('wsScoreB').textContent = String(sB);
+      document.getElementById('wsScoreA').classList.toggle('win', winSide === 'A');
+      document.getElementById('wsScoreB').classList.toggle('win', winSide === 'B');
+      document.getElementById('wsTeamA').classList.toggle('is-loser', winSide !== 'A');
+      document.getElementById('wsTeamB').classList.toggle('is-loser', winSide !== 'B');
+
+      // MVP highlight
+      const mvpCard = document.getElementById('mvpCard');
+      const hasMvp = Boolean((winner.mvpName || '').trim());
+      mvpCard.classList.toggle('visible', hasMvp);
+      if (hasMvp) {
+        document.getElementById('mvpPlayer').textContent = winner.mvpName;
+        const details = [winner.mvpHero, winner.mvpStat].filter(Boolean).join(' • ');
+        document.getElementById('mvpDetail').textContent = details;
+      }
+
+      const noteEl = document.getElementById('winnerNote');
+      noteEl.textContent = winner.customNote || '';
+      noteEl.style.display = winner.customNote ? 'block' : 'none';
+
+      // Next upcoming match teaser
+      const nextUpcoming = (state.matches || []).find((m) => m.status === 'upcoming');
+      const teaserEl = document.getElementById('nextTeaser');
+      if (winner.showNextTeaser !== false && nextUpcoming) {
+        const nA = resolveTeamById(state, nextUpcoming.teamAId);
+        const nB = resolveTeamById(state, nextUpcoming.teamBId);
+        document.getElementById('nextTeaserText').textContent = `${nA?.name || 'TBA'} VS ${nB?.name || 'TBA'}${
+          nextUpcoming.scheduledTime ? ` (${nextUpcoming.scheduledTime})` : ''
+        }`;
+        teaserEl.classList.add('visible');
+      } else {
+        teaserEl.classList.remove('visible');
+      }
+
+      fitWinnerTeamNames();
+      widgets.update(state, {
+        lowerThird: isMasterActive,
+        ticker: isMasterActive,
+        sponsor: isMasterActive
+      });
+    }
+
+    connectOverlayState('winner', render);
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "obs-live-admin-overlay",
+  "version": "1.0.0",
+  "description": "Sistem Manajemen Admin & Overlay Live OBS Realtime untuk Turnamen Esports MLBB",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node scripts/verify.js"
+  },
+  "keywords": [
+    "obs",
+    "overlay",
+    "mlbb",
+    "esports",
+    "broadcast",
+    "admin"
+  ],
+  "license": "MIT"
+}

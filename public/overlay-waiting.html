@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS Waiting / Break Screen</title>
+  <link rel="stylesheet" href="/css/overlay-base.css" />
+  <link rel="stylesheet" href="/css/overlay-scenes.css" />
+</head>
+<body>
+  <div class="stage-1080" id="stage">
+    <div class="scene-canvas uses-bg-stage layout-standard is-hidden" id="sceneCanvas">
+      <!-- ANIMATED BACKGROUND STAGE (cuts exact 16:9 transparent hole in obs-slot mode) -->
+      <div class="waiting-bg-stage bg-anim-aurora" id="waitingBgStage">
+        <img class="custom-scene-bg" id="customWaitingBg" alt="" />
+        <div class="scene-bg-grid"></div>
+        <div class="bg-aurora-layer">
+          <span class="aurora-blob b1"></span>
+          <span class="aurora-blob b2"></span>
+          <span class="aurora-blob b3"></span>
+        </div>
+        <div class="bg-scan-layer">
+          <span class="scan-beam"></span>
+          <span class="scan-line-h"></span>
+        </div>
+        <div class="bg-particles-layer" id="bgParticlesLayer"></div>
+        <div class="bg-rings-layer">
+          <span class="pulse-ring r1"></span>
+          <span class="pulse-ring r2"></span>
+          <span class="pulse-ring r3"></span>
+        </div>
+      </div>
+
+      <!-- VIDEO FRAME SHELL (active in video-frame & video-focus layouts) -->
+      <div class="waiting-video-shell" id="waitingVideoShell">
+        <div class="waiting-video-label" id="waitingVideoLabel">HIGHLIGHT / VIDEO FEED</div>
+        <div class="waiting-video-frame source-obs-slot" id="waitingVideoFrame">
+          <span class="vf-corner tl"></span>
+          <span class="vf-corner tr"></span>
+          <span class="vf-corner bl"></span>
+          <span class="vf-corner br"></span>
+          <video class="waiting-video-el" id="waitingVideoEl" autoplay loop playsinline muted></video>
+          <div class="waiting-video-empty" id="waitingVideoEmpty">
+            <span>Belum ada video dipilih</span>
+            <span style="font-size:18px; opacity:0.75;">Upload MP4/WebM di Tab Waiting, Winner & Ticker</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIDEO CAPTION FOOTER (split mode) -->
+      <div class="waiting-video-caption" id="waitingVideoCaption">
+        <span class="vcap-sub" id="vcapSubheadline">PERTANDINGAN BERIKUTNYA</span>
+        <span class="vcap-caster" id="vcapCaster"></span>
+      </div>
+
+      <!-- TOP HEADER -->
+      <div class="scene-top-bar">
+        <div class="scene-brand">
+          <div class="scene-brand-logo" id="eventLogo"></div>
+          <div class="scene-brand-text">
+            <div class="scene-brand-title" id="eventTitle">MLBB SEMARAK ALIYAH</div>
+            <div class="scene-brand-season" id="eventSeason">MSA SEASON 5</div>
+          </div>
+        </div>
+        <div class="scene-stage-pill">
+          <span class="scene-stage-day" id="stageDay">HARI 9</span>
+          <span class="scene-stage-sep"></span>
+          <span class="scene-stage-round" id="stageRound">BABAK 8 BESAR</span>
+        </div>
+      </div>
+
+      <!-- MAIN BODY -->
+      <div class="waiting-main" id="waitingMain">
+        <div class="waiting-hero">
+          <div class="waiting-status-chip">
+            <span class="waiting-live-dot"></span>
+            <span id="waitingSubheadline">PERTANDINGAN BERIKUTNYA</span>
+          </div>
+          <div class="waiting-headline" id="waitingHeadline">SEGERA DIMULAI</div>
+
+          <div class="countdown-panel">
+            <div class="countdown-clock" id="countdownClock">05:00</div>
+            <div class="countdown-meta">
+              <div class="countdown-sub" id="countdownStatus">HITUNG MUNDUR MENUJU LIVE</div>
+              <div class="countdown-progress-wrap">
+                <div class="countdown-progress-bar" id="countdownBar"></div>
+              </div>
+              <div class="countdown-caster" id="waitingCaster"></div>
+            </div>
+          </div>
+
+          <div class="next-match-card" id="nextMatchCard">
+            <div class="next-match-header">
+              <span class="next-match-kicker" id="nmKicker">LIVE / MATCH SELANJUTNYA</span>
+              <span class="next-match-bo" id="nmBo">BEST OF 3</span>
+            </div>
+            <div class="next-match-versus">
+              <div class="nm-team left">
+                <div class="nm-logo" id="nmLogoA"></div>
+                <div class="nm-name-wrap"><div class="nm-name" id="nmNameA">TIM A</div></div>
+              </div>
+              <div class="nm-score-vs">
+                <div class="nm-vs-badge">VS</div>
+                <div class="nm-score-text" id="nmScoreText">0 — 0</div>
+              </div>
+              <div class="nm-team right">
+                <div class="nm-logo" id="nmLogoB"></div>
+                <div class="nm-name-wrap"><div class="nm-name" id="nmNameB">TIM B</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="queue-panel" id="queuePanel">
+          <div class="queue-title">JADWAL PERTANDINGAN</div>
+          <div class="queue-list" id="queueList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      fitStageToViewport,
+      applyTheme,
+      autoFitSingleLine,
+      onFontsReady,
+      connectOverlayState,
+      getCenterBadgeSvg,
+      renderTeamLogoHtml,
+      resolveTeamById,
+      formatCountdown,
+      SharedBroadcastWidgets,
+      escapeHtml
+    } from '/js/overlay-common.js';
+
+    const stage = document.getElementById('stage');
+    fitStageToViewport(stage);
+    const widgets = new SharedBroadcastWidgets(stage);
+
+    // Populate floating particles once (GPU-composited transform/opacity)
+    const particlesRoot = document.getElementById('bgParticlesLayer');
+    const particleHtml = [];
+    for (let i = 0; i < 20; i++) {
+      const leftPct = (i * 5.1 + (i % 3) * 1.4) % 98;
+      const size = 6 + (i % 4) * 5;
+      const dur = 11 + (i % 5) * 3.2;
+      const delay = -(i * 1.7);
+      const drift = (i % 2 === 0 ? 1 : -1) * (24 + (i % 4) * 18);
+      const op = (0.35 + (i % 3) * 0.18).toFixed(2);
+      const cls = i % 3 === 0 ? 'alt' : i % 3 === 1 ? 'light' : '';
+      particleHtml.push(
+        `<span class="bg-particle ${cls}" style="left:${leftPct.toFixed(1)}%; width:${size}px; height:${size}px; animation-duration:${dur.toFixed(1)}s; animation-delay:${delay.toFixed(1)}s; --p-drift:${drift}px; --p-opacity:${op};"></span>`
+      );
+    }
+    particlesRoot.innerHTML = particleHtml.join('');
+
+    function fitWaitingTeamNames() {
+      autoFitSingleLine(document.getElementById('nmNameA'), { maxFontPx: 46, minFontPx: 26, minScaleX: 0.76, origin: 'left center' });
+      autoFitSingleLine(document.getElementById('nmNameB'), { maxFontPx: 46, minFontPx: 26, minScaleX: 0.76, origin: 'right center' });
+      document.querySelectorAll('#queueList .qt-name').forEach((el) => {
+        const isRight = el.parentElement?.classList.contains('qt-right');
+        autoFitSingleLine(el, {
+          maxFontPx: 30,
+          minFontPx: 19,
+          minScaleX: 0.75,
+          origin: isRight ? 'right center' : 'left center'
+        });
+      });
+    }
+
+    onFontsReady(fitWaitingTeamNames);
+
+    let latestState = null;
+    let clockOffsetMs = 0;
+    let isMasterActive = true;
+    let lastSceneShown = null;
+
+    function applySceneVisibility(shouldShow) {
+      const canvas = document.getElementById('sceneCanvas');
+      if (lastSceneShown === null) {
+        lastSceneShown = shouldShow;
+        if (shouldShow) {
+          canvas.classList.add('is-hidden');
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              canvas.classList.remove('is-hidden');
+            });
+          });
+        } else {
+          canvas.classList.add('is-hidden');
+        }
+        return;
+      }
+      lastSceneShown = shouldShow;
+      canvas.classList.toggle('is-hidden', !shouldShow);
+    }
+
+    function updateCountdownDisplay() {
+      if (!latestState) return;
+      const t = latestState.waiting?.timer || {};
+      const duration = Math.max(1, Number(t.durationSec) || 300);
+      let left = Number(t.remainingSec) || 0;
+      if (t.running && t.endAt) {
+        const nowServer = Date.now() + clockOffsetMs;
+        left = Math.max(0, Math.ceil((t.endAt - nowServer) / 1000));
+      }
+      document.getElementById('countdownClock').textContent = formatCountdown(left);
+      const pct = Math.max(0, Math.min(100, (left / duration) * 100));
+      document.getElementById('countdownBar').style.width = `${pct}%`;
+      document.getElementById('countdownStatus').textContent = t.running
+        ? 'HITUNG MUNDUR BERJALAN'
+        : left <= 0
+        ? 'SEGERA MASUK ARENA'
+        : 'STANDBY — MENUNGGU START';
+      const cdPanel = document.querySelector('.countdown-panel');
+      if (cdPanel) cdPanel.classList.toggle('is-running', Boolean(t.running));
+    }
+
+    setInterval(updateCountdownDisplay, 250);
+
+    function render(state, meta = {}) {
+      latestState = state;
+      if (typeof meta.masterActive === 'boolean') {
+        isMasterActive = meta.masterActive;
+      }
+      if (state.serverTime) {
+        clockOffsetMs = state.serverTime - Date.now();
+      }
+      const profile = state.activeProfile || {};
+      const live = state.live || {};
+      const waiting = state.waiting || {};
+      applyTheme(profile);
+
+      const sceneCanvas = document.getElementById('sceneCanvas');
+      const layoutMode = ['standard', 'video-frame', 'video-focus'].includes(waiting.layoutMode)
+        ? waiting.layoutMode
+        : 'standard';
+      const bgAnim = ['aurora', 'grid', 'particles', 'pulse', 'kenburns', 'static'].includes(waiting.bgAnimation)
+        ? waiting.bgAnimation
+        : 'aurora';
+      const videoSource = ['obs-slot', 'chroma', 'upload'].includes(waiting.videoSource)
+        ? waiting.videoSource
+        : 'obs-slot';
+      const waitingVisible = waiting.visible !== false && isMasterActive;
+
+      sceneCanvas.classList.toggle('transparent-bg', Boolean(waiting.transparentBg));
+      sceneCanvas.classList.remove('layout-standard', 'layout-video-frame', 'layout-video-focus');
+      sceneCanvas.classList.add(`layout-${layoutMode}`);
+      applySceneVisibility(waitingVisible);
+
+      // Animated background stage + exact 16:9 transparent cutout hole for obs-slot
+      const bgStage = document.getElementById('waitingBgStage');
+      bgStage.className = `waiting-bg-stage bg-anim-${bgAnim}`;
+      if (videoSource === 'obs-slot' && !waiting.transparentBg) {
+        if (layoutMode === 'video-frame') bgStage.classList.add('has-hole-split');
+        else if (layoutMode === 'video-focus') bgStage.classList.add('has-hole-focus');
+      }
+
+      // Video frame slot & direct video playback
+      const vFrame = document.getElementById('waitingVideoFrame');
+      vFrame.className = `waiting-video-frame source-${videoSource}`;
+      const vLabelEl = document.getElementById('waitingVideoLabel');
+      const vLabelText = (waiting.videoLabel || '').trim();
+      vLabelEl.textContent = vLabelText;
+      vLabelEl.style.display = vLabelText ? 'inline-flex' : 'none';
+
+      const videoEl = document.getElementById('waitingVideoEl');
+      const videoEmpty = document.getElementById('waitingVideoEmpty');
+      const rawVideoUrl = (waiting.videoUrl || '').trim();
+      const shouldPlayDirect = layoutMode !== 'standard' && videoSource === 'upload' && Boolean(rawVideoUrl);
+      const isPreviewFrame = new URLSearchParams(window.location.search).get('preview') === '1';
+
+      videoEl.muted = isPreviewFrame || waiting.videoMuted !== false;
+      videoEl.classList.toggle('fit-contain', waiting.videoFit === 'contain');
+
+      if (shouldPlayDirect) {
+        if (videoEl.dataset.src !== rawVideoUrl) {
+          videoEl.src = rawVideoUrl;
+          videoEl.dataset.src = rawVideoUrl;
+          videoEl.load();
+        }
+        videoEl.classList.add('has-src');
+        videoEmpty.classList.remove('show');
+        if (waitingVisible) {
+          videoEl.play().catch(() => {});
+        } else {
+          videoEl.pause();
+        }
+      } else {
+        videoEl.pause();
+        videoEl.classList.remove('has-src');
+        videoEmpty.classList.toggle('show', layoutMode !== 'standard' && videoSource === 'upload' && !rawVideoUrl);
+      }
+
+      const bgImg = document.getElementById('customWaitingBg');
+      const customBgUrl = profile.customTemplate?.waitingBgUrl || '';
+      if (customBgUrl) {
+        if (bgImg.dataset.src !== customBgUrl) {
+          bgImg.src = customBgUrl;
+          bgImg.dataset.src = customBgUrl;
+        }
+        bgImg.classList.add('active');
+      } else {
+        bgImg.classList.remove('active');
+      }
+
+      // Header branding
+      const logoEl = document.getElementById('eventLogo');
+      logoEl.innerHTML = profile.centerLogoUrl
+        ? `<img src="${escapeHtml(profile.centerLogoUrl)}" alt="Event" />`
+        : getCenterBadgeSvg(profile);
+      document.getElementById('eventTitle').textContent =
+        `${profile.eventLine1 || ''} ${profile.eventLine2 || ''} ${profile.eventLine3 || ''}`.trim() || profile.name;
+      document.getElementById('eventSeason').textContent = profile.seasonTag || 'SEASON 5';
+      document.getElementById('stageDay').textContent = `HARI ${live.day ?? 1}`;
+      document.getElementById('stageRound').textContent = `${live.stagePrefix || 'BABAK'} ${live.stage || ''}`.trim();
+
+      // Headlines
+      document.getElementById('waitingHeadline').textContent = waiting.headline || 'SEGERA DIMULAI';
+      document.getElementById('waitingSubheadline').textContent = waiting.subheadline || 'PERTANDINGAN BERIKUTNYA';
+      document.getElementById('vcapSubheadline').textContent = waiting.subheadline || 'PERTANDINGAN BERIKUTNYA';
+      const casterEl = document.getElementById('waitingCaster');
+      const casterLine = live.casterText ? `Caster: ${live.casterText}` : '';
+      casterEl.textContent = casterLine;
+      document.getElementById('vcapCaster').textContent = casterLine;
+
+      // Featured Match
+      const nextCard = document.getElementById('nextMatchCard');
+      nextCard.style.display = waiting.showNextMatch === false ? 'none' : 'block';
+      const teamA = resolveTeamById(state, live.teamAId);
+      const teamB = resolveTeamById(state, live.teamBId);
+      document.getElementById('nmNameA').textContent = live.teamAName || 'TIM A';
+      document.getElementById('nmNameB').textContent = live.teamBName || 'TIM B';
+      document.getElementById('nmLogoA').innerHTML = renderTeamLogoHtml(
+        live.teamALogo,
+        profile.defaultTeamLogoUrl,
+        teamA?.shortName || 'A'
+      );
+      document.getElementById('nmLogoB').innerHTML = renderTeamLogoHtml(
+        live.teamBLogo,
+        profile.defaultTeamLogoUrl,
+        teamB?.shortName || 'B'
+      );
+      document.getElementById('nmBo').textContent = `BEST OF ${live.bestOf || 3}`;
+      document.getElementById('nmScoreText').textContent =
+        live.scoreA > 0 || live.scoreB > 0 ? `${live.scoreA} — ${live.scoreB}` : `HARI ${live.day} • ${live.stage}`;
+
+      // Queue Panel (split video-frame mode caps to 3 compact items so nothing overflows)
+      const showQueue = waiting.showQueue !== false && layoutMode !== 'video-focus';
+      document.getElementById('queuePanel').style.display = showQueue ? 'flex' : 'none';
+      document.getElementById('waitingMain').classList.toggle('single-col', layoutMode === 'standard' && !showQueue);
+
+      const queueCap = layoutMode === 'video-frame' ? 3 : 4;
+      const relevantMatches = (state.matches || [])
+        .filter((m) => m.status === 'live' || m.status === 'upcoming')
+        .slice(0, queueCap);
+
+      const qList = document.getElementById('queueList');
+      if (relevantMatches.length === 0) {
+        qList.innerHTML = `<div class="queue-empty">Belum ada jadwal pertandingan berikutnya di antrian.</div>`;
+      } else {
+        qList.innerHTML = relevantMatches
+          .map((m) => {
+            const tA = resolveTeamById(state, m.teamAId);
+            const tB = resolveTeamById(state, m.teamBId);
+            const isLive = m.status === 'live';
+            return `
+            <div class="queue-item ${isLive ? 'is-live' : ''}">
+              <div class="queue-item-meta">
+                <span>${escapeHtml(m.scheduledTime || `HARI ${m.day || live.day}`)} • BO${m.bestOf || 3} • ${escapeHtml(m.stage || '')}</span>
+                <span class="queue-status-badge">${isLive ? 'ON DECK / LIVE' : 'UPCOMING'}</span>
+              </div>
+              <div class="queue-item-teams">
+                <span class="qt-slot"><span class="qt-name">${escapeHtml(tA?.name || 'TBA')}</span></span>
+                <span class="qt-vs">${isLive && (m.scoreA || m.scoreB) ? `${m.scoreA}-${m.scoreB}` : 'VS'}</span>
+                <span class="qt-slot qt-right"><span class="qt-name">${escapeHtml(tB?.name || 'TBA')}</span></span>
+              </div>
+            </div>`;
+          })
+          .join('');
+      }
+
+      fitWaitingTeamNames();
+      updateCountdownDisplay();
+      widgets.update(state, {
+        lowerThird: isMasterActive,
+        ticker: isMasterActive,
+        sponsor: isMasterActive
+      });
+    }
+
+    connectOverlayState('waiting', render);
+  </script>
+</body>
+</html>

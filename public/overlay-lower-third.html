@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS Lower Third, Ticker & Sponsor Overlay</title>
+  <link rel="stylesheet" href="/css/overlay-base.css" />
+</head>
+<body>
+  <div class="stage-1080" id="stage"></div>
+
+  <script type="module">
+    import {
+      fitStageToViewport,
+      applyTheme,
+      connectOverlayState,
+      SharedBroadcastWidgets
+    } from '/js/overlay-common.js';
+
+    const stage = document.getElementById('stage');
+    fitStageToViewport(stage);
+    const widgets = new SharedBroadcastWidgets(stage);
+
+    connectOverlayState('lower-third', (state) => {
+      applyTheme(state.activeProfile);
+      widgets.update(state, { lowerThird: true, ticker: true, sponsor: true });
+    });
+  </script>
+</body>
+</html>

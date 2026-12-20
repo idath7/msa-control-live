@@ -1,0 +1,1066 @@
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const crypto = require('crypto');
+const { URL } = require('url');
+const { StateStore, UPLOADS_DIR } = require('./src/store');
+const { processTemplateUpload } = require('./src/templateConverter');
+
+const PORT = Number(process.env.PORT) || 3456;
+const HOST = process.env.HOST || '0.0.0.0';
+const PUBLIC_DIR = path.join(__dirname, 'public');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.ogg': 'video/ogg'
+};
+
+const PAGE_ROUTES = {
+  '/': 'admin.html',
+  '/admin': 'admin.html',
+  '/overlay/ingame': 'overlay-ingame.html',
+  '/overlay/waiting': 'overlay-waiting.html',
+  '/overlay/winner': 'overlay-winner.html',
+  '/overlay/lower-third': 'overlay-lower-third.html',
+  '/overlay/master': 'overlay-master.html'
+};
+
+const store = new StateStore();
+const sseClients = new Map(); // id -> { res, role, view, connectedAt }
+
+function makeId(prefix) {
+  return `${prefix}-${crypto.randomBytes(4).toString('hex')}`;
+}
+
+function getNetworkInfo(port) {
+  const interfaces = os.networkInterfaces();
+  const lanAddresses = [];
+  for (const [name, addrs] of Object.entries(interfaces)) {
+    if (!addrs) continue;
+    for (const info of addrs) {
+      if (info.family === 'IPv4' && !info.internal) {
+        const lower = name.toLowerCase();
+        const isVirtual =
+          lower.includes('virtual') ||
+          lower.includes('vmware') ||
+          lower.includes('vbox') ||
+          lower.includes('wsl') ||
+          lower.includes('hyper-v') ||
+          lower.includes('docker');
+        lanAddresses.push({
+          interface: name,
+          address: info.address,
+          url: `http://${info.address}:${port}`,
+          priority: isVirtual ? 1 : 0
+        });
+      }
+    }
+  }
+  lanAddresses.sort((a, b) => a.priority - b.priority);
+  return {
+    port,
+    localUrl: `http://localhost:${port}`,
+    primaryLanUrl: lanAddresses.length > 0 ? lanAddresses[0].url : `http://localhost:${port}`,
+    lanAddresses
+  };
+}
+
+function getClientStats() {
+  let admins = 0;
+  let overlays = 0;
+  const views = {};
+  for (const c of sseClients.values()) {
+    if (c.role === 'overlay') {
+      overlays += 1;
+      views[c.view] = (views[c.view] || 0) + 1;
+    } else {
+      admins += 1;
+    }
+  }
+  return { total: sseClients.size, admins, overlays, views };
+}
+
+function sendSse(res, eventName, data) {
+  try {
+    res.write(`event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`);
+  } catch {
+    // Ignore closed socket errors; cleanup happens on close event
+  }
+}
+
+function broadcastEvent(eventName, data) {
+  for (const client of sseClients.values()) {
+    sendSse(client.res, eventName, data);
+  }
+}
+
+store.subscribe((resolvedState) => {
+  broadcastEvent('state', resolvedState);
+});
+
+// Heartbeat every 15s to keep OBS & mobile SSE connections alive
+const heartbeatTimer = setInterval(() => {
+  for (const client of sseClients.values()) {
+    try {
+      client.res.write(': ping\n\n');
+    } catch {
+      // Ignore
+    }
+  }
+}, 15000);
+heartbeatTimer.unref();
+
+// Auto-hide lower third check & countdown expiry check every second
+const serverTick = setInterval(() => {
+  const s = store.getState();
+  let changed = false;
+
+  if (s.lowerThird.visible && s.lowerThird.autoHideSec > 0 && s.lowerThird.shownAt > 0) {
+    if (Date.now() - s.lowerThird.shownAt >= s.lowerThird.autoHideSec * 1000) {
+      s.lowerThird.visible = false;
+      changed = true;
+    }
+  }
+
+  if (s.waiting.timer.running && s.waiting.timer.endAt) {
+    const left = Math.max(0, Math.ceil((s.waiting.timer.endAt - Date.now()) / 1000));
+    if (left <= 0) {
+      s.waiting.timer.running = false;
+      s.waiting.timer.remainingSec = 0;
+      s.waiting.timer.endAt = null;
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    store.notify();
+  }
+}, 1000);
+serverTick.unref();
+
+function sendJson(res, statusCode, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  });
+  res.end(body);
+}
+
+function readRawBody(req, maxBytes = 60 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let total = 0;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        reject(new Error('Ukuran file template maksimal 60MB'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+function readJsonBody(req, maxBytes = 8 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let total = 0;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        reject(new Error('Payload terlalu besar (maksimal 8MB)'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        const text = Buffer.concat(chunks).toString('utf8');
+        resolve(text ? JSON.parse(text) : {});
+      } catch {
+        reject(new Error('Format JSON tidak valid'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function serveStaticFile(req, res, filePath) {
+  fs.stat(filePath, (err, stat) => {
+    if (err || !stat.isFile()) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('404 Not Found');
+      return;
+    }
+    const ext = path.extname(filePath).toLowerCase();
+    const mime = MIME_TYPES[ext] || 'application/octet-stream';
+    const isVideo = mime.startsWith('video/');
+    const cacheCtrl = ext === '.html' ? 'no-cache' : 'public, max-age=300';
+
+    if (isVideo && req.headers.range) {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+      if (m) {
+        const start = m[1] ? Number(m[1]) : 0;
+        const end = m[2] ? Math.min(stat.size - 1, Number(m[2])) : stat.size - 1;
+        if (start >= 0 && start <= end && end < stat.size) {
+          res.writeHead(206, {
+            'Content-Type': mime,
+            'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+            'Accept-Ranges': 'bytes',
+            'Content-Length': end - start + 1,
+            'Cache-Control': cacheCtrl
+          });
+          fs.createReadStream(filePath, { start, end }).pipe(res);
+          return;
+        }
+      }
+      res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
+      res.end();
+      return;
+    }
+
+    const headers = {
+      'Content-Type': mime,
+      'Content-Length': stat.size,
+      'Cache-Control': cacheCtrl
+    };
+    if (isVideo) headers['Accept-Ranges'] = 'bytes';
+    res.writeHead(200, headers);
+    fs.createReadStream(filePath).pipe(res);
+  });
+}
+
+function streamVideoUpload(req, filename, maxBytes = 200 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const ext = path.extname(String(filename || '')).toLowerCase();
+    const allowed = new Set(['.mp4', '.webm', '.mov', '.ogg']);
+    if (!allowed.has(ext)) {
+      req.resume();
+      reject(new Error('Format video harus MP4, WebM, MOV, atau OGG'));
+      return;
+    }
+    const baseClean =
+      path
+        .basename(String(filename || 'video'), ext)
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .slice(0, 32) || 'video';
+    const finalName = `${baseClean}-${Date.now()}-${crypto.randomBytes(3).toString('hex')}${ext}`;
+    const targetDir = path.join(UPLOADS_DIR, 'videos');
+    fs.mkdirSync(targetDir, { recursive: true });
+    const targetPath = path.join(targetDir, finalName);
+
+    const out = fs.createWriteStream(targetPath);
+    let total = 0;
+    let failed = false;
+
+    const fail = (err) => {
+      if (failed) return;
+      failed = true;
+      out.destroy();
+      if (fs.existsSync(targetPath)) {
+        try {
+          fs.unlinkSync(targetPath);
+        } catch {
+          // Ignore cleanup errors
+        }
+      }
+      reject(err);
+    };
+
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        req.unpipe(out);
+        req.destroy();
+        fail(new Error('Ukuran video maksimal 200MB'));
+      }
+    });
+    req.on('error', fail);
+    out.on('error', fail);
+    out.on('finish', () => {
+      if (failed) return;
+      if (total === 0) {
+        fail(new Error('File video kosong'));
+        return;
+      }
+      resolve({
+        url: `/uploads/videos/${finalName}`,
+        filename: finalName,
+        size: total,
+        meta: `${filename} (${(total / (1024 * 1024)).toFixed(1)} MB)`
+      });
+    });
+
+    req.pipe(out);
+  });
+}
+
+function handleUpload(body) {
+  const { dataUrl, category = 'logos', filename = 'image.png' } = body || {};
+  const allowedCategories = new Set(['logos', 'events', 'sponsors']);
+  const safeCat = allowedCategories.has(category) ? category : 'logos';
+
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+    throw new Error('File harus berupa gambar (PNG, JPG, WebP, atau SVG)');
+  }
+
+  const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,(.+)$/i);
+  if (!match) {
+    throw new Error('Format data gambar tidak didukung');
+  }
+
+  const rawType = match[1].toLowerCase();
+  const ext = rawType === 'jpeg' ? 'jpg' : rawType === 'svg+xml' ? 'svg' : rawType;
+  const buffer = Buffer.from(match[2], 'base64');
+  if (buffer.length > 5 * 1024 * 1024) {
+    throw new Error('Ukuran file gambar maksimal 5MB');
+  }
+
+  const baseClean = path
+    .basename(String(filename), path.extname(String(filename)))
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 32) || 'img';
+  const finalName = `${baseClean}-${Date.now()}-${crypto.randomBytes(3).toString('hex')}.${ext}`;
+  const targetDir = path.join(UPLOADS_DIR, safeCat);
+  fs.mkdirSync(targetDir, { recursive: true });
+  fs.writeFileSync(path.join(targetDir, finalName), buffer);
+
+  return { url: `/uploads/${safeCat}/${finalName}`, filename: finalName, size: buffer.length };
+}
+
+function loadMatchIntoLive(state, matchId) {
+  const match = state.matches.find((m) => m.id === matchId);
+  if (!match) throw new Error('Match tidak ditemukan');
+
+  // Mark any previously live match as upcoming if not finished
+  for (const m of state.matches) {
+    if (m.status === 'live' && m.id !== match.id) {
+      const maxWins = Math.ceil((Number(m.bestOf) || 3) / 2);
+      if (m.scoreA >= maxWins || m.scoreB >= maxWins) {
+        m.status = 'finished';
+        m.winnerId = m.scoreA >= m.scoreB ? m.teamAId : m.teamBId;
+      } else {
+        m.status = 'upcoming';
+      }
+    }
+  }
+
+  match.status = 'live';
+  const teamA = state.teams.find((t) => t.id === match.teamAId);
+  const teamB = state.teams.find((t) => t.id === match.teamBId);
+
+  state.live.currentMatchId = match.id;
+  state.live.teamAId = match.teamAId || '';
+  state.live.teamBId = match.teamBId || '';
+  state.live.teamAName = teamA ? teamA.name : 'TIM KIRI';
+  state.live.teamBName = teamB ? teamB.name : 'TIM KANAN';
+  state.live.teamALogo = teamA ? teamA.logoUrl || '' : '';
+  state.live.teamBLogo = teamB ? teamB.logoUrl || '' : '';
+  state.live.scoreA = Number(match.scoreA) || 0;
+  state.live.scoreB = Number(match.scoreB) || 0;
+  state.live.bestOf = Number(match.bestOf) || 3;
+  if (match.stage) state.live.stage = match.stage;
+  if (match.day) state.live.day = Number(match.day);
+  state.winner.overrideWinnerSide = 'auto';
+}
+
+async function handleApi(req, res, parsedUrl) {
+  const pathname = parsedUrl.pathname;
+  const method = req.method.toUpperCase();
+
+  // SSE stream
+  if (pathname === '/api/events' && method === 'GET') {
+    const role = parsedUrl.searchParams.get('role') || 'admin';
+    const view = parsedUrl.searchParams.get('view') || 'dashboard';
+    const clientId = makeId('cli');
+
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no'
+    });
+
+    sseClients.set(clientId, { res, role, view, connectedAt: Date.now() });
+    sendSse(res, 'state', store.getResolvedState());
+    broadcastEvent('clients', getClientStats());
+
+    req.on('close', () => {
+      sseClients.delete(clientId);
+      broadcastEvent('clients', getClientStats());
+    });
+    return;
+  }
+
+  if (pathname === '/api/health' && method === 'GET') {
+    sendJson(res, 200, { ok: true, clients: getClientStats(), time: Date.now() });
+    return;
+  }
+
+  if (pathname === '/api/network' && method === 'GET') {
+    const actualPort = server.address() ? server.address().port : PORT;
+    sendJson(res, 200, getNetworkInfo(actualPort));
+    return;
+  }
+
+  if (pathname === '/api/state' && method === 'GET') {
+    sendJson(res, 200, store.getResolvedState());
+    return;
+  }
+
+  if (pathname === '/api/backup' && method === 'GET') {
+    const data = JSON.stringify(store.getState(), null, 2);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Disposition': `attachment; filename="obs-admin-backup-${new Date().toISOString().slice(0, 10)}.json"`
+    });
+    res.end(data);
+    return;
+  }
+
+  // Binary template upload (supports large PNG, SVG, PSD, AI up to 60MB)
+  if (pathname === '/api/upload-template' && method === 'POST') {
+    const filename = parsedUrl.searchParams.get('filename') || 'template.png';
+    const rawBuf = await readRawBody(req, 60 * 1024 * 1024);
+    const result = processTemplateUpload(rawBuf, filename, path.join(UPLOADS_DIR, 'templates'));
+    sendJson(res, 200, result);
+    return;
+  }
+
+  // Streaming video upload for Waiting Screen video frame (MP4/WebM/MOV/OGG up to 200MB)
+  if (pathname === '/api/upload-video' && method === 'POST') {
+    const filename = parsedUrl.searchParams.get('filename') || 'video.mp4';
+    const result = await streamVideoUpload(req, filename, 200 * 1024 * 1024);
+    sendJson(res, 200, result);
+    return;
+  }
+
+  // Parse JSON body for POST/PUT/PATCH/DELETE
+  let body = {};
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+    body = await readJsonBody(req);
+  }
+
+  // Upload image
+  if (pathname === '/api/upload' && method === 'POST') {
+    const result = handleUpload(body);
+    sendJson(res, 200, result);
+    return;
+  }
+
+  // Atomic batch visibility control (Show main / Hide all clean feed)
+  if (pathname === '/api/visibility' && method === 'POST') {
+    const state = store.mutate((s) => {
+      if (body.action === 'hide-all') {
+        s.live.showScoreboard = false;
+        s.live.showCasterBar = false;
+        s.live.showCorners = false;
+        s.waiting.visible = false;
+        s.winner.visible = false;
+        s.lowerThird.visible = false;
+        s.ticker.visible = false;
+        s.sponsors.visible = false;
+        return;
+      }
+      if (body.action === 'show-main') {
+        s.live.showScoreboard = true;
+        s.live.showCasterBar = true;
+        s.live.showCorners = true;
+        s.waiting.visible = true;
+        s.winner.visible = true;
+        return;
+      }
+      if (typeof body.showScoreboard === 'boolean') s.live.showScoreboard = body.showScoreboard;
+      if (typeof body.showCasterBar === 'boolean') s.live.showCasterBar = body.showCasterBar;
+      if (typeof body.showCorners === 'boolean') s.live.showCorners = body.showCorners;
+      if (typeof body.waiting === 'boolean') s.waiting.visible = body.waiting;
+      if (typeof body.winner === 'boolean') s.winner.visible = body.winner;
+      if (typeof body.lowerThird === 'boolean') {
+        s.lowerThird.visible = body.lowerThird;
+        if (body.lowerThird) s.lowerThird.shownAt = Date.now();
+      }
+      if (typeof body.ticker === 'boolean') s.ticker.visible = body.ticker;
+      if (typeof body.sponsors === 'boolean') s.sponsors.visible = body.sponsors;
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Update live match state
+  if (pathname === '/api/live' && method === 'PATCH') {
+    const state = store.mutate((s) => {
+      const prevA = s.live.scoreA;
+      const prevB = s.live.scoreB;
+      Object.assign(s.live, body);
+      if (typeof body.teamAId === 'string') {
+        const t = s.teams.find((x) => x.id === body.teamAId);
+        if (t) {
+          s.live.teamAName = t.name;
+          s.live.teamALogo = t.logoUrl || '';
+        }
+      }
+      if (typeof body.teamBId === 'string') {
+        const t = s.teams.find((x) => x.id === body.teamBId);
+        if (t) {
+          s.live.teamBName = t.name;
+          s.live.teamBLogo = t.logoUrl || '';
+        }
+      }
+      if (s.live.scoreA !== prevA) {
+        s.live.lastScoreEvent = { side: 'A', ts: Date.now() };
+      } else if (s.live.scoreB !== prevB) {
+        s.live.lastScoreEvent = { side: 'B', ts: Date.now() };
+      }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Score increment/decrement
+  if (pathname === '/api/live/score' && method === 'POST') {
+    const { side, delta = 0, value } = body;
+    const state = store.mutate((s) => {
+      const maxWins = Math.ceil((Number(s.live.bestOf) || 3) / 2);
+      if (side === 'reset') {
+        s.live.scoreA = 0;
+        s.live.scoreB = 0;
+        s.live.lastScoreEvent = { side: null, ts: Date.now() };
+        return;
+      }
+      if (side === 'A') {
+        const next = typeof value === 'number' ? value : s.live.scoreA + Number(delta);
+        s.live.scoreA = Math.max(0, Math.min(maxWins, next));
+        s.live.lastScoreEvent = { side: 'A', ts: Date.now() };
+      } else if (side === 'B') {
+        const next = typeof value === 'number' ? value : s.live.scoreB + Number(delta);
+        s.live.scoreB = Math.max(0, Math.min(maxWins, next));
+        s.live.lastScoreEvent = { side: 'B', ts: Date.now() };
+      }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Swap sides
+  if (pathname === '/api/live/swap' && method === 'POST') {
+    const { includeScores = true } = body;
+    const state = store.mutate((s) => {
+      const { teamAId, teamAName, teamALogo, scoreA } = s.live;
+      s.live.teamAId = s.live.teamBId;
+      s.live.teamAName = s.live.teamBName;
+      s.live.teamALogo = s.live.teamBLogo;
+      s.live.teamBId = teamAId;
+      s.live.teamBName = teamAName;
+      s.live.teamBLogo = teamALogo;
+      if (includeScores) {
+        s.live.scoreA = s.live.scoreB;
+        s.live.scoreB = scoreA;
+      }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Finish current match & optionally load next upcoming match
+  if (pathname === '/api/live/finish-next' && method === 'POST') {
+    const { loadNext = true } = body;
+    const state = store.mutate((s) => {
+      if (s.live.currentMatchId) {
+        const cur = s.matches.find((m) => m.id === s.live.currentMatchId);
+        if (cur) {
+          cur.status = 'finished';
+          cur.scoreA = s.live.scoreA;
+          cur.scoreB = s.live.scoreB;
+          cur.winnerId =
+            s.live.scoreA > s.live.scoreB
+              ? cur.teamAId
+              : s.live.scoreB > s.live.scoreA
+              ? cur.teamBId
+              : '';
+        }
+      }
+      if (loadNext) {
+        const nextMatch = s.matches.find((m) => m.status === 'upcoming');
+        if (nextMatch) {
+          loadMatchIntoLive(s, nextMatch.id);
+        }
+      }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Waiting & Countdown controls
+  if (pathname === '/api/waiting' && method === 'PATCH') {
+    const state = store.mutate((s) => {
+      const { timer, ...rest } = body;
+      Object.assign(s.waiting, rest);
+      if (timer && typeof timer === 'object') {
+        Object.assign(s.waiting.timer, timer);
+      }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/waiting/timer' && method === 'POST') {
+    const { action, seconds } = body;
+    const state = store.mutate((s) => {
+      const t = s.waiting.timer;
+      if (action === 'set') {
+        const sec = Math.max(0, Math.min(86400, Number(seconds) || 0));
+        t.durationSec = sec;
+        t.remainingSec = sec;
+        t.running = false;
+        t.endAt = null;
+      } else if (action === 'start') {
+        if (t.remainingSec <= 0) t.remainingSec = t.durationSec || 300;
+        t.running = true;
+        t.endAt = Date.now() + t.remainingSec * 1000;
+      } else if (action === 'pause') {
+        if (t.running && t.endAt) {
+          t.remainingSec = Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000));
+        }
+        t.running = false;
+        t.endAt = null;
+      } else if (action === 'reset') {
+        t.remainingSec = t.durationSec || 300;
+        t.running = false;
+        t.endAt = null;
+      } else if (action === 'add') {
+        const addSec = Number(seconds) || 60;
+        if (t.running && t.endAt) {
+          t.endAt = Math.max(Date.now(), t.endAt + addSec * 1000);
+          t.remainingSec = Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000));
+        } else {
+          t.remainingSec = Math.max(0, (t.remainingSec || 0) + addSec);
+        }
+      }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Winner screen
+  if (pathname === '/api/winner' && method === 'PATCH') {
+    const state = store.mutate((s) => {
+      Object.assign(s.winner, body);
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Lower Third
+  if (pathname === '/api/lower-third' && method === 'PATCH') {
+    const state = store.mutate((s) => {
+      const becomingVisible = body.visible === true;
+      Object.assign(s.lowerThird, body);
+      if (becomingVisible) {
+        s.lowerThird.shownAt = Date.now();
+      }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/lower-third/presets' && method === 'POST') {
+    const state = store.mutate((s) => {
+      s.lowerThird.presets.push({
+        id: makeId('lt'),
+        badge: String(body.badge || 'INFO').trim(),
+        title: String(body.title || 'Judul Pengumuman').trim(),
+        subtitle: String(body.subtitle || '').trim()
+      });
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname.startsWith('/api/lower-third/presets/') && method === 'DELETE') {
+    const id = pathname.split('/').pop();
+    const state = store.mutate((s) => {
+      s.lowerThird.presets = s.lowerThird.presets.filter((p) => p.id !== id);
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Ticker
+  if (pathname === '/api/ticker' && method === 'PATCH') {
+    const state = store.mutate((s) => {
+      Object.assign(s.ticker, body);
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Sponsors
+  if (pathname === '/api/sponsors' && method === 'PATCH') {
+    const state = store.mutate((s) => {
+      Object.assign(s.sponsors, body);
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/sponsors/items' && method === 'POST') {
+    const state = store.mutate((s) => {
+      s.sponsors.items.push({
+        id: makeId('sp'),
+        name: String(body.name || 'Sponsor').trim(),
+        logoUrl: String(body.logoUrl || ''),
+        active: body.active !== false
+      });
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname.startsWith('/api/sponsors/items/') && method === 'DELETE') {
+    const id = pathname.split('/').pop();
+    const state = store.mutate((s) => {
+      s.sponsors.items = s.sponsors.items.filter((i) => i.id !== id);
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Teams CRUD + Bulk Import
+  if (pathname === '/api/teams' && method === 'POST') {
+    const name = String(body.name || '').trim();
+    if (!name) throw new Error('Nama tim wajib diisi');
+    const state = store.mutate((s) => {
+      s.teams.push({
+        id: makeId('team'),
+        name,
+        shortName: String(body.shortName || name.replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase()),
+        logoUrl: String(body.logoUrl || ''),
+        color: String(body.color || '#f59e0b')
+      });
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/teams/bulk' && method === 'POST') {
+    const lines = String(body.text || '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) throw new Error('Daftar tim kosong');
+    const palette = ['#0ea5e9', '#ef4444', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6'];
+    const state = store.mutate((s) => {
+      lines.forEach((line, idx) => {
+        const [rawName, rawShort] = line.split('|').map((x) => x.trim());
+        if (!rawName) return;
+        const exists = s.teams.some((t) => t.name.toLowerCase() === rawName.toLowerCase());
+        if (exists) return;
+        s.teams.push({
+          id: makeId('team'),
+          name: rawName.toUpperCase(),
+          shortName: (rawShort || rawName.replace(/[^A-Za-z0-9]/g, '').slice(0, 4)).toUpperCase(),
+          logoUrl: '',
+          color: palette[(s.teams.length + idx) % palette.length]
+        });
+      });
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname.startsWith('/api/teams/') && method === 'PATCH') {
+    const id = pathname.split('/').pop();
+    const state = store.mutate((s) => {
+      const team = s.teams.find((t) => t.id === id);
+      if (!team) throw new Error('Tim tidak ditemukan');
+      if (body.name !== undefined) team.name = String(body.name).trim();
+      if (body.shortName !== undefined) team.shortName = String(body.shortName).trim();
+      if (body.logoUrl !== undefined) team.logoUrl = String(body.logoUrl);
+      if (body.color !== undefined) team.color = String(body.color);
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname.startsWith('/api/teams/') && method === 'DELETE') {
+    const id = pathname.split('/').pop();
+    const state = store.mutate((s) => {
+      s.teams = s.teams.filter((t) => t.id !== id);
+      if (s.live.teamAId === id) s.live.teamAId = '';
+      if (s.live.teamBId === id) s.live.teamBId = '';
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Casters CRUD
+  if (pathname === '/api/casters' && method === 'POST') {
+    const name = String(body.name || '').trim();
+    if (!name) throw new Error('Nama caster wajib diisi');
+    const state = store.mutate((s) => {
+      s.casters.push({ id: makeId('caster'), name });
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname.startsWith('/api/casters/') && method === 'DELETE') {
+    const id = pathname.split('/').pop();
+    const state = store.mutate((s) => {
+      s.casters = s.casters.filter((c) => c.id !== id);
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Matches CRUD + Load + Reorder
+  if (pathname === '/api/matches' && method === 'POST') {
+    const state = store.mutate((s) => {
+      s.matches.push({
+        id: makeId('match'),
+        teamAId: String(body.teamAId || (s.teams[0] ? s.teams[0].id : '')),
+        teamBId: String(body.teamBId || (s.teams[1] ? s.teams[1].id : '')),
+        scoreA: Number(body.scoreA) || 0,
+        scoreB: Number(body.scoreB) || 0,
+        bestOf: Number(body.bestOf) || 3,
+        stage: String(body.stage || s.live.stage || '8 BESAR').trim(),
+        day: Number(body.day) || s.live.day || 1,
+        scheduledTime: String(body.scheduledTime || '').trim(),
+        status: body.status || 'upcoming',
+        winnerId: '',
+        notes: String(body.notes || '').trim()
+      });
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname.match(/^\/api\/matches\/[^/]+\/load$/) && method === 'POST') {
+    const id = pathname.split('/')[3];
+    const state = store.mutate((s) => {
+      loadMatchIntoLive(s, id);
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname.match(/^\/api\/matches\/[^/]+\/move$/) && method === 'POST') {
+    const id = pathname.split('/')[3];
+    const dir = Number(body.direction) || 0;
+    const state = store.mutate((s) => {
+      const idx = s.matches.findIndex((m) => m.id === id);
+      const target = idx + dir;
+      if (idx >= 0 && target >= 0 && target < s.matches.length) {
+        const [item] = s.matches.splice(idx, 1);
+        s.matches.splice(target, 0, item);
+      }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname.startsWith('/api/matches/') && method === 'PATCH') {
+    const id = pathname.split('/').pop();
+    const state = store.mutate((s) => {
+      const m = s.matches.find((x) => x.id === id);
+      if (!m) throw new Error('Match tidak ditemukan');
+      Object.assign(m, body);
+      if (s.live.currentMatchId === id) {
+        loadMatchIntoLive(s, id);
+      }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname.startsWith('/api/matches/') && method === 'DELETE') {
+    const id = pathname.split('/').pop();
+    const state = store.mutate((s) => {
+      s.matches = s.matches.filter((m) => m.id !== id);
+      if (s.live.currentMatchId === id) {
+        s.live.currentMatchId = '';
+      }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Event Profiles CRUD + Activate + Duplicate
+  if (pathname === '/api/profiles/activate' && method === 'POST') {
+    const { id } = body;
+    const state = store.mutate((s) => {
+      if (!s.profiles.some((p) => p.id === id)) throw new Error('Profil tidak ditemukan');
+      s.activeProfileId = id;
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/profiles' && method === 'POST') {
+    const state = store.mutate((s) => {
+      const base = s.profiles.find((p) => p.id === body.duplicateFromId) || s.profiles[0];
+      const cloned = structuredClone(base);
+      const newProfile = {
+        ...cloned,
+        ...body,
+        id: makeId('prof'),
+        name: String(body.name || `${base.name} (Copy)`).trim(),
+        theme: { ...cloned.theme, ...(body.theme || {}) }
+      };
+      delete newProfile.duplicateFromId;
+      s.profiles.push(newProfile);
+      s.activeProfileId = newProfile.id;
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname.startsWith('/api/profiles/') && method === 'PATCH') {
+    const id = pathname.split('/').pop();
+    const state = store.mutate((s) => {
+      const p = s.profiles.find((x) => x.id === id);
+      if (!p) throw new Error('Profil tidak ditemukan');
+      const { theme, customTemplate, ...rest } = body;
+      Object.assign(p, rest);
+      if (theme && typeof theme === 'object') {
+        p.theme = { ...p.theme, ...theme };
+      }
+      if (customTemplate && typeof customTemplate === 'object') {
+        const { slots, ...tplRest } = customTemplate;
+        p.customTemplate = { ...(p.customTemplate || {}), ...tplRest };
+        if (slots && typeof slots === 'object') {
+          p.customTemplate.slots = { ...(p.customTemplate.slots || {}) };
+          for (const [k, v] of Object.entries(slots)) {
+            if (v && typeof v === 'object') {
+              p.customTemplate.slots[k] = { ...(p.customTemplate.slots[k] || {}), ...v };
+            }
+          }
+        }
+      }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname.startsWith('/api/profiles/') && method === 'DELETE') {
+    const id = pathname.split('/').pop();
+    const state = store.mutate((s) => {
+      if (s.profiles.length <= 1) throw new Error('Minimal harus ada 1 profil event');
+      s.profiles = s.profiles.filter((p) => p.id !== id);
+      if (s.activeProfileId === id) {
+        s.activeProfileId = s.profiles[0].id;
+      }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Restore / Reset
+  if (pathname === '/api/restore' && method === 'POST') {
+    const state = store.replaceAll(body);
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/reset' && method === 'POST') {
+    const state = store.resetDefaults();
+    sendJson(res, 200, state);
+    return;
+  }
+
+  sendJson(res, 404, { error: 'Endpoint tidak ditemukan' });
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    const pathname = parsedUrl.pathname;
+
+    if (pathname.startsWith('/api/')) {
+      await handleApi(req, res, parsedUrl);
+      return;
+    }
+
+    // Serve uploaded images safely
+    if (pathname.startsWith('/uploads/')) {
+      const rel = path.normalize(pathname.replace(/^\/uploads\//, '')).replace(/^(\.\.(\/|\\|$))+/, '');
+      const fullPath = path.join(UPLOADS_DIR, rel);
+      if (!fullPath.startsWith(UPLOADS_DIR)) {
+        res.writeHead(403);
+        res.end('Forbidden');
+        return;
+      }
+      serveStaticFile(req, res, fullPath);
+      return;
+    }
+
+    // Serve named page routes
+    const cleanPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+    if (PAGE_ROUTES[cleanPath]) {
+      serveStaticFile(req, res, path.join(PUBLIC_DIR, PAGE_ROUTES[cleanPath]));
+      return;
+    }
+
+    // Serve public static assets safely
+    const relPublic = path.normalize(pathname.replace(/^\/+/, '')).replace(/^(\.\.(\/|\\|$))+/, '');
+    const publicPath = path.join(PUBLIC_DIR, relPublic);
+    if (!publicPath.startsWith(PUBLIC_DIR)) {
+      res.writeHead(403);
+      res.end('Forbidden');
+      return;
+    }
+    serveStaticFile(req, res, publicPath);
+  } catch (err) {
+    console.error('[Server Error]', err.message);
+    if (!res.headersSent) {
+      sendJson(res, 400, { error: err.message || 'Terjadi kesalahan server' });
+    }
+  }
+});
+
+if (require.main === module) {
+  server.listen(PORT, HOST, () => {
+    const net = getNetworkInfo(PORT);
+    console.log('===============================================================');
+    console.log('  OBS LIVE ADMIN & OVERLAY SYSTEM — READY');
+    console.log('===============================================================');
+    console.log(`  Admin Lokal   : ${net.localUrl}`);
+    if (net.lanAddresses.length > 0) {
+      net.lanAddresses.forEach((a) => {
+        console.log(`  Admin WiFi    : ${a.url}  (${a.interface})`);
+      });
+    }
+    console.log('---------------------------------------------------------------');
+    console.log('  URL OBS Browser Source (1920 x 1080):');
+    console.log(`  • In-Game     : ${net.localUrl}/overlay/ingame`);
+    console.log(`  • Waiting     : ${net.localUrl}/overlay/waiting`);
+    console.log(`  • Winner      : ${net.localUrl}/overlay/winner`);
+    console.log(`  • Lower Third : ${net.localUrl}/overlay/lower-third`);
+    console.log(`  • Master All  : ${net.localUrl}/overlay/master`);
+    console.log('===============================================================');
+  });
+}
+
+module.exports = { server, store, getNetworkInfo };
