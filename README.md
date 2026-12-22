@@ -7,6 +7,7 @@ Sistem manajemen admin live OBS berbasis web **realtime** untuk **multi-komputer
 - **Multi-PC Jaringan Lokal (LAN/WiFi)**: 1 komputer berperan sebagai Server, sementara komputer OBS, laptop operator/caster, dan HP dapat mengakses serta mengontrol overlay secara bersamaan dan realtime melalui IP LAN atau Hostname.
 - **In-Game Scoreboard Overlay (`/overlay/ingame`)**: Desain HTML/CSS/SVG tajam di `1920×1080` dengan logo wing lengkung, bar nama tim hemat ruang (auto-fit), indikator skor BO1/BO3/BO5 flat tanpa glow, panel Hari/Babak/Season, bar Caster, dan opsi kotak sudut bawah.
 - **Waiting / Break Screen (`/overlay/waiting`)**: Countdown tersinkronisasi realtime, kartu match berikutnya, antrian jadwal otomatis, **6 opsi animasi background** (`Aurora`, `Cyber Grid`, `Partikel`, `Pulse Rings`, `Ken Burns`, `Statis`), serta **layout Frame Video 16:9** (`Split` & `Fokus Video Besar`) dengan lubang transparan untuk source OBS, Chroma Green, atau upload putar video MP4/WebM langsung.
+- **5v5 Roster / Line-Up VS (`/overlay/roster`)**: Tampilan 5 strip foto pemain Tim Kiri vs Tim Kanan (mendukung upload 5 foto sekaligus per tim, cutout PNG transparan maupun JPG potret), tema kartu Kuning Emas / Tema / Identitas Tim / Biru-Merah, nama tim auto-fit, dan angka skor live otomatis.
 - **Match Result / Winner Screen (`/overlay/winner`)**: Pemenang otomatis dari skor (atau override manual), rekap skor akhir, kartu MVP, dan teaser match berikutnya.
 - **Lower Third, Running Ticker & Sponsor (`/overlay/lower-third`)**: Banner pengumuman dengan preset 1-klik + auto-hide, teks berjalan otomatis menyisipkan skor live, dan rotator logo sponsor.
 - **Master Switcher (`/overlay/master`)**: 1 Browser Source untuk berpindah antara In-Game, Waiting, Winner, atau Kosong dengan animasi masuk/keluar halus.
@@ -29,6 +30,7 @@ Pastikan seluruh perangkat terhubung ke **router / switch / WiFi yang sama**:
    - Masukkan URL menggunakan **IP LAN Server** (bukan `localhost` jika OBS berada di komputer berbeda!):
      - In-Game: `http://<IP-LAN-SERVER>:3456/overlay/ingame`
      - Waiting / Break: `http://<IP-LAN-SERVER>:3456/overlay/waiting`
+     - 5v5 Roster / Line-Up VS: `http://<IP-LAN-SERVER>:3456/overlay/roster`
      - Winner / Result: `http://<IP-LAN-SERVER>:3456/overlay/winner`
      - Lower Third & Ticker: `http://<IP-LAN-SERVER>:3456/overlay/lower-third`
      - Master All-in-One: `http://<IP-LAN-SERVER>:3456/overlay/master`

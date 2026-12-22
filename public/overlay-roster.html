@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS 5v5 Roster / Line-Up VS Overlay</title>
+  <link rel="stylesheet" href="/css/overlay-base.css" />
+  <link rel="stylesheet" href="/css/overlay-roster.css" />
+</head>
+<body>
+  <div class="stage-1080" id="stage">
+    <div class="roster-canvas card-theme-gold fit-cover-top is-hidden" id="rosterCanvas">
+      <!-- ANIMATED GAMING BACKGROUND STAGE (hidden completely when transparentBg is ON) -->
+      <div class="roster-bg-stage bg-anim-esports-cyber" id="rosterBgStage">
+        <img class="roster-custom-bg" id="customRosterBg" alt="" />
+
+        <!-- 1. Esports Cyber Grid + Laser Sweep -->
+        <div class="bg-fx-layer fx-cyber">
+          <div class="cyber-aura-left"></div>
+          <div class="cyber-aura-right"></div>
+          <div class="cyber-perspective-floor"></div>
+          <div class="cyber-laser l1"></div>
+          <div class="cyber-laser l2"></div>
+        </div>
+
+        <!-- 2. Arena Spotlights + Gaming Sparks -->
+        <div class="bg-fx-layer fx-sparks">
+          <span class="arena-beam b1"></span>
+          <span class="arena-beam b2"></span>
+          <span class="arena-beam b3"></span>
+          <div id="rosterSparksLayer"></div>
+        </div>
+
+        <!-- 3. Versus Energy Shockwave (Blue vs Pink) -->
+        <div class="bg-fx-layer fx-versus">
+          <div class="vs-side-glow left"></div>
+          <div class="vs-side-glow right"></div>
+          <span class="vs-shock-ring r1"></span>
+          <span class="vs-shock-ring r2"></span>
+          <span class="vs-shock-ring r3"></span>
+        </div>
+
+        <!-- 4. Tech Hex / Neon HUD Streaks -->
+        <div class="bg-fx-layer fx-hex">
+          <div class="hex-mesh"></div>
+          <div class="hud-scanline"></div>
+          <span class="hud-streak s1"></span>
+          <span class="hud-streak s2"></span>
+          <span class="hud-streak s3"></span>
+          <span class="hud-streak s4"></span>
+        </div>
+      </div>
+
+      <!-- OPTIONAL STAGE BADGE -->
+      <div class="roster-stage-pill" id="rosterStagePill">
+        <span id="rosterStageDay">HARI 9</span>
+        <span class="round" id="rosterStageRound">BABAK 8 BESAR</span>
+      </div>
+
+      <!-- TOP CENTER CREST EMBLEM -->
+      <div class="roster-top-crest" id="rosterTopCrest"></div>
+
+      <!-- LEFT 5-PLAYER CARDS -->
+      <div class="roster-cards-group roster-cards-left" id="rosterLeftGrid"></div>
+
+      <!-- CENTER VS -->
+      <div class="roster-center-vs">VS</div>
+
+      <!-- RIGHT 5-PLAYER CARDS -->
+      <div class="roster-cards-group roster-cards-right" id="rosterRightGrid"></div>
+
+      <!-- LEFT TEAM NAME, ACCENT BARS & SCORE -->
+      <div class="roster-team-footer left">
+        <div class="roster-team-name-wrap">
+          <div class="roster-team-name" id="rosterNameA">SMPN 6 JEMBER</div>
+        </div>
+        <div class="roster-accent-bars">
+          <span class="roster-accent-bar"></span>
+          <span class="roster-accent-bar"></span>
+        </div>
+        <div class="roster-score-digit" id="rosterScoreA">0</div>
+      </div>
+
+      <!-- CENTER BOTTOM TOURNAMENT LOGO -->
+      <div class="roster-center-bottom-badge" id="rosterBottomBadge"></div>
+
+      <!-- RIGHT TEAM NAME, ACCENT BARS & SCORE -->
+      <div class="roster-team-footer right">
+        <div class="roster-team-name-wrap">
+          <div class="roster-team-name" id="rosterNameB">SMPN 1 BALUNG</div>
+        </div>
+        <div class="roster-accent-bars">
+          <span class="roster-accent-bar"></span>
+          <span class="roster-accent-bar"></span>
+        </div>
+        <div class="roster-score-digit" id="rosterScoreB">0</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      fitStageToViewport,
+      applyTheme,
+      autoFitSingleLine,
+      onFontsReady,
+      connectOverlayState,
+      getCenterBadgeSvg,
+      getDefaultTeamEmblemSvg,
+      resolveTeamById,
+      SharedBroadcastWidgets,
+      escapeHtml
+    } from '/js/overlay-common.js';
+
+    const stage = document.getElementById('stage');
+    fitStageToViewport(stage);
+    const widgets = new SharedBroadcastWidgets(stage);
+
+    // Populate 24 GPU-composited gaming embers/sparks once
+    const sparksRoot = document.getElementById('rosterSparksLayer');
+    const sparksHtml = [];
+    for (let i = 0; i < 24; i++) {
+      const leftPct = (i * 4.2 + (i % 3) * 1.3) % 98;
+      const size = 5 + (i % 4) * 3;
+      const dur = 6.5 + (i % 5) * 2.1;
+      const delay = -(i * 0.9);
+      const drift = (i % 2 === 0 ? 1 : -1) * (35 + (i % 4) * 24);
+      const op = (0.45 + (i % 3) * 0.2).toFixed(2);
+      const colorCls = i % 3 === 1 ? 'blue' : i % 3 === 2 ? 'pink' : '';
+      sparksHtml.push(
+        `<span class="gaming-spark ${colorCls}" style="left:${leftPct.toFixed(1)}%; width:${size}px; height:${size}px; animation-duration:${dur.toFixed(1)}s; animation-delay:${delay.toFixed(1)}s; --s-drift:${drift}px; --s-op:${op};"></span>`
+      );
+    }
+    sparksRoot.innerHTML = sparksHtml.join('');
+
+    const SILHOUETTE_SVG = `<svg viewBox="0 0 120 180" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="60" cy="48" r="24" />
+      <path d="M16 172 C16 118 32 92 60 92 C88 92 104 118 104 172 Z" />
+    </svg>`;
+
+    let isMasterActive = true;
+    let lastSceneShown = null;
+    let lastLeftRosterKey = '';
+    let lastRightRosterKey = '';
+
+    function fitRosterNames() {
+      autoFitSingleLine(document.getElementById('rosterNameA'), {
+        maxFontPx: 62,
+        minFontPx: 30,
+        minScaleX: 0.76,
+        origin: 'center center'
+      });
+      autoFitSingleLine(document.getElementById('rosterNameB'), {
+        maxFontPx: 62,
+        minFontPx: 30,
+        minScaleX: 0.76,
+        origin: 'center center'
+      });
+    }
+
+    onFontsReady(fitRosterNames);
+
+    function applySceneVisibility(shouldShow) {
+      const canvas = document.getElementById('rosterCanvas');
+      if (lastSceneShown === null) {
+        lastSceneShown = shouldShow;
+        if (shouldShow) {
+          canvas.classList.add('is-hidden');
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              canvas.classList.remove('is-hidden');
+            });
+          });
+        } else {
+          canvas.classList.add('is-hidden');
+        }
+        return;
+      }
+      lastSceneShown = shouldShow;
+      canvas.classList.toggle('is-hidden', !shouldShow);
+    }
+
+    function buildRosterCardsHtml(rosterArr, isRightSide) {
+      const slots = Array.from({ length: 5 }, (_, idx) => {
+        const p = Array.isArray(rosterArr) && rosterArr[idx] ? rosterArr[idx] : {};
+        return {
+          name: String(p.name || '').trim(),
+          role: String(p.role || '').trim(),
+          photoUrl: String(p.photoUrl || '')
+        };
+      });
+
+      return slots
+        .map((p, idx) => {
+          const order = isRightSide ? idx : 4 - idx;
+          const enterDelay = (0.08 + order * 0.055).toFixed(3);
+          const exitDelay = (order * 0.03).toFixed(3);
+          const hasText = Boolean(p.name || p.role);
+          const mediaHtml = p.photoUrl
+            ? `<img class="player-photo" src="${escapeHtml(p.photoUrl)}" alt="${escapeHtml(p.name || `Player ${idx + 1}`)}" />`
+            : `<div class="player-placeholder"><span class="player-placeholder-num">P${idx + 1}</span>${SILHOUETTE_SVG}</div>`;
+
+          return `
+            <div class="player-card" style="--enter-delay:${enterDelay}s; --exit-delay:${exitDelay}s;">
+              ${mediaHtml}
+              <div class="player-ign-bar ${hasText ? 'has-text' : ''}">
+                ${p.name ? `<div class="player-ign-name">${escapeHtml(p.name)}</div>` : ''}
+                ${p.role ? `<div class="player-ign-role">${escapeHtml(p.role)}</div>` : ''}
+              </div>
+            </div>`;
+        })
+        .join('');
+    }
+
+    function render(state, meta = {}) {
+      if (typeof meta.masterActive === 'boolean') {
+        isMasterActive = meta.masterActive;
+      }
+      const profile = state.activeProfile || {};
+      const live = state.live || {};
+      const rosterCfg = state.roster || {};
+      applyTheme(profile);
+
+      const canvas = document.getElementById('rosterCanvas');
+      const bgStage = document.getElementById('rosterBgStage');
+      const cardTheme = ['gold', 'theme', 'team', 'blue-red'].includes(rosterCfg.cardTheme)
+        ? rosterCfg.cardTheme
+        : 'gold';
+      const photoFit = ['cover-top', 'cutout', 'cover-center'].includes(rosterCfg.photoFit)
+        ? rosterCfg.photoFit
+        : 'cover-top';
+      const bgAnim = ['esports-cyber', 'arena-sparks', 'versus-pulse', 'hex-matrix', 'static'].includes(
+        rosterCfg.bgAnimation
+      )
+        ? rosterCfg.bgAnimation
+        : 'esports-cyber';
+
+      canvas.classList.toggle('transparent-bg', Boolean(rosterCfg.transparentBg));
+      canvas.classList.toggle('hide-score', rosterCfg.showScore === false);
+      canvas.classList.toggle('show-player-names', Boolean(rosterCfg.showPlayerNames));
+      canvas.classList.remove('card-theme-gold', 'card-theme-theme', 'card-theme-team', 'card-theme-blue-red');
+      canvas.classList.add(`card-theme-${cardTheme}`);
+      canvas.classList.remove('fit-cover-top', 'fit-cutout', 'fit-cover-center');
+      canvas.classList.add(`fit-${photoFit}`);
+
+      bgStage.className = `roster-bg-stage bg-anim-${bgAnim}`;
+
+      // Team colors for team card theme
+      const teamA = resolveTeamById(state, live.teamAId);
+      const teamB = resolveTeamById(state, live.teamBId);
+      canvas.style.setProperty('--team-a-color', teamA?.color || '#0ea5e9');
+      canvas.style.setProperty('--team-b-color', teamB?.color || '#ef4444');
+
+      applySceneVisibility(rosterCfg.visible !== false && isMasterActive);
+
+      // Custom BG image
+      const bgImg = document.getElementById('customRosterBg');
+      const customBgUrl = profile.customTemplate?.rosterBgUrl || '';
+      if (customBgUrl) {
+        if (bgImg.dataset.src !== customBgUrl) {
+          bgImg.src = customBgUrl;
+          bgImg.dataset.src = customBgUrl;
+        }
+        bgImg.classList.add('active');
+      } else {
+        bgImg.classList.remove('active');
+      }
+
+      // Optional Stage pill
+      const stagePill = document.getElementById('rosterStagePill');
+      stagePill.classList.toggle('visible', Boolean(rosterCfg.showStageBadge));
+      document.getElementById('rosterStageDay').textContent = `HARI ${live.day ?? 1}`;
+      document.getElementById('rosterStageRound').textContent = `${live.stagePrefix || 'BABAK'} ${live.stage || ''}`.trim();
+
+      // Top Center Crest
+      const crestEl = document.getElementById('rosterTopCrest');
+      const crestSrc = rosterCfg.topCrestUrl || profile.defaultTeamLogoUrl || '';
+      crestEl.innerHTML = crestSrc
+        ? `<img src="${escapeHtml(crestSrc)}" alt="Event Crest" />`
+        : getDefaultTeamEmblemSvg(profile.seasonTag || 'MSA');
+
+      // Bottom Center Tournament Badge
+      const bottomBadgeEl = document.getElementById('rosterBottomBadge');
+      const bottomSrc = rosterCfg.bottomBadgeUrl || profile.centerLogoUrl || '';
+      if (bottomSrc) {
+        bottomBadgeEl.innerHTML = `<img src="${escapeHtml(bottomSrc)}" alt="Tournament Badge" />`;
+      } else {
+        const gameLine = escapeHtml(profile.eventLine1 || 'MLBB');
+        bottomBadgeEl.innerHTML = `<div class="roster-game-tag">${gameLine}</div>${getCenterBadgeSvg(profile)}`;
+      }
+
+      // Render 5v5 Roster Cards (only rebuild DOM when roster photos/names actually change)
+      const leftRoster = teamA?.roster || [];
+      const rightRoster = teamB?.roster || [];
+      const leftKey = JSON.stringify(leftRoster);
+      const rightKey = JSON.stringify(rightRoster);
+      if (leftKey !== lastLeftRosterKey) {
+        lastLeftRosterKey = leftKey;
+        document.getElementById('rosterLeftGrid').innerHTML = buildRosterCardsHtml(leftRoster, false);
+      }
+      if (rightKey !== lastRightRosterKey) {
+        lastRightRosterKey = rightKey;
+        document.getElementById('rosterRightGrid').innerHTML = buildRosterCardsHtml(rightRoster, true);
+      }
+
+      // Team Names & Scores
+      document.getElementById('rosterNameA').textContent = live.teamAName || 'TIM KIRI';
+      document.getElementById('rosterNameB').textContent = live.teamBName || 'TIM KANAN';
+      document.getElementById('rosterScoreA').textContent = String(live.scoreA ?? 0);
+      document.getElementById('rosterScoreB').textContent = String(live.scoreB ?? 0);
+
+      fitRosterNames();
+      widgets.update(state, {
+        lowerThird: isMasterActive,
+        ticker: isMasterActive,
+        sponsor: isMasterActive
+      });
+    }
+
+    connectOverlayState('roster', render);
+  </script>
+</body>
+</html>

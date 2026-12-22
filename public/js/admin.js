@@ -7,6 +7,8 @@ let selectedObsBaseUrl = '';
 let clockOffsetMs = 0;
 let selectedSlotKey = 'teamAName';
 let isDraggingSlot = false;
+let editingRosterTeamId = '';
+let rosterDraft = [];
 
 const SLOT_DEFS = [
   { key: 'teamALogo', label: 'Logo Kiri', type: 'logo' },
@@ -370,6 +372,7 @@ function renderLiveTab() {
   setVisBtn('visBtnCaster', live.showCasterBar !== false);
   setVisBtn('visBtnCorners', live.showCorners !== false && (live.cornerMode || 'off') !== 'off');
   setVisBtn('visBtnWaiting', appState.waiting?.visible !== false);
+  setVisBtn('visBtnRoster', appState.roster?.visible !== false);
   setVisBtn('visBtnWinner', appState.winner?.visible !== false);
   setVisBtn('visBtnLowerThird', Boolean(lt.visible));
   setVisBtn('visBtnTicker', Boolean(tk.visible));
@@ -583,13 +586,19 @@ function renderMatchesTab() {
     .join('');
 }
 
+function countRosterPhotos(team) {
+  if (!team || !Array.isArray(team.roster)) return 0;
+  return team.roster.filter((p) => p && p.photoUrl).length;
+}
+
 function renderTeamsTab() {
   const teams = appState.teams || [];
   document.getElementById('teamCountLabel').textContent = String(teams.length);
 
   document.getElementById('teamCardsGrid').innerHTML = teams
-    .map(
-      (t) => `
+    .map((t) => {
+      const photoCount = countRosterPhotos(t);
+      return `
     <div class="team-card">
       <div class="team-card-top">
         <div class="mini-team-avatar" style="border-color:${escapeHtml(t.color || '#f59e0b')};">
@@ -597,21 +606,24 @@ function renderTeamsTab() {
         </div>
         <div style="flex:1; min-width:0;">
           <div style="font-weight:800; font-size:14px; word-break:break-word;">${escapeHtml(t.name)}</div>
-          <div class="muted">Tag: ${escapeHtml(t.shortName || '-')}</div>
+          <div class="muted">Tag: ${escapeHtml(t.shortName || '-')} • Roster: ${photoCount}/5 foto</div>
         </div>
       </div>
       <div class="btn-row" style="justify-content:space-between;">
-        <label class="btn btn-sm" style="cursor:pointer;">
-          🖼️ Ganti Logo
-          <input type="file" accept="image/*" data-upload-team-logo="${escapeHtml(t.id)}" style="display:none;" />
-        </label>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm ${photoCount > 0 ? 'btn-green' : 'btn-primary'}" data-edit-roster="${escapeHtml(t.id)}">👥 Roster (${photoCount}/5)</button>
+          <label class="btn btn-sm" style="cursor:pointer;">
+            🖼️ Logo
+            <input type="file" accept="image/*" data-upload-team-logo="${escapeHtml(t.id)}" style="display:none;" />
+          </label>
+        </div>
         <div class="btn-row">
           <button class="btn btn-sm" data-rename-team="${escapeHtml(t.id)}">✏️ Edit</button>
           <button class="btn btn-sm btn-danger" data-del-team="${escapeHtml(t.id)}">🗑</button>
         </div>
       </div>
-    </div>`
-    )
+    </div>`;
+    })
     .join('');
 
   document.getElementById('casterDbList').innerHTML = (appState.casters || [])
@@ -682,6 +694,34 @@ function renderGraphicsTab() {
   setInputSafe('winCustomNote', win.customNote);
   setInputSafe('winShowNextTeaser', win.showNextTeaser !== false);
   setInputSafe('winTransparentBg', Boolean(win.transparentBg));
+
+  // 5v5 Roster VS Screen
+  const rCfg = appState.roster || {};
+  const rosterOn = rCfg.visible !== false;
+  const rBtn = document.getElementById('btnToggleRosterMain');
+  rBtn.textContent = rosterOn ? '🔴 Sembunyikan (Tampil)' : '▶ Tampilkan On-Air';
+  rBtn.classList.toggle('btn-danger', rosterOn);
+  rBtn.classList.toggle('btn-green', !rosterOn);
+  setInputSafe('rosterCardTheme', rCfg.cardTheme || 'gold');
+  setInputSafe('rosterPhotoFit', rCfg.photoFit || 'cover-top');
+  setInputSafe('rosterBgAnimation', rCfg.bgAnimation || 'esports-cyber');
+  setInputSafe('rosterShowScore', rCfg.showScore !== false);
+  setInputSafe('rosterShowPlayerNames', Boolean(rCfg.showPlayerNames));
+  setInputSafe('rosterShowStageBadge', Boolean(rCfg.showStageBadge));
+  setInputSafe('rosterTransparentBg', Boolean(rCfg.transparentBg));
+  const bgAnimSel = document.getElementById('rosterBgAnimation');
+  if (bgAnimSel) bgAnimSel.disabled = Boolean(rCfg.transparentBg);
+
+  const liveTeamA = teamById(appState.live?.teamAId);
+  const liveTeamB = teamById(appState.live?.teamBId);
+  const btnRA = document.getElementById('btnEditLiveRosterA');
+  const btnRB = document.getElementById('btnEditLiveRosterB');
+  btnRA.textContent = liveTeamA
+    ? `👥 Roster ${liveTeamA.shortName || 'Tim Kiri'} (${countRosterPhotos(liveTeamA)}/5)`
+    : '👥 Pilih Tim Kiri di Database';
+  btnRB.textContent = liveTeamB
+    ? `👥 Roster ${liveTeamB.shortName || 'Tim Kanan'} (${countRosterPhotos(liveTeamB)}/5)`
+    : '👥 Pilih Tim Kanan di Database';
 
   // Lower Third
   setInputSafe('ltBadge', lt.badge);
@@ -838,6 +878,9 @@ function renderTemplateTab() {
   document.getElementById('tplWinnerMeta').textContent = tpl.winnerBgUrl
     ? `Terpasang: ${tpl.winnerBgMeta || tpl.winnerBgUrl}`
     : 'Menggunakan background tema bawaan.';
+  document.getElementById('tplRosterMeta').textContent = tpl.rosterBgUrl
+    ? `Terpasang: ${tpl.rosterBgMeta || tpl.rosterBgUrl}`
+    : 'Menggunakan background arena bawaan.';
 
   // Stage image
   const img = document.getElementById('tplStageImg');
@@ -953,9 +996,10 @@ function renderObsUrlsAndQr() {
   const overlays = [
     { name: 'In-Game Scoreboard (Utama)', path: '/overlay/ingame', desc: 'Header skor tim, logo, hari/babak, caster & frame kamera.' },
     { name: 'Waiting / Break Screen', path: '/overlay/waiting', desc: 'Countdown timer, animasi background, frame video 16:9 & jadwal.' },
+    { name: '5v5 Roster / Line-Up VS', path: '/overlay/roster', desc: 'Tampilan 5 foto pemain Tim Kiri vs Tim Kanan + skor live.' },
     { name: 'Match Result / Winner Screen', path: '/overlay/winner', desc: 'Pemenang match, skor akhir, MVP & teaser next match.' },
     { name: 'Lower Third, Ticker & Sponsor', path: '/overlay/lower-third', desc: 'Layer grafis transparan untuk semua scene OBS.' },
-    { name: 'Master Switcher (All-in-One)', path: '/overlay/master', desc: '1 Browser Source untuk pindah In-Game / Waiting / Winner dari Admin.' }
+    { name: 'Master Switcher (All-in-One)', path: '/overlay/master', desc: '1 Browser Source untuk pindah In-Game / Waiting / Roster / Winner.' }
   ];
 
   document.getElementById('obsUrlsList').innerHTML = overlays
@@ -1109,6 +1153,8 @@ function bindEvents() {
       await api('/api/visibility', 'POST', { showScoreboard: true });
     } else if (view === 'waiting' && appState?.waiting?.visible === false) {
       await api('/api/visibility', 'POST', { waiting: true });
+    } else if (view === 'roster' && appState?.roster?.visible === false) {
+      await api('/api/visibility', 'POST', { roster: true });
     } else if (view === 'winner' && appState?.winner?.visible === false) {
       await api('/api/visibility', 'POST', { winner: true });
     }
@@ -1141,6 +1187,7 @@ function bindEvents() {
         showScoreboard: appState.live.showScoreboard !== false,
         showCasterBar: appState.live.showCasterBar !== false,
         waiting: appState.waiting?.visible !== false,
+        roster: appState.roster?.visible !== false,
         winner: appState.winner?.visible !== false,
         lowerThird: Boolean(appState.lowerThird?.visible),
         ticker: Boolean(appState.ticker?.visible),
@@ -1361,6 +1408,11 @@ function bindEvents() {
       await api(`/api/sponsors/items/${delSponsor.dataset.delSponsor}`, 'DELETE');
       return;
     }
+    const editRosterBtn = e.target.closest('[data-edit-roster]');
+    if (editRosterBtn) {
+      openRosterModal(editRosterBtn.dataset.editRoster);
+      return;
+    }
   });
 
   // Upload replacement team logo directly from card
@@ -1541,6 +1593,208 @@ function bindEvents() {
   document.getElementById('winCustomNote').addEventListener('change', (e) => api('/api/winner', 'PATCH', { customNote: e.target.value }));
   document.getElementById('winShowNextTeaser').addEventListener('change', (e) => api('/api/winner', 'PATCH', { showNextTeaser: e.target.checked }));
   document.getElementById('winTransparentBg').addEventListener('change', (e) => api('/api/winner', 'PATCH', { transparentBg: e.target.checked }));
+
+  // Graphics tab: 5v5 Roster VS Screen & Modal Roster Manager
+  const rosterModal = document.getElementById('rosterModal');
+  const rosterGrid = document.getElementById('rosterEditorGrid');
+
+  function renderRosterModalGrid() {
+    rosterGrid.innerHTML = rosterDraft
+      .map((slot, idx) => {
+        const previewHtml = slot.photoUrl
+          ? `<img src="${escapeHtml(slot.photoUrl)}" alt="Player ${idx + 1}" />`
+          : `<span>Slot ${idx + 1}<br/><small>Belum ada foto</small></span>`;
+        return `
+        <div class="roster-slot-card">
+          <div class="roster-slot-preview">
+            <span class="roster-slot-num">P${idx + 1}</span>
+            ${previewHtml}
+          </div>
+          <div class="btn-row" style="justify-content:space-between;">
+            <label class="btn btn-sm btn-primary" style="cursor:pointer; flex:1;">
+              📷 Foto
+              <input type="file" accept="image/*" data-roster-slot-file="${idx}" style="display:none;" />
+            </label>
+            ${
+              slot.photoUrl
+                ? `<button type="button" class="btn btn-sm btn-danger" data-roster-clear="${idx}" title="Hapus foto">✕</button>`
+                : ''
+            }
+          </div>
+          <div class="btn-row" style="justify-content:space-between;">
+            <button type="button" class="btn btn-sm" data-roster-swap="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} title="Geser kiri">←</button>
+            <span class="muted" style="font-size:11px;">Urutan ${idx + 1}</span>
+            <button type="button" class="btn btn-sm" data-roster-swap="${idx}" data-dir="1" ${idx === 4 ? 'disabled' : ''} title="Geser kanan">→</button>
+          </div>
+          <input type="text" class="input" data-roster-name="${idx}" value="${escapeHtml(slot.name)}" placeholder="Nama / IGN (opsional)" style="padding:6px 8px; font-size:12.5px;" />
+          <input type="text" class="input" data-roster-role="${idx}" value="${escapeHtml(slot.role)}" placeholder="Role (EXP/Jungler/Mid...)" style="padding:6px 8px; font-size:12px;" />
+        </div>`;
+      })
+      .join('');
+  }
+
+  function openRosterModal(teamId) {
+    const team = teamById(teamId);
+    if (!team) {
+      toast('Tim harus dipilih dari Database Tim terlebih dahulu', true);
+      return;
+    }
+    editingRosterTeamId = team.id;
+    document.getElementById('rosterModalTeamName').textContent = team.name;
+    rosterDraft = Array.from({ length: 5 }, (_, idx) => {
+      const s = Array.isArray(team.roster) && team.roster[idx] ? team.roster[idx] : {};
+      return {
+        name: String(s.name || ''),
+        role: String(s.role || ''),
+        photoUrl: String(s.photoUrl || '')
+      };
+    });
+    renderRosterModalGrid();
+    rosterModal.classList.add('open');
+  }
+
+  async function saveRosterDraft(silent = false) {
+    if (!editingRosterTeamId) return;
+    await api(`/api/teams/${editingRosterTeamId}`, 'PATCH', { roster: rosterDraft });
+    if (!silent) toast('Roster 5 pemain tersimpan & langsung tampil di OBS!');
+  }
+
+  document.getElementById('btnCloseRosterModal').onclick = () => rosterModal.classList.remove('open');
+  document.getElementById('btnCancelRosterModal').onclick = () => rosterModal.classList.remove('open');
+  rosterModal.addEventListener('click', (e) => {
+    if (e.target === rosterModal) rosterModal.classList.remove('open');
+  });
+  document.getElementById('btnSaveRosterModal').onclick = async () => {
+    await saveRosterDraft(false);
+    rosterModal.classList.remove('open');
+  };
+  document.getElementById('btnClearTeamRoster').onclick = async () => {
+    if (!confirm('Hapus semua 5 foto & nama pemain pada tim ini?')) return;
+    rosterDraft = Array.from({ length: 5 }, () => ({ name: '', role: '', photoUrl: '' }));
+    renderRosterModalGrid();
+    await saveRosterDraft(true);
+    toast('Roster tim dikosongkan');
+  };
+
+  // Multi-select upload up to 5 player photos at once
+  document.getElementById('rosterBulkPhotosInput').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || [])
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+      .slice(0, 5);
+    if (files.length === 0) return;
+    toast(`Mengupload ${files.length} foto pemain...`);
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const url = await uploadImageFile(files[i], 'players');
+        rosterDraft[i].photoUrl = url;
+        if (!rosterDraft[i].name) {
+          rosterDraft[i].name = files[i].name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        }
+      }
+      renderRosterModalGrid();
+      await saveRosterDraft(true);
+      toast(`${files.length} foto pemain berhasil dipasang ke slot 1–${files.length}!`);
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  // Per-slot photo upload, input edit, clear, reorder
+  rosterGrid.addEventListener('change', async (e) => {
+    const fileInp = e.target.closest('[data-roster-slot-file]');
+    if (fileInp && fileInp.files?.[0]) {
+      const idx = Number(fileInp.dataset.rosterSlotFile);
+      const file = fileInp.files[0];
+      toast(`Mengupload foto slot ${idx + 1}...`);
+      const url = await uploadImageFile(file, 'players');
+      rosterDraft[idx].photoUrl = url;
+      if (!rosterDraft[idx].name) {
+        rosterDraft[idx].name = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+      }
+      renderRosterModalGrid();
+      await saveRosterDraft(true);
+      toast(`Foto pemain ${idx + 1} diperbarui!`);
+      return;
+    }
+  });
+
+  rosterGrid.addEventListener('input', (e) => {
+    const nameInp = e.target.closest('[data-roster-name]');
+    if (nameInp) {
+      rosterDraft[Number(nameInp.dataset.rosterName)].name = nameInp.value;
+      return;
+    }
+    const roleInp = e.target.closest('[data-roster-role]');
+    if (roleInp) {
+      rosterDraft[Number(roleInp.dataset.rosterRole)].role = roleInp.value;
+    }
+  });
+
+  rosterGrid.addEventListener('click', async (e) => {
+    const clrBtn = e.target.closest('[data-roster-clear]');
+    if (clrBtn) {
+      const idx = Number(clrBtn.dataset.rosterClear);
+      rosterDraft[idx].photoUrl = '';
+      renderRosterModalGrid();
+      await saveRosterDraft(true);
+      return;
+    }
+    const swapBtn = e.target.closest('[data-roster-swap]');
+    if (swapBtn) {
+      const idx = Number(swapBtn.dataset.rosterSwap);
+      const target = idx + Number(swapBtn.dataset.dir);
+      if (target >= 0 && target < 5) {
+        const tmp = rosterDraft[idx];
+        rosterDraft[idx] = rosterDraft[target];
+        rosterDraft[target] = tmp;
+        renderRosterModalGrid();
+        await saveRosterDraft(true);
+      }
+    }
+  });
+
+  // Tab 4 Roster VS Screen controls
+  document.getElementById('btnToggleRosterMain').onclick = () => {
+    if (appState) api('/api/visibility', 'POST', { roster: !(appState.roster?.visible !== false) });
+  };
+  document.getElementById('btnEditLiveRosterA').onclick = () => openRosterModal(appState?.live?.teamAId);
+  document.getElementById('btnEditLiveRosterB').onclick = () => openRosterModal(appState?.live?.teamBId);
+  document.getElementById('rosterCardTheme').addEventListener('change', (e) => api('/api/roster', 'PATCH', { cardTheme: e.target.value }));
+  document.getElementById('rosterPhotoFit').addEventListener('change', (e) => api('/api/roster', 'PATCH', { photoFit: e.target.value }));
+  document.getElementById('rosterBgAnimation').addEventListener('change', (e) => {
+    api('/api/roster', 'PATCH', { bgAnimation: e.target.value });
+    toast(`Animasi Roster → ${e.target.options[e.target.selectedIndex].text}`);
+  });
+  document.getElementById('rosterShowScore').addEventListener('change', (e) => api('/api/roster', 'PATCH', { showScore: e.target.checked }));
+  document.getElementById('rosterShowPlayerNames').addEventListener('change', (e) => api('/api/roster', 'PATCH', { showPlayerNames: e.target.checked }));
+  document.getElementById('rosterShowStageBadge').addEventListener('change', (e) => api('/api/roster', 'PATCH', { showStageBadge: e.target.checked }));
+  document.getElementById('rosterTransparentBg').addEventListener('change', (e) => api('/api/roster', 'PATCH', { transparentBg: e.target.checked }));
+
+  document.getElementById('rosterTopCrestFile').addEventListener('change', async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const url = await uploadImageFile(f, 'events');
+    await api('/api/roster', 'PATCH', { topCrestUrl: url });
+    e.target.value = '';
+    toast('Logo bulat atas Roster diperbarui!');
+  });
+  document.getElementById('btnResetRosterTopCrest').onclick = async () => {
+    await api('/api/roster', 'PATCH', { topCrestUrl: '' });
+    toast('Logo bulat atas dikembalikan ke default');
+  };
+
+  document.getElementById('rosterBottomBadgeFile').addEventListener('change', async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const url = await uploadImageFile(f, 'events');
+    await api('/api/roster', 'PATCH', { bottomBadgeUrl: url });
+    e.target.value = '';
+    toast('Logo bawah tengah Roster diperbarui!');
+  });
+  document.getElementById('btnResetRosterBottomBadge').onclick = async () => {
+    await api('/api/roster', 'PATCH', { bottomBadgeUrl: '' });
+    toast('Logo bawah tengah dikembalikan ke default');
+  };
 
   // Graphics tab: Lower Third
   const getLtDraft = () => ({
@@ -1767,6 +2021,23 @@ function bindEvents() {
   document.getElementById('btnClearWinnerTpl').onclick = async () => {
     await patchCustomTemplate({ winnerBgUrl: '', winnerBgMeta: '' });
     toast('Background Winner dikembalikan ke bawaan');
+  };
+
+  document.getElementById('tplRosterFile').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    toast(`Memproses ${file.name}...`);
+    try {
+      const res = await uploadTemplateFile(file);
+      await patchCustomTemplate({ rosterBgUrl: res.url, rosterBgMeta: res.meta });
+      toast('Background Roster 5v5 terpasang!');
+    } finally {
+      e.target.value = '';
+    }
+  });
+  document.getElementById('btnClearRosterTpl').onclick = async () => {
+    await patchCustomTemplate({ rosterBgUrl: '', rosterBgMeta: '' });
+    toast('Background Roster dikembalikan ke bawaan');
   };
 
   // Zoom toggles

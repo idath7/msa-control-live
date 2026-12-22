@@ -74,12 +74,14 @@ async function main() {
       '/',
       '/overlay/ingame',
       '/overlay/waiting',
+      '/overlay/roster',
       '/overlay/winner',
       '/overlay/lower-third',
       '/overlay/master',
       '/css/overlay-base.css',
       '/css/overlay-ingame.css',
       '/css/overlay-scenes.css',
+      '/css/overlay-roster.css',
       '/css/admin.css',
       '/js/overlay-common.js',
       '/js/qrcode.js',
@@ -91,7 +93,7 @@ async function main() {
       const txt = await res.text();
       assert.ok(txt.length > 50, `Expected non-empty content for ${r}`);
     }
-    console.log('[Verify] PASS: All 13 HTML/CSS/JS routes returned 200 OK');
+    console.log('[Verify] PASS: All 15 HTML/CSS/JS routes returned 200 OK');
 
     // 2. Check initial state, health, network
     const initState = await (await fetch(`${base}/api/state`)).json();
@@ -249,6 +251,7 @@ async function main() {
     assert.strictEqual(st.live.showCorners, false);
     assert.strictEqual(st.waiting.visible, false);
     assert.strictEqual(st.winner.visible, false);
+    assert.strictEqual(st.roster.visible, false);
     assert.strictEqual(st.lowerThird.visible, false);
     assert.strictEqual(st.ticker.visible, false);
     assert.strictEqual(st.sponsors.visible, false);
@@ -265,6 +268,7 @@ async function main() {
     assert.strictEqual(st.live.showCorners, true);
     assert.strictEqual(st.waiting.visible, true);
     assert.strictEqual(st.winner.visible, true);
+    assert.strictEqual(st.roster.visible, true);
     assert.strictEqual(st.lowerThird.visible, false);
 
     st = await (
@@ -359,6 +363,58 @@ async function main() {
     assert.strictEqual(vsRes2.importSummary.teamsReused, 2);
     console.log('[Verify] PASS: Bulk VS table import, auto-time & team deduplication');
 
+    // 5f. 5v5 Roster photo upload, team roster persistence & Roster overlay config
+    const playerUp = await (
+      await fetch(`${base}/api/upload`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: 'player1.png', category: 'players', dataUrl: TINY_PNG_DATA_URL })
+      })
+    ).json();
+    assert.ok(playerUp.url.startsWith('/uploads/players/'));
+    uploadedFiles.push(playerUp.url.replace(/^\/uploads\//, ''));
+
+    st = await (
+      await fetch(`${base}/api/teams/team-1`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          roster: [
+            { name: 'Rizky', role: 'Jungler', photoUrl: playerUp.url },
+            { name: 'Aldi', role: 'EXP', photoUrl: '' },
+            { name: 'Bima', role: 'Mid', photoUrl: '' },
+            { name: 'Fajar', role: 'Gold', photoUrl: '' },
+            { name: 'Dika', role: 'Roam', photoUrl: '' }
+          ]
+        })
+      })
+    ).json();
+    const updatedTeam1 = st.teams.find((t) => t.id === 'team-1');
+    assert.strictEqual(updatedTeam1.roster.length, 5);
+    assert.strictEqual(updatedTeam1.roster[0].photoUrl, playerUp.url);
+    assert.strictEqual(updatedTeam1.roster[0].name, 'Rizky');
+
+    st = await (
+      await fetch(`${base}/api/roster`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cardTheme: 'gold',
+          photoFit: 'cutout',
+          bgAnimation: 'arena-sparks',
+          transparentBg: true,
+          showScore: true,
+          showPlayerNames: true
+        })
+      })
+    ).json();
+    assert.strictEqual(st.roster.cardTheme, 'gold');
+    assert.strictEqual(st.roster.photoFit, 'cutout');
+    assert.strictEqual(st.roster.bgAnimation, 'arena-sparks');
+    assert.strictEqual(st.roster.transparentBg, true);
+    assert.strictEqual(st.roster.showPlayerNames, true);
+    console.log('[Verify] PASS: 5v5 Roster photo upload, team roster & overlay config');
+
     // 6. Bulk Teams, Matches, Timer, Profiles
     st = await (
       await fetch(`${base}/api/teams/bulk`, {
@@ -416,6 +472,7 @@ async function main() {
       ['public/admin.html', 'public/js/admin.js'],
       ['public/overlay-ingame.html', 'public/overlay-ingame.html'],
       ['public/overlay-waiting.html', 'public/overlay-waiting.html'],
+      ['public/overlay-roster.html', 'public/overlay-roster.html'],
       ['public/overlay-winner.html', 'public/overlay-winner.html'],
       ['public/overlay-master.html', 'public/overlay-master.html']
     ];

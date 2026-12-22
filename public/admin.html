@@ -270,6 +270,7 @@
             <div class="btn-row" style="margin-bottom:10px;">
               <button class="btn btn-sm active-pill" data-preview="/overlay/ingame">In-Game</button>
               <button class="btn btn-sm" data-preview="/overlay/waiting">Waiting</button>
+              <button class="btn btn-sm" data-preview="/overlay/roster">Roster 5v5</button>
               <button class="btn btn-sm" data-preview="/overlay/winner">Winner</button>
               <button class="btn btn-sm" data-preview="/overlay/lower-third">Lower Third</button>
               <button class="btn btn-sm" data-preview="/overlay/master">Master</button>
@@ -283,6 +284,7 @@
               <div class="btn-row" id="masterViewBtns">
                 <button class="btn btn-sm" data-master="ingame">🎮 In-Game</button>
                 <button class="btn btn-sm" data-master="waiting">⏳ Waiting</button>
+                <button class="btn btn-sm" data-master="roster">👥 Roster 5v5</button>
                 <button class="btn btn-sm" data-master="winner">🏆 Winner</button>
                 <button class="btn btn-sm" data-master="blank">⬛ Kosong</button>
               </div>
@@ -313,6 +315,10 @@
               </button>
               <button type="button" class="vis-btn" id="visBtnWaiting" data-vis-toggle="waiting">
                 <span class="vis-left"><span class="vis-dot"></span>Waiting Screen</span>
+                <span class="vis-state">ON</span>
+              </button>
+              <button type="button" class="vis-btn" id="visBtnRoster" data-vis-toggle="roster">
+                <span class="vis-left"><span class="vis-dot"></span>Roster 5v5</span>
                 <span class="vis-state">ON</span>
               </button>
               <button type="button" class="vis-btn" id="visBtnWinner" data-vis-toggle="winner">
@@ -794,6 +800,105 @@
           </div>
         </div>
 
+        <!-- 5v5 ROSTER / LINE-UP VS SCREEN -->
+        <div class="card" style="grid-column: 1 / -1;">
+          <div class="card-head">
+            <div class="card-title">👥 5v5 Roster / Line-Up VS Screen</div>
+            <div class="btn-row">
+              <button class="btn btn-sm btn-green" id="btnToggleRosterMain">Tampilkan On-Air</button>
+              <a href="/overlay/roster" target="_blank" class="btn btn-sm">Buka Overlay ↗</a>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="stack" style="gap:12px;">
+              <p class="muted" style="margin:0;">
+                Menampilkan 5 kartu foto pemain <b>Tim Kiri vs Tim Kanan</b> lengkap dengan nama tim & skor live otomatis. Foto 5 pemain disimpan permanen per tim di Database Tim — otomatis berganti setiap Anda ganti match atau Swap Sisi.
+              </p>
+
+              <div class="form-grid-2">
+                <button type="button" class="btn btn-primary" id="btnEditLiveRosterA">👥 Edit Roster Tim Kiri (0/5)</button>
+                <button type="button" class="btn btn-accent" id="btnEditLiveRosterB">👥 Edit Roster Tim Kanan (0/5)</button>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label>Warna Kartu Pemain</label>
+                  <select class="select" id="rosterCardTheme">
+                    <option value="gold">Kuning Emas (Seperti Contoh)</option>
+                    <option value="theme">Warna Tema Profil Event</option>
+                    <option value="team">Warna Identitas Tim</option>
+                    <option value="blue-red">Biru vs Merah (Blue/Red Side)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Framing Foto Pemain</label>
+                  <select class="select" id="rosterPhotoFit">
+                    <option value="cover-top">Penuh Kartu — Fokus Wajah Atas (Rekomendasi)</option>
+                    <option value="cutout">Cutout PNG Transparan — Tempel Bawah</option>
+                    <option value="cover-center">Penuh Kartu — Tengah</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label>Logo Bulat Atas (Crest Event, Opsional)</label>
+                  <div style="display:flex; gap:6px;">
+                    <input type="file" class="input" id="rosterTopCrestFile" accept="image/*" />
+                    <button type="button" class="btn btn-sm" id="btnResetRosterTopCrest">Reset</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Logo Bawah Tengah (Game / Event, Opsional)</label>
+                  <div style="display:flex; gap:6px;">
+                    <input type="file" class="input" id="rosterBottomBadgeFile" accept="image/*" />
+                    <button type="button" class="btn btn-sm" id="btnResetRosterBottomBadge">Reset</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="stack" style="gap:10px;">
+              <div class="field">
+                <label>Animasi Background Gaming</label>
+                <select class="select" id="rosterBgAnimation">
+                  <option value="esports-cyber">Esports Cyber Grid + Laser Sweep</option>
+                  <option value="arena-sparks">Arena Spotlight + Percikan Api Gaming</option>
+                  <option value="versus-pulse">Versus Shockwave (Aura Biru vs Pink)</option>
+                  <option value="hex-matrix">Tech Hex + Neon HUD Streaks</option>
+                  <option value="static">Gelap Statis (Tanpa Animasi)</option>
+                </select>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Background Transparan (Alpha OBS)</div>
+                  <div class="toggle-sub">Aktifkan jika pakai frame/background video buatan sendiri di OBS</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="rosterTransparentBg" /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Tampilkan Angka Skor Besar (2 vs 3)</div>
+                  <div class="toggle-sub">Matikan jika dipakai untuk Pre-Match Intro sebelum Game 1</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="rosterShowScore" /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Tampilkan Nama / IGN Pemain di Kartu</div>
+                  <div class="toggle-sub">Tampilkan bar nama & role di bagian bawah tiap foto pemain</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="rosterShowPlayerNames" /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <span class="toggle-label">Tampilkan Badge Hari & Babak di Pojok Atas</span>
+                <label class="switch"><input type="checkbox" id="rosterShowStageBadge" /><span class="slider"></span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- LOWER THIRD CONTROLS -->
         <div class="card">
           <div class="card-head">
@@ -968,9 +1073,9 @@
             </div>
           </div>
 
-          <div class="form-grid-2" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+          <div class="form-grid-3" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
             <div class="field">
-              <label>Template Background Waiting Screen (Opsional — PNG/SVG/PSD/AI)</label>
+              <label>Template Background Waiting Screen (Opsional)</label>
               <div style="display:flex; gap:6px;">
                 <input type="file" class="input" id="tplWaitingFile" accept=".png,.svg,.psd,.ai,.webp,.jpg,.jpeg,image/*" />
                 <button class="btn btn-sm btn-danger" id="btnClearWaitingTpl">Hapus</button>
@@ -978,12 +1083,20 @@
               <div class="muted" id="tplWaitingMeta">Menggunakan background tema bawaan.</div>
             </div>
             <div class="field">
-              <label>Template Background Winner Screen (Opsional — PNG/SVG/PSD/AI)</label>
+              <label>Template Background Winner Screen (Opsional)</label>
               <div style="display:flex; gap:6px;">
                 <input type="file" class="input" id="tplWinnerFile" accept=".png,.svg,.psd,.ai,.webp,.jpg,.jpeg,image/*" />
                 <button class="btn btn-sm btn-danger" id="btnClearWinnerTpl">Hapus</button>
               </div>
               <div class="muted" id="tplWinnerMeta">Menggunakan background tema bawaan.</div>
+            </div>
+            <div class="field">
+              <label>Template Background Roster 5v5 (Opsional)</label>
+              <div style="display:flex; gap:6px;">
+                <input type="file" class="input" id="tplRosterFile" accept=".png,.svg,.psd,.ai,.webp,.jpg,.jpeg,image/*" />
+                <button class="btn btn-sm btn-danger" id="btnClearRosterTpl">Hapus</button>
+              </div>
+              <div class="muted" id="tplRosterMeta">Menggunakan background arena bawaan.</div>
             </div>
           </div>
 
@@ -1236,6 +1349,33 @@
       </div>
     </section>
   </main>
+
+  <!-- 5-PLAYER ROSTER EDITOR MODAL -->
+  <div class="modal-backdrop" id="rosterModal">
+    <div class="modal-card modal-wide">
+      <div class="card-head">
+        <div>
+          <div class="card-title">👥 Editor Roster 5 Pemain — <span id="rosterModalTeamName">TIM</span></div>
+          <div class="muted" style="font-size:12px;">Upload foto PNG transparan (cutout) atau JPG potret untuk 5 pemain inti.</div>
+        </div>
+        <div class="btn-row">
+          <label class="btn btn-sm btn-primary" style="cursor:pointer;">
+            ⚡ Upload 5 Foto Sekaligus
+            <input type="file" id="rosterBulkPhotosInput" accept="image/*" multiple style="display:none;" />
+          </label>
+          <button type="button" class="btn btn-sm btn-danger" id="btnClearTeamRoster">Kosongkan</button>
+          <button type="button" class="btn btn-sm" id="btnCloseRosterModal">✕</button>
+        </div>
+      </div>
+
+      <div class="roster-editor-grid" id="rosterEditorGrid"></div>
+
+      <div class="btn-row" style="justify-content:flex-end; margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+        <button type="button" class="btn" id="btnCancelRosterModal">Tutup</button>
+        <button type="button" class="btn btn-primary" id="btnSaveRosterModal">💾 Simpan Roster ke OBS</button>
+      </div>
+    </div>
+  </div>
 
   <!-- QR MODAL -->
   <div class="modal-backdrop" id="qrModal">

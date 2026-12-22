@@ -38,6 +38,7 @@ const PAGE_ROUTES = {
   '/overlay/ingame': 'overlay-ingame.html',
   '/overlay/waiting': 'overlay-waiting.html',
   '/overlay/winner': 'overlay-winner.html',
+  '/overlay/roster': 'overlay-roster.html',
   '/overlay/lower-third': 'overlay-lower-third.html',
   '/overlay/master': 'overlay-master.html'
 };
@@ -211,14 +212,14 @@ function readRawBody(req, maxBytes = 60 * 1024 * 1024) {
   });
 }
 
-function readJsonBody(req, maxBytes = 8 * 1024 * 1024) {
+function readJsonBody(req, maxBytes = 18 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     let total = 0;
     const chunks = [];
     req.on('data', (chunk) => {
       total += chunk.length;
       if (total > maxBytes) {
-        reject(new Error('Payload terlalu besar (maksimal 8MB)'));
+        reject(new Error('Payload terlalu besar (maksimal 18MB)'));
         req.destroy();
         return;
       }
@@ -348,7 +349,7 @@ function streamVideoUpload(req, filename, maxBytes = 200 * 1024 * 1024) {
 
 function handleUpload(body) {
   const { dataUrl, category = 'logos', filename = 'image.png' } = body || {};
-  const allowedCategories = new Set(['logos', 'events', 'sponsors']);
+  const allowedCategories = new Set(['logos', 'events', 'sponsors', 'players']);
   const safeCat = allowedCategories.has(category) ? category : 'logos';
 
   if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
@@ -363,8 +364,9 @@ function handleUpload(body) {
   const rawType = match[1].toLowerCase();
   const ext = rawType === 'jpeg' ? 'jpg' : rawType === 'svg+xml' ? 'svg' : rawType;
   const buffer = Buffer.from(match[2], 'base64');
-  if (buffer.length > 5 * 1024 * 1024) {
-    throw new Error('Ukuran file gambar maksimal 5MB');
+  const maxImgBytes = safeCat === 'players' ? 12 * 1024 * 1024 : 8 * 1024 * 1024;
+  if (buffer.length > maxImgBytes) {
+    throw new Error(`Ukuran file gambar maksimal ${Math.round(maxImgBytes / (1024 * 1024))}MB`);
   }
 
   const baseClean = path
@@ -614,6 +616,7 @@ async function handleApi(req, res, parsedUrl) {
         s.live.showCorners = false;
         s.waiting.visible = false;
         s.winner.visible = false;
+        s.roster.visible = false;
         s.lowerThird.visible = false;
         s.ticker.visible = false;
         s.sponsors.visible = false;
@@ -625,6 +628,7 @@ async function handleApi(req, res, parsedUrl) {
         s.live.showCorners = true;
         s.waiting.visible = true;
         s.winner.visible = true;
+        s.roster.visible = true;
         return;
       }
       if (typeof body.showScoreboard === 'boolean') s.live.showScoreboard = body.showScoreboard;
@@ -632,6 +636,7 @@ async function handleApi(req, res, parsedUrl) {
       if (typeof body.showCorners === 'boolean') s.live.showCorners = body.showCorners;
       if (typeof body.waiting === 'boolean') s.waiting.visible = body.waiting;
       if (typeof body.winner === 'boolean') s.winner.visible = body.winner;
+      if (typeof body.roster === 'boolean') s.roster.visible = body.roster;
       if (typeof body.lowerThird === 'boolean') {
         s.lowerThird.visible = body.lowerThird;
         if (body.lowerThird) s.lowerThird.shownAt = Date.now();
@@ -807,6 +812,15 @@ async function handleApi(req, res, parsedUrl) {
     return;
   }
 
+  // 5v5 Roster VS screen
+  if (pathname === '/api/roster' && method === 'PATCH') {
+    const state = store.mutate((s) => {
+      Object.assign(s.roster, body);
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
   // Lower Third
   if (pathname === '/api/lower-third' && method === 'PATCH') {
     const state = store.mutate((s) => {
@@ -934,6 +948,16 @@ async function handleApi(req, res, parsedUrl) {
       if (body.shortName !== undefined) team.shortName = String(body.shortName).trim();
       if (body.logoUrl !== undefined) team.logoUrl = String(body.logoUrl);
       if (body.color !== undefined) team.color = String(body.color);
+      if (Array.isArray(body.roster)) {
+        team.roster = Array.from({ length: 5 }, (_, idx) => {
+          const slot = body.roster[idx] && typeof body.roster[idx] === 'object' ? body.roster[idx] : {};
+          return {
+            name: String(slot.name || '').trim(),
+            role: String(slot.role || '').trim(),
+            photoUrl: String(slot.photoUrl || '')
+          };
+        });
+      }
     });
     sendJson(res, 200, state);
     return;
@@ -1280,6 +1304,7 @@ if (require.main === module) {
     console.log('  URL OBS BROWSER SOURCE 1920x1080 (untuk PC OBS di LAN):');
     console.log(`  • In-Game     : ${primaryBase}/overlay/ingame`);
     console.log(`  • Waiting     : ${primaryBase}/overlay/waiting`);
+    console.log(`  • Roster 5v5  : ${primaryBase}/overlay/roster`);
     console.log(`  • Winner      : ${primaryBase}/overlay/winner`);
     console.log(`  • Lower Third : ${primaryBase}/overlay/lower-third`);
     console.log(`  • Master All  : ${primaryBase}/overlay/master`);

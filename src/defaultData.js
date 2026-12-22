@@ -14,6 +14,10 @@ function createDefaultCustomSlots() {
   };
 }
 
+function createDefaultRoster() {
+  return Array.from({ length: 5 }, () => ({ name: '', role: '', photoUrl: '' }));
+}
+
 function createDefaultCustomTemplate() {
   return {
     enabled: false,
@@ -24,6 +28,8 @@ function createDefaultCustomTemplate() {
     waitingBgMeta: '',
     winnerBgUrl: '',
     winnerBgMeta: '',
+    rosterBgUrl: '',
+    rosterBgMeta: '',
     slots: createDefaultCustomSlots()
   };
 }
@@ -215,6 +221,18 @@ function createDefaultState() {
       showNextTeaser: true,
       transparentBg: false
     },
+    roster: {
+      visible: true,
+      showScore: true,
+      showPlayerNames: false,
+      showStageBadge: false,
+      cardTheme: 'gold', // gold | theme | team | blue-red
+      photoFit: 'cover-top', // cover-top | cutout | cover-center
+      bgAnimation: 'esports-cyber', // esports-cyber | arena-sparks | versus-pulse | hex-matrix | static
+      topCrestUrl: '',
+      bottomBadgeUrl: '',
+      transparentBg: false
+    },
     lowerThird: {
       visible: false,
       badge: 'INFO MATCH',
@@ -265,4 +283,9 @@ function createDefaultState() {
   };
 }
 
-module.exports = { createDefaultState, createDefaultCustomTemplate, createDefaultCustomSlots };
+module.exports = {
+  createDefaultState,
+  createDefaultCustomTemplate,
+  createDefaultCustomSlots,
+  createDefaultRoster
+};

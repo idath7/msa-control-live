@@ -1,0 +1,736 @@
+/* =========================================================
+   5v5 ROSTER / LINE-UP VS OVERLAY (1920 x 1080)
+   Frameless edge-to-edge layout + Gaming Animated Backgrounds
+   + Pure Alpha Transparent mode for manual OBS frames
+   ========================================================= */
+
+.roster-canvas {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  color: #ffffff;
+  background: transparent;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.42s ease 0s, visibility 0s linear 0s;
+}
+
+.roster-canvas.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.36s ease 0.18s, visibility 0s linear 0.56s;
+}
+
+/* =========================================================
+   ANIMATED GAMING BACKGROUND STAGE (hidden when transparent)
+   ========================================================= */
+.roster-bg-stage {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(circle at 22% 50%, rgba(37, 99, 235, 0.36) 0%, transparent 50%),
+    radial-gradient(circle at 78% 50%, rgba(225, 29, 116, 0.32) 0%, transparent 50%),
+    radial-gradient(circle at 50% 24%, rgba(250, 204, 21, 0.14) 0%, transparent 46%),
+    linear-gradient(155deg, #0b172b 0%, #11223d 48%, #070e1c 100%);
+}
+
+.roster-canvas.transparent-bg .roster-bg-stage {
+  display: none;
+}
+
+.roster-custom-bg {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  object-fit: cover;
+  z-index: 1;
+  display: none;
+  pointer-events: none;
+}
+
+.roster-custom-bg.active {
+  display: block;
+}
+
+.bg-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+}
+
+/* ---------- 1. ESPORTS CYBER GRID + LASER SWEEP ---------- */
+.roster-bg-stage.bg-anim-esports-cyber .fx-cyber {
+  display: block;
+  z-index: 3;
+}
+
+.cyber-perspective-floor {
+  position: absolute;
+  left: -25%;
+  right: -25%;
+  bottom: -140px;
+  height: 620px;
+  background-image: linear-gradient(rgba(56, 189, 248, 0.24) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(236, 72, 153, 0.2) 2px, transparent 2px);
+  background-size: 96px 64px;
+  transform: perspective(520px) rotateX(62deg);
+  transform-origin: center bottom;
+  mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.9) 35%, black 100%);
+  animation: cyberFloorScroll 4.5s linear infinite;
+}
+
+.cyber-aura-left {
+  position: absolute;
+  top: 12%;
+  left: -8%;
+  width: 780px;
+  height: 780px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.45) 0%, transparent 70%);
+  filter: blur(70px);
+  animation: auraBreatheLeft 7s ease-in-out infinite alternate;
+}
+
+.cyber-aura-right {
+  position: absolute;
+  top: 12%;
+  right: -8%;
+  width: 780px;
+  height: 780px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(229, 19, 126, 0.42) 0%, transparent 70%);
+  filter: blur(70px);
+  animation: auraBreatheRight 7.5s ease-in-out infinite alternate;
+}
+
+.cyber-laser {
+  position: absolute;
+  top: -20%;
+  left: -24%;
+  width: 24%;
+  height: 140%;
+  background: linear-gradient(90deg, transparent 0%, rgba(250, 204, 21, 0.16) 48%, rgba(56, 189, 248, 0.18) 54%, transparent 100%);
+  transform: skewX(-22deg);
+  animation: cyberLaserSweep 6.2s ease-in-out infinite;
+}
+
+.cyber-laser.l2 {
+  background: linear-gradient(90deg, transparent 0%, rgba(236, 72, 153, 0.14) 50%, transparent 100%);
+  animation-delay: 3.1s;
+}
+
+@keyframes cyberFloorScroll {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 128px; }
+}
+
+@keyframes auraBreatheLeft {
+  0% { transform: translate(0, 0) scale(0.95); opacity: 0.72; }
+  100% { transform: translate(70px, -30px) scale(1.12); opacity: 1; }
+}
+
+@keyframes auraBreatheRight {
+  0% { transform: translate(0, 0) scale(0.95); opacity: 0.72; }
+  100% { transform: translate(-70px, 30px) scale(1.12); opacity: 1; }
+}
+
+@keyframes cyberLaserSweep {
+  0% { transform: translateX(0) skewX(-22deg); opacity: 0; }
+  12% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateX(620%) skewX(-22deg); opacity: 0; }
+}
+
+/* ---------- 2. ARENA SPOTLIGHTS + GAMING SPARKS / EMBERS ---------- */
+.roster-bg-stage.bg-anim-arena-sparks .fx-sparks {
+  display: block;
+  z-index: 3;
+}
+
+.arena-beam {
+  position: absolute;
+  top: -16%;
+  width: 380px;
+  height: 145%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(250, 204, 21, 0.05) 55%, transparent 100%);
+  filter: blur(26px);
+  transform-origin: top center;
+}
+
+.arena-beam.b1 {
+  left: 12%;
+  animation: arenaBeamL 9s ease-in-out infinite alternate;
+}
+
+.arena-beam.b2 {
+  right: 12%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(236, 72, 153, 0.06) 55%, transparent 100%);
+  animation: arenaBeamR 10.5s ease-in-out infinite alternate;
+}
+
+.arena-beam.b3 {
+  left: 41%;
+  width: 320px;
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.14) 0%, transparent 72%);
+  animation: arenaBeamC 8s ease-in-out infinite alternate;
+}
+
+@keyframes arenaBeamL {
+  0% { transform: rotate(-24deg) translateX(-40px); opacity: 0.65; }
+  100% { transform: rotate(-8deg) translateX(60px); opacity: 1; }
+}
+
+@keyframes arenaBeamR {
+  0% { transform: rotate(24deg) translateX(40px); opacity: 0.65; }
+  100% { transform: rotate(8deg) translateX(-60px); opacity: 1; }
+}
+
+@keyframes arenaBeamC {
+  0% { transform: rotate(-6deg); opacity: 0.5; }
+  100% { transform: rotate(6deg); opacity: 0.9; }
+}
+
+.gaming-spark {
+  position: absolute;
+  bottom: -30px;
+  border-radius: 50%;
+  background: #fde047;
+  box-shadow: 0 0 12px #f59e0b;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: sparkRise linear infinite;
+}
+
+.gaming-spark.blue {
+  background: #38bdf8;
+  box-shadow: 0 0 12px #2563eb;
+}
+
+.gaming-spark.pink {
+  background: #f472b6;
+  box-shadow: 0 0 12px #e5137e;
+}
+
+@keyframes sparkRise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.6);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--s-op, 0.85);
+  }
+  85% {
+    opacity: var(--s-op, 0.65);
+  }
+  100% {
+    transform: translate3d(var(--s-drift, 60px), -1160px, 0) scale(1.25);
+    opacity: 0;
+  }
+}
+
+/* ---------- 3. VERSUS ENERGY SHOCKWAVE (BLUE VS PINK) ---------- */
+.roster-bg-stage.bg-anim-versus-pulse .fx-versus {
+  display: block;
+  z-index: 3;
+}
+
+.vs-side-glow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52%;
+}
+
+.vs-side-glow.left {
+  left: 0;
+  background: radial-gradient(circle at 30% 50%, rgba(37, 99, 235, 0.45) 0%, transparent 70%);
+  animation: sidePulse 4.5s ease-in-out infinite alternate;
+}
+
+.vs-side-glow.right {
+  right: 0;
+  background: radial-gradient(circle at 70% 50%, rgba(229, 19, 126, 0.45) 0%, transparent 70%);
+  animation: sidePulse 4.5s ease-in-out infinite alternate-reverse;
+}
+
+.vs-shock-ring {
+  position: absolute;
+  top: 470px;
+  left: 50%;
+  width: 240px;
+  height: 240px;
+  margin-left: -120px;
+  margin-top: -120px;
+  border-radius: 50%;
+  border: 4px solid rgba(250, 204, 21, 0.55);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: vsShockwave 4.8s cubic-bezier(0.16, 0.65, 0.3, 1) infinite;
+}
+
+.vs-shock-ring.r2 {
+  border-color: rgba(56, 189, 248, 0.5);
+  animation-delay: 1.6s;
+}
+
+.vs-shock-ring.r3 {
+  border-color: rgba(244, 114, 182, 0.5);
+  animation-delay: 3.2s;
+}
+
+@keyframes sidePulse {
+  0% { opacity: 0.55; transform: scale(0.96); }
+  100% { opacity: 1; transform: scale(1.06); }
+}
+
+@keyframes vsShockwave {
+  0% { transform: scale(0.35); opacity: 0; }
+  16% { opacity: 0.62; }
+  100% { transform: scale(7.5); opacity: 0; }
+}
+
+/* ---------- 4. TECH HEX / NEON HUD STREAKS ---------- */
+.roster-bg-stage.bg-anim-hex-matrix .fx-hex {
+  display: block;
+  z-index: 3;
+}
+
+.hex-mesh {
+  position: absolute;
+  inset: 0;
+  opacity: 0.32;
+  background-image: radial-gradient(rgba(56, 189, 248, 0.42) 1.5px, transparent 1.5px),
+    radial-gradient(rgba(250, 204, 21, 0.32) 1.5px, transparent 1.5px);
+  background-size: 56px 56px;
+  background-position: 0 0, 28px 28px;
+  animation: hexDrift 14s linear infinite;
+}
+
+.hud-streak {
+  position: absolute;
+  left: -35%;
+  height: 3px;
+  width: 480px;
+  background: linear-gradient(90deg, transparent 0%, #38bdf8 55%, #fde047 100%);
+  opacity: 0.55;
+  animation: hudStreakRun linear infinite;
+}
+
+.hud-streak.s1 { top: 18%; animation-duration: 5.5s; }
+.hud-streak.s2 { top: 44%; width: 620px; background: linear-gradient(90deg, transparent, #f472b6, #fde047); animation-duration: 7.2s; animation-delay: 1.8s; }
+.hud-streak.s3 { top: 72%; width: 520px; animation-duration: 6.1s; animation-delay: 3.4s; }
+.hud-streak.s4 { top: 88%; width: 420px; background: linear-gradient(90deg, transparent, #fde047, #ffffff); animation-duration: 4.8s; animation-delay: 0.9s; }
+
+.hud-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 110px;
+  background: linear-gradient(180deg, transparent 0%, rgba(56, 189, 248, 0.14) 50%, transparent 100%);
+  animation: hudScanDown 5.5s linear infinite;
+}
+
+@keyframes hexDrift {
+  0% { background-position: 0 0, 28px 28px; }
+  100% { background-position: 112px 56px, 140px 84px; }
+}
+
+@keyframes hudStreakRun {
+  0% { transform: translateX(0); opacity: 0; }
+  15% { opacity: 0.7; }
+  85% { opacity: 0.6; }
+  100% { transform: translateX(2700px); opacity: 0; }
+}
+
+@keyframes hudScanDown {
+  0% { transform: translateY(-120px); }
+  100% { transform: translateY(1180px); }
+}
+
+/* Pause continuous background loops when overlay is hidden */
+.roster-canvas.is-hidden .roster-bg-stage * {
+  animation-play-state: paused !important;
+}
+
+/* =========================================================
+   OPTIONAL STAGE BADGE (top-right, no outer frame)
+   ========================================================= */
+.roster-stage-pill {
+  position: absolute;
+  top: 34px;
+  right: 52px;
+  z-index: 15;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 22px;
+  background: linear-gradient(90deg, var(--stage-bg), rgba(56, 41, 133, 0.94));
+  border: 2px solid var(--wing-border);
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 24px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffffff;
+  opacity: 1;
+  transform: translateY(0);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.08s, opacity 0.28s ease 0.08s;
+}
+
+.roster-stage-pill.visible {
+  display: inline-flex;
+}
+
+.roster-canvas.is-hidden .roster-stage-pill {
+  opacity: 0;
+  transform: translateY(-30px);
+}
+
+.roster-stage-pill span.round {
+  color: var(--stage-label-color);
+}
+
+/* ---------- TOP CENTER EMBLEM / CREST ---------- */
+.roster-top-crest {
+  position: absolute;
+  top: 44px;
+  left: 50%;
+  width: 204px;
+  height: 204px;
+  transform: translate(-50%, 0) scale(1);
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55));
+  opacity: 1;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.05s, opacity 0.34s ease 0.05s;
+}
+
+.roster-canvas.is-hidden .roster-top-crest {
+  opacity: 0;
+  transform: translate(-50%, -44px) scale(0.74);
+  transition: transform 0.28s cubic-bezier(0.4, 0, 1, 1) 0.1s, opacity 0.22s ease 0.1s;
+}
+
+.roster-top-crest img,
+.roster-top-crest svg {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* ---------- 5v5 PLAYER STRIPS STAGE ---------- */
+.roster-cards-group {
+  position: absolute;
+  top: 214px;
+  width: 780px;
+  height: 506px;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.roster-cards-left {
+  left: 84px;
+}
+
+.roster-cards-right {
+  right: 84px;
+}
+
+.player-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fff8ad 0%, #ffd54f 48%, #f59e0b 100%);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.44);
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1) var(--enter-delay, 0.08s),
+    opacity 0.36s ease var(--enter-delay, 0.08s);
+}
+
+.roster-canvas.is-hidden .player-card {
+  opacity: 0;
+  transform: translateY(58px) scale(0.94);
+  transition: transform 0.26s cubic-bezier(0.4, 0, 1, 1) var(--exit-delay, 0s),
+    opacity 0.2s ease var(--exit-delay, 0s);
+}
+
+/* Card Backdrop Themes */
+.roster-canvas.card-theme-theme .player-card {
+  background: linear-gradient(180deg, var(--wing-top) 0%, var(--stage-bg) 58%, var(--wing-bottom) 100%);
+}
+
+.roster-canvas.card-theme-blue-red .roster-cards-left .player-card {
+  background: linear-gradient(180deg, #7dd3fc 0%, #2563eb 56%, #1e3a8a 100%);
+}
+
+.roster-canvas.card-theme-blue-red .roster-cards-right .player-card {
+  background: linear-gradient(180deg, #fda4af 0%, #e11d48 56%, #881337 100%);
+}
+
+.roster-canvas.card-theme-team .roster-cards-left .player-card {
+  background: linear-gradient(180deg, #ffffff 0%, var(--team-a-color, #0ea5e9) 55%, #0f172a 100%);
+}
+
+.roster-canvas.card-theme-team .roster-cards-right .player-card {
+  background: linear-gradient(180deg, #ffffff 0%, var(--team-b-color, #ef4444) 55%, #0f172a 100%);
+}
+
+/* Player Photo Framing */
+.player-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.roster-canvas.fit-cutout .player-photo {
+  object-fit: contain;
+  object-position: bottom center;
+  padding-top: 24px;
+}
+
+.roster-canvas.fit-cover-center .player-photo {
+  object-fit: cover;
+  object-position: center center;
+}
+
+/* Clean placeholder silhouette when slot photo is not uploaded yet */
+.player-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 18px;
+  color: rgba(15, 23, 42, 0.34);
+}
+
+.player-placeholder svg {
+  width: 84%;
+  height: 70%;
+  fill: currentColor;
+}
+
+.player-placeholder-num {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: rgba(15, 23, 42, 0.45);
+}
+
+/* Optional Player IGN + Role Footer Bar inside Card */
+.player-ign-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 18px 6px 8px;
+  background: linear-gradient(180deg, transparent 0%, rgba(7, 12, 24, 0.88) 42%, rgba(7, 12, 24, 0.96) 100%);
+  text-align: center;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  z-index: 3;
+}
+
+.roster-canvas.show-player-names .player-ign-bar.has-text {
+  display: flex;
+}
+
+.player-ign-name {
+  font-family: var(--font-team-condensed);
+  font-size: 27px;
+  font-weight: 900;
+  line-height: 0.98;
+  color: #ffffff;
+  text-transform: uppercase;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-ign-role {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #fde047;
+  text-transform: uppercase;
+}
+
+/* ---------- CENTER VS & TOURNAMENT BADGE ---------- */
+.roster-center-vs {
+  position: absolute;
+  top: 406px;
+  left: 50%;
+  transform: translate(-50%, 0) scale(1);
+  z-index: 18;
+  font-family: 'Anton', 'Barlow Condensed', sans-serif;
+  font-size: 140px;
+  line-height: 0.9;
+  letter-spacing: 0.04em;
+  color: #f8fafc;
+  text-shadow: 0 8px 26px rgba(0, 0, 0, 0.62), 0 2px 0 rgba(148, 163, 184, 0.85);
+  opacity: 1;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.18s, opacity 0.3s ease 0.18s;
+}
+
+.roster-canvas.is-hidden .roster-center-vs {
+  opacity: 0;
+  transform: translate(-50%, 0) scale(0.45);
+  transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1) 0.06s, opacity 0.18s ease 0.06s;
+}
+
+.roster-center-bottom-badge {
+  position: absolute;
+  top: 748px;
+  left: 50%;
+  transform: translate(-50%, 0);
+  width: 260px;
+  height: 215px;
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.55));
+  opacity: 1;
+  transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.3s, opacity 0.32s ease 0.3s;
+}
+
+.roster-canvas.is-hidden .roster-center-bottom-badge {
+  opacity: 0;
+  transform: translate(-50%, 34px);
+  transition: transform 0.24s ease 0.04s, opacity 0.2s ease 0.04s;
+}
+
+.roster-game-tag {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #fde047;
+  text-transform: uppercase;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
+.roster-center-bottom-badge img,
+.roster-center-bottom-badge svg {
+  max-width: 240px;
+  max-height: 165px;
+  object-fit: contain;
+  display: block;
+}
+
+/* ---------- TEAM NAME, SLANTED ACCENT BARS & BIG SCORE ---------- */
+.roster-team-footer {
+  position: absolute;
+  top: 742px;
+  width: 780px;
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  opacity: 1;
+  transform: translateY(0);
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.28s, opacity 0.34s ease 0.28s;
+}
+
+.roster-team-footer.left {
+  left: 84px;
+}
+
+.roster-team-footer.right {
+  right: 84px;
+}
+
+.roster-canvas.is-hidden .roster-team-footer {
+  opacity: 0;
+  transform: translateY(42px);
+  transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1) 0.02s, opacity 0.2s ease 0.02s;
+}
+
+.roster-team-name-wrap {
+  width: 746px;
+  max-width: 100%;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.roster-team-name {
+  display: inline-block;
+  flex: 0 0 auto;
+  font-family: var(--font-team-condensed);
+  font-size: 62px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+}
+
+.roster-accent-bars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 2px;
+}
+
+.roster-accent-bar {
+  width: 68px;
+  height: 13px;
+  background: #ffffff;
+  transform: skewX(-28deg);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.roster-team-footer.right .roster-accent-bar {
+  transform: skewX(28deg);
+}
+
+.roster-score-digit {
+  font-family: 'Plus Jakarta Sans', 'Chakra Petch', sans-serif;
+  font-size: 112px;
+  font-weight: 800;
+  line-height: 0.96;
+  color: #ffffff;
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.roster-canvas.hide-score .roster-score-digit {
+  display: none;
+}

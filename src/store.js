@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { createDefaultState, createDefaultCustomTemplate } = require('./defaultData');
+const { createDefaultState, createDefaultCustomTemplate, createDefaultRoster } = require('./defaultData');
 
 const DATA_DIR = process.env.OBS_DATA_DIR
   ? path.resolve(process.env.OBS_DATA_DIR)
@@ -18,6 +18,7 @@ function ensureDirs() {
   fs.mkdirSync(path.join(UPLOADS_DIR, 'sponsors'), { recursive: true });
   fs.mkdirSync(path.join(UPLOADS_DIR, 'templates'), { recursive: true });
   fs.mkdirSync(path.join(UPLOADS_DIR, 'videos'), { recursive: true });
+  fs.mkdirSync(path.join(UPLOADS_DIR, 'players'), { recursive: true });
 }
 
 function deepMergeDefaults(defaults, saved) {
@@ -123,6 +124,19 @@ class StateStore {
     const tplDefault = createDefaultCustomTemplate();
     for (const p of s.profiles) {
       p.customTemplate = deepMergeDefaults(tplDefault, p.customTemplate);
+    }
+
+    // Ensure every team has a normalized 5-slot roster array
+    for (const t of s.teams || []) {
+      const existing = Array.isArray(t.roster) ? t.roster : [];
+      t.roster = createDefaultRoster().map((def, idx) => {
+        const slot = existing[idx] && typeof existing[idx] === 'object' ? existing[idx] : {};
+        return {
+          name: String(slot.name || '').trim(),
+          role: String(slot.role || '').trim(),
+          photoUrl: String(slot.photoUrl || '')
+        };
+      });
     }
 
     // Clamp scores to valid range based on bestOf
