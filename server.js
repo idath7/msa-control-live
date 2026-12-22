@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const { spawn } = require('child_process');
 const { URL } = require('url');
 const { StateStore, UPLOADS_DIR } = require('./src/store');
 const { processTemplateUpload } = require('./src/templateConverter');
@@ -1491,6 +1492,65 @@ async function handleApi(req, res, parsedUrl) {
     return;
   }
 
+  // System Restart (Graceful, works with START-ADMIN-OBS.bat loop, PM2, Docker, or direct node)
+  if (pathname === '/api/system/restart' && method === 'POST') {
+    const mode =
+      process.env.MSA_SUPERVISED === '1'
+        ? 'bat-supervisor'
+        : process.env.pm_id !== undefined
+        ? 'pm2'
+        : fs.existsSync('/.dockerenv')
+        ? 'docker'
+        : 'self-spawn';
+
+    store.saveImmediate();
+    sendJson(res, 200, {
+      ok: true,
+      restarting: true,
+      mode,
+      pid: process.pid,
+      message: 'Server OBS sedang di-restart...'
+    });
+
+    setTimeout(() => {
+      for (const client of sseClients.values()) {
+        try {
+          client.res.end();
+        } catch {
+          // ignore
+        }
+      }
+      sseClients.clear();
+
+      server.close(() => {
+        if (mode === 'bat-supervisor') {
+          console.log('[OBS Server] Menyerahkan restart ke START-ADMIN-OBS.bat...');
+          process.exit(42);
+          return;
+        }
+        if (mode === 'pm2' || mode === 'docker') {
+          console.log(`[OBS Server] Menyerahkan restart ke ${mode.toUpperCase()}...`);
+          process.exit(0);
+          return;
+        }
+        console.log('[OBS Server] Menjalankan ulang proses server secara mandiri...');
+        const child = spawn(process.execPath, process.argv.slice(1), {
+          cwd: process.cwd(),
+          env: { ...process.env, MSA_RESTART_DELAY_MS: '600' },
+          detached: true,
+          stdio: 'ignore',
+          windowsHide: true
+        });
+        child.unref();
+        process.exit(0);
+      });
+      if (typeof server.closeAllConnections === 'function') {
+        server.closeAllConnections();
+      }
+    }, 220);
+    return;
+  }
+
   // Restore / Reset
   if (pathname === '/api/restore' && method === 'POST') {
     const state = store.replaceAll(body);
@@ -1555,32 +1615,35 @@ const server = http.createServer(async (req, res) => {
 });
 
 if (require.main === module) {
-  server.listen(PORT, HOST, () => {
-    const net = getNetworkInfo(PORT);
-    const primaryBase = net.primaryLanUrl;
-    console.log('===============================================================');
-    console.log('  OBS LIVE ADMIN & OVERLAY SYSTEM — MULTI-PC LAN READY');
-    console.log('===============================================================');
-    console.log('  AKSES ADMIN (dari PC / HP lain di jaringan lokal yang sama):');
-    if (net.lanAddresses.length > 0) {
-      net.lanAddresses.forEach((a) => {
-        console.log(`  • ${a.url}  (${a.interface})`);
-      });
-    }
-    console.log(`  • ${net.hostnameUrl}  (Hostname PC Server)`);
-    console.log('---------------------------------------------------------------');
-    console.log('  URL OBS BROWSER SOURCE 1920x1080 (untuk PC OBS di LAN):');
-    console.log(`  • In-Game     : ${primaryBase}/overlay/ingame`);
-    console.log(`  • Waiting     : ${primaryBase}/overlay/waiting`);
-    console.log(`  • Roster 5v5  : ${primaryBase}/overlay/roster`);
-    console.log(`  • Winner      : ${primaryBase}/overlay/winner`);
-    console.log(`  • Lower Third : ${primaryBase}/overlay/lower-third`);
-    console.log(`  • Master All  : ${primaryBase}/overlay/master`);
-    console.log('---------------------------------------------------------------');
-    console.log(`  Akses khusus PC Server ini saja : ${net.localUrl}`);
-    console.log(`  Tips: Jika PC lain gagal konek, izinkan TCP port ${net.port} di Windows Firewall.`);
-    console.log('===============================================================');
-  });
+  const startDelay = Number(process.env.MSA_RESTART_DELAY_MS) || 0;
+  setTimeout(() => {
+    server.listen(PORT, HOST, () => {
+      const net = getNetworkInfo(PORT);
+      const primaryBase = net.primaryLanUrl;
+      console.log('===============================================================');
+      console.log('  OBS LIVE ADMIN & OVERLAY SYSTEM — MULTI-PC LAN READY');
+      console.log('===============================================================');
+      console.log('  AKSES ADMIN (dari PC / HP lain di jaringan lokal yang sama):');
+      if (net.lanAddresses.length > 0) {
+        net.lanAddresses.forEach((a) => {
+          console.log(`  • ${a.url}  (${a.interface})`);
+        });
+      }
+      console.log(`  • ${net.hostnameUrl}  (Hostname PC Server)`);
+      console.log('---------------------------------------------------------------');
+      console.log('  URL OBS BROWSER SOURCE 1920x1080 (untuk PC OBS di LAN):');
+      console.log(`  • In-Game     : ${primaryBase}/overlay/ingame`);
+      console.log(`  • Waiting     : ${primaryBase}/overlay/waiting`);
+      console.log(`  • Roster 5v5  : ${primaryBase}/overlay/roster`);
+      console.log(`  • Winner      : ${primaryBase}/overlay/winner`);
+      console.log(`  • Lower Third : ${primaryBase}/overlay/lower-third`);
+      console.log(`  • Master All  : ${primaryBase}/overlay/master`);
+      console.log('---------------------------------------------------------------');
+      console.log(`  Akses khusus PC Server ini saja : ${net.localUrl}`);
+      console.log(`  Tips: Jika PC lain gagal konek, izinkan TCP port ${net.port} di Windows Firewall.`);
+      console.log('===============================================================');
+    });
+  }, startDelay);
 }
 
 module.exports = { server, store, getNetworkInfo };

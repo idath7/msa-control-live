@@ -2281,6 +2281,44 @@ function bindEvents() {
     toast('Data dikembalikan ke default');
   };
 
+  const triggerObsServerRestart = async () => {
+    if (
+      !confirm(
+        'Restart server OBS Live Admin sekarang?\nBrowser Admin & semua Overlay OBS di jaringan lokal akan otomatis tersambung kembali dalam ~2 detik.'
+      )
+    ) {
+      return;
+    }
+    toast('Me-restart server OBS... mohon tunggu ~2 detik');
+    try {
+      await api('/api/system/restart', 'POST', {});
+    } catch {
+      return;
+    }
+    const started = Date.now();
+    await new Promise((r) => setTimeout(r, 1100));
+    const poll = async () => {
+      try {
+        const r = await fetch('/api/health', { cache: 'no-store' });
+        if (r.ok) {
+          toast('Server OBS kembali online! Memuat ulang...');
+          setTimeout(() => window.location.reload(), 400);
+          return;
+        }
+      } catch {
+        // still restarting
+      }
+      if (Date.now() - started > 20000) {
+        toast('Server belum merespons. Periksa jendela terminal server.', true);
+        return;
+      }
+      setTimeout(poll, 1000);
+    };
+    poll();
+  };
+  document.getElementById('btnRestartObsTop').onclick = triggerObsServerRestart;
+  document.getElementById('btnRestartObsSetup').onclick = triggerObsServerRestart;
+
   // Keyboard shortcuts (safe with Alt key so typing in inputs never conflicts)
   window.addEventListener('keydown', (e) => {
     if (!e.altKey || e.ctrlKey || e.metaKey) return;

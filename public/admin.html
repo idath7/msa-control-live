@@ -25,6 +25,7 @@
         <span class="status-pill" id="sseStatusPill"><span class="dot"></span><span id="sseStatusText">Menyambungkan...</span></span>
         <span class="status-pill" id="clientsStatusPill">OBS: 0 • Admin: 1</span>
       </div>
+      <button class="btn btn-sm" id="btnRestartObsTop" title="Restart server OBS tanpa menutup jendela terminal">🔄 Restart</button>
       <button class="btn btn-sm btn-primary" id="btnOpenQrModal">📱 Hubungkan HP (QR)</button>
     </div>
   </header>
@@ -1348,7 +1349,7 @@
           <!-- BACKUP & RESTORE -->
           <div class="card">
             <div class="card-head">
-              <div class="card-title">💾 Backup & Restore Data Turnamen</div>
+              <div class="card-title">💾 Backup, Restore & Kontrol Server</div>
             </div>
             <div class="btn-row">
               <a href="/api/backup" class="btn btn-primary">⬇️ Download Backup JSON</a>
@@ -1356,6 +1357,7 @@
                 ⬆️ Restore dari JSON
                 <input type="file" id="restoreJsonFile" accept="application/json" style="display:none;" />
               </label>
+              <button class="btn btn-accent" id="btnRestartObsSetup">🔄 Restart Server OBS</button>
               <button class="btn btn-danger" id="btnResetFactory">⚠️ Reset Data Default</button>
             </div>
           </div>
