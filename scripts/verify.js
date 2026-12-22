@@ -85,6 +85,7 @@ async function main() {
       '/css/admin.css',
       '/js/overlay-common.js',
       '/js/qrcode.js',
+      '/js/ui-widgets.js',
       '/js/admin.js'
     ];
     for (const r of routes) {

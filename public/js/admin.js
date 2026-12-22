@@ -1,5 +1,6 @@
 import { renderQrSvg } from '/js/qrcode.js';
 import { escapeHtml, formatCountdown } from '/js/overlay-common.js';
+import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js';
 
 let appState = null;
 let networkInfo = null;
@@ -136,6 +137,7 @@ function setInputSafe(id, value) {
     el.checked = Boolean(value);
   } else {
     el.value = value ?? '';
+    if (el.tagName === 'SELECT') syncCustomSelects(el);
   }
 }
 
@@ -225,6 +227,7 @@ function setSelectOptionsSafe(id, html) {
   if (el.dataset.lastHtml !== html) {
     el.innerHTML = html;
     el.dataset.lastHtml = html;
+    syncCustomSelects(el);
   }
 }
 
@@ -1386,14 +1389,14 @@ function bindEvents() {
     }
     const delMatchBtn = e.target.closest('[data-del-match]');
     if (delMatchBtn) {
-      if (confirm('Hapus match ini dari jadwal?')) {
+      if (await obsConfirm({ title: 'Hapus Pertandingan', message: 'Hapus match ini dari jadwal antrian OBS?', confirmLabel: 'Hapus', danger: true })) {
         await api(`/api/matches/${delMatchBtn.dataset.delMatch}`, 'DELETE');
       }
       return;
     }
     const delTeamBtn = e.target.closest('[data-del-team]');
     if (delTeamBtn) {
-      if (confirm('Hapus tim ini dari database?')) {
+      if (await obsConfirm({ title: 'Hapus Tim', message: 'Hapus tim ini dari database lokal OBS?', confirmLabel: 'Hapus Tim', danger: true })) {
         await api(`/api/teams/${delTeamBtn.dataset.delTeam}`, 'DELETE');
         toast('Tim dihapus');
       }
@@ -1403,10 +1406,19 @@ function bindEvents() {
     if (renameBtn) {
       const t = teamById(renameBtn.dataset.renameTeam);
       if (!t) return;
-      const nextName = prompt('Nama baru tim:', t.name);
-      if (nextName && nextName.trim()) {
-        const nextShort = prompt('Singkatan / Tag:', t.shortName || '') ?? t.shortName;
-        await api(`/api/teams/${t.id}`, 'PATCH', { name: nextName.trim(), shortName: nextShort.trim() });
+      const edited = await obsPrompt({
+        title: 'Edit Nama & Tag Tim',
+        confirmLabel: 'Simpan Perubahan',
+        fields: [
+          { key: 'name', label: 'Nama Sekolah / Tim', value: t.name, placeholder: 'Nama tim...' },
+          { key: 'shortName', label: 'Singkatan / Tag', value: t.shortName || '', placeholder: 'Contoh: PGR-A' }
+        ]
+      });
+      if (edited && edited.name && edited.name.trim()) {
+        await api(`/api/teams/${t.id}`, 'PATCH', {
+          name: edited.name.trim(),
+          shortName: (edited.shortName || t.shortName || '').trim()
+        });
         toast('Data tim diperbarui');
       }
       return;
@@ -1701,7 +1713,7 @@ function bindEvents() {
     rosterModal.classList.remove('open');
   };
   document.getElementById('btnClearTeamRoster').onclick = async () => {
-    if (!confirm('Hapus semua 5 foto & nama pemain pada tim ini?')) return;
+    if (!(await obsConfirm({ title: 'Kosongkan Roster 5v5', message: 'Hapus semua 5 foto & nama pemain pada tim ini?', confirmLabel: 'Kosongkan', danger: true }))) return;
     rosterDraft = Array.from({ length: 5 }, () => ({ name: '', role: '', photoUrl: '' }));
     renderRosterModalGrid();
     await saveRosterDraft(true);
@@ -1896,14 +1908,19 @@ function bindEvents() {
 
   // Setup tab: Profile CRUD & Colors & Logos
   document.getElementById('btnDuplicateProfile').onclick = async () => {
-    const name = prompt('Nama profil turnamen baru:', `${appState.activeProfile.name} (Baru)`);
+    const name = await obsPrompt({
+      title: 'Duplikasi Profil Event',
+      label: 'Nama Profil Turnamen Baru',
+      defaultValue: `${appState.activeProfile.name} (Baru)`,
+      confirmLabel: 'Buat Profil'
+    });
     if (!name || !name.trim()) return;
     await api('/api/profiles', 'POST', { name: name.trim(), duplicateFromId: appState.activeProfileId });
     toast('Profil baru dibuat & diaktifkan!');
   };
 
   document.getElementById('btnDeleteProfile').onclick = async () => {
-    if (!confirm(`Hapus profil "${appState.activeProfile.name}"?`)) return;
+    if (!(await obsConfirm({ title: 'Hapus Profil Event', message: `Hapus profil "${appState.activeProfile.name}"?`, confirmLabel: 'Hapus Profil', danger: true }))) return;
     await api(`/api/profiles/${appState.activeProfileId}`, 'DELETE');
     toast('Profil dihapus');
   };
@@ -2252,7 +2269,15 @@ function bindEvents() {
     toast('Skor LIVE berhasil dikirim ke Bagan Publik Portal!');
   };
   document.getElementById('btnPortalPushFinish').onclick = async () => {
-    if (!confirm('Kirim skor FINAL match aktif ke Portal & otomatis majukan pemenang di bagan publik?')) return;
+    if (
+      !(await obsConfirm({
+        title: 'Push Hasil Final ke Bagan',
+        message: 'Kirim skor FINAL match aktif ke Portal & otomatis majukan pemenang di bagan publik?',
+        confirmLabel: 'Push Final Sekarang'
+      }))
+    ) {
+      return;
+    }
     await api('/api/portal/push', 'POST', { status: 'finished' });
     toast('Skor FINAL dikirim — Bagan Publik otomatis diperbarui!');
   };
@@ -2276,16 +2301,28 @@ function bindEvents() {
   });
 
   document.getElementById('btnResetFactory').onclick = async () => {
-    if (!confirm('Reset semua data kembali ke contoh default MLBB Semarak Aliyah?')) return;
+    if (
+      !(await obsConfirm({
+        title: 'Reset Data Default',
+        message: 'Reset semua data lokal OBS kembali ke contoh default MLBB Semarak Aliyah?',
+        confirmLabel: 'Ya, Reset Semua',
+        danger: true
+      }))
+    ) {
+      return;
+    }
     await api('/api/reset', 'POST', {});
     toast('Data dikembalikan ke default');
   };
 
   const triggerObsServerRestart = async () => {
     if (
-      !confirm(
-        'Restart server OBS Live Admin sekarang?\nBrowser Admin & semua Overlay OBS di jaringan lokal akan otomatis tersambung kembali dalam ~2 detik.'
-      )
+      !(await obsConfirm({
+        title: 'Restart Server OBS',
+        message:
+          'Restart server OBS Live Admin sekarang?\nBrowser Admin & semua Overlay OBS di jaringan lokal akan otomatis tersambung kembali dalam ~2 detik.',
+        confirmLabel: 'Restart Sekarang'
+      }))
     ) {
       return;
     }
@@ -2359,6 +2396,7 @@ if (window.location.protocol === 'file:') {
   const warn = document.getElementById('fileProtocolWarn');
   if (warn) warn.style.display = 'block';
 }
+initCustomSelects();
 bindEvents();
 connectRealtime();
 loadNetworkInfo();
