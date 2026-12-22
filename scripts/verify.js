@@ -415,6 +415,125 @@ async function main() {
     assert.strictEqual(st.roster.showPlayerNames, true);
     console.log('[Verify] PASS: 5v5 Roster photo upload, team roster & overlay config');
 
+    // 5g. Portal Turnamen 2-Way Sync (Pull teams/5v5 roster/matches + Push live/final score)
+    const httpMod = require('http');
+    let pushedPayload = null;
+    const mockPortal = httpMod.createServer((req, res) => {
+      assert.strictEqual(req.headers['x-obs-api-key'], 'msa_obs_test_key_123');
+      if (req.url === '/api/obs/tournaments/msa-s5/export' && req.method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            tournament: { id: 't-1', slug: 'msa-s5', name: 'MSA Season 5 Official' },
+            teams: [
+              {
+                externalId: 'ext-team-a',
+                name: 'SMPN 1 PUGER (A)',
+                shortName: 'PGR-A',
+                logoUrl: 'http://portal.local/uploads/logos/puger.png',
+                color: '#0ea5e9',
+                roster: [
+                  { name: 'KIBO', role: 'EXP', photoUrl: 'http://portal.local/uploads/players/p1.webp' },
+                  { name: 'VEXA', role: 'Jungle', photoUrl: '' },
+                  { name: 'LYLIA', role: 'Mid', photoUrl: '' },
+                  { name: 'CLAUDE', role: 'Gold', photoUrl: '' },
+                  { name: 'TIGREAL', role: 'Roam', photoUrl: '' }
+                ]
+              },
+              {
+                externalId: 'ext-team-b',
+                name: 'MTS AL-AMIEN (B)',
+                shortName: 'ALM-B',
+                logoUrl: '',
+                color: '#ef4444',
+                roster: [
+                  { name: 'SANZ', role: 'Mid', photoUrl: '' },
+                  { name: '', role: '', photoUrl: '' },
+                  { name: '', role: '', photoUrl: '' },
+                  { name: '', role: '', photoUrl: '' },
+                  { name: '', role: '', photoUrl: '' }
+                ]
+              }
+            ],
+            matches: [
+              {
+                externalId: 'ext-match-1',
+                matchCode: 'W1-1',
+                teamAExternalId: 'ext-team-a',
+                teamBExternalId: 'ext-team-b',
+                scoreA: 0,
+                scoreB: 0,
+                bestOf: 3,
+                stage: 'BABAK 8 BESAR',
+                day: 9,
+                scheduledTime: '13:30',
+                status: 'upcoming',
+                winnerExternalId: '',
+                notes: 'W1-1'
+              }
+            ]
+          })
+        );
+        return;
+      }
+      if (req.url === '/api/obs/matches/ext-match-1/result' && req.method === 'POST') {
+        let raw = '';
+        req.on('data', (c) => (raw += c));
+        req.on('end', () => {
+          pushedPayload = JSON.parse(raw);
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: true, match: { id: 'ext-match-1', status: pushedPayload.status } }));
+        });
+        return;
+      }
+      res.writeHead(404);
+      res.end('{}');
+    });
+
+    await new Promise((r) => mockPortal.listen(0, '127.0.0.1', r));
+    const mockPortalUrl = `http://127.0.0.1:${mockPortal.address().port}`;
+    try {
+      const pullRes = await (
+        await fetch(`${base}/api/portal/pull`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            baseUrl: mockPortalUrl,
+            slug: 'msa-s5',
+            apiKey: 'msa_obs_test_key_123',
+            replaceMatches: true
+          })
+        })
+      ).json();
+      assert.strictEqual(pullRes.syncSummary.teamsSynced, 2);
+      assert.strictEqual(pullRes.syncSummary.matchesSynced, 1);
+      assert.strictEqual(pullRes.portalSync.lastTournamentName, 'MSA Season 5 Official');
+      const pulledTeamA = pullRes.teams.find((t) => t.externalId === 'ext-team-a');
+      assert.strictEqual(pulledTeamA.roster[0].name, 'KIBO');
+      assert.strictEqual(pulledTeamA.roster[0].photoUrl, 'http://portal.local/uploads/players/p1.webp');
+
+      await fetch(`${base}/api/live/score`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ side: 'A', value: 2 })
+      });
+      const pushRes = await (
+        await fetch(`${base}/api/portal/push`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'finished', mvpName: 'KIBO', mvpHero: 'Yu Zhong' })
+        })
+      ).json();
+      assert.strictEqual(pushRes.portalPush.ok, true);
+      assert.strictEqual(pushedPayload.scoreA, 2);
+      assert.strictEqual(pushedPayload.status, 'finished');
+      assert.strictEqual(pushedPayload.winnerExternalId, 'ext-team-a');
+      assert.strictEqual(pushedPayload.mvpName, 'KIBO');
+    } finally {
+      mockPortal.close();
+    }
+    console.log('[Verify] PASS: Portal Turnamen 2-way Pull (5v5 Roster + Matches) & Push Score');
+
     // 6. Bulk Teams, Matches, Timer, Profiles
     st = await (
       await fetch(`${base}/api/teams/bulk`, {

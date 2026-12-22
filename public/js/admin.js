@@ -267,6 +267,7 @@ function renderAll() {
   renderGraphicsTab();
   renderTemplateTab();
   renderProfileEditor();
+  renderPortalSync();
   syncPreviewFrame();
 }
 
@@ -988,6 +989,37 @@ function populateNetworkBaseSelect() {
   sel.innerHTML = opts
     .map((o) => `<option value="${escapeHtml(o.url)}" ${o.url === selectedObsBaseUrl ? 'selected' : ''}>${escapeHtml(o.label)}</option>`)
     .join('');
+}
+
+function renderPortalSync() {
+  const ps = appState?.portalSync || {};
+  setInputSafe('portalBaseUrl', ps.baseUrl || '');
+  setInputSafe('portalSlug', ps.slug || '');
+  setInputSafe('portalApiKey', ps.apiKey || '');
+  setInputSafe('portalAutoPush', Boolean(ps.autoPushScore));
+
+  const badge = document.getElementById('portalSyncBadge');
+  if (badge) {
+    if (ps.lastError) {
+      badge.textContent = '⚠️ Error Sync';
+      badge.style.color = '#fb7185';
+    } else if (ps.enabled && ps.baseUrl && ps.slug) {
+      badge.textContent = `🟢 Terhubung: ${ps.lastTournamentName || ps.slug}`;
+      badge.style.color = '#34d399';
+    } else {
+      badge.textContent = 'Belum terhubung';
+      badge.style.color = '';
+    }
+  }
+
+  const info = document.getElementById('portalSyncStatusText');
+  if (info) {
+    const parts = [];
+    if (ps.lastPullAt) parts.push(`Terakhir Tarik: ${new Date(ps.lastPullAt).toLocaleString('id-ID')}`);
+    if (ps.lastPushAt) parts.push(`Terakhir Push: ${new Date(ps.lastPushAt).toLocaleString('id-ID')}`);
+    if (ps.lastError) parts.push(`Error: ${ps.lastError}`);
+    info.textContent = parts.length > 0 ? parts.join(' • ') : 'Belum pernah sinkronisasi.';
+  }
 }
 
 function renderObsUrlsAndQr() {
@@ -2190,6 +2222,45 @@ function bindEvents() {
   dragLayer.addEventListener('pointercancel', endDrag);
 
   // Backup / Restore / Reset
+  const getPortalDraft = () => ({
+    baseUrl: document.getElementById('portalBaseUrl').value.trim(),
+    slug: document.getElementById('portalSlug').value.trim(),
+    apiKey: document.getElementById('portalApiKey').value.trim(),
+    autoPushScore: document.getElementById('portalAutoPush').checked,
+    enabled: Boolean(document.getElementById('portalBaseUrl').value.trim() && document.getElementById('portalApiKey').value.trim())
+  });
+
+  document.getElementById('btnSavePortalConfig').onclick = async () => {
+    await api('/api/portal/config', 'PATCH', getPortalDraft());
+    toast('Konfigurasi Portal Turnamen disimpan!');
+  };
+  document.getElementById('portalAutoPush').addEventListener('change', (e) => {
+    api('/api/portal/config', 'PATCH', { autoPushScore: e.target.checked });
+  });
+  document.getElementById('btnPortalPull').onclick = async () => {
+    const draft = getPortalDraft();
+    toast('Menarik data tim, roster 5v5 & jadwal dari Portal...');
+    const res = await api('/api/portal/pull', 'POST', {
+      ...draft,
+      replaceMatches: document.getElementById('portalReplaceMatches').checked
+    });
+    const s = res.syncSummary || {};
+    toast(`Sinkron berhasil: ${s.teamsSynced || 0} tim & ${s.matchesSynced || 0} match dari "${s.tournamentName || draft.slug}"!`);
+  };
+  document.getElementById('btnPortalPushLive').onclick = async () => {
+    await api('/api/portal/push', 'POST', { status: 'live' });
+    toast('Skor LIVE berhasil dikirim ke Bagan Publik Portal!');
+  };
+  document.getElementById('btnPortalPushFinish').onclick = async () => {
+    if (!confirm('Kirim skor FINAL match aktif ke Portal & otomatis majukan pemenang di bagan publik?')) return;
+    await api('/api/portal/push', 'POST', { status: 'finished' });
+    toast('Skor FINAL dikirim — Bagan Publik otomatis diperbarui!');
+  };
+  document.getElementById('btnQuickPortalPush').onclick = async () => {
+    await api('/api/portal/push', 'POST', { status: 'live' });
+    toast('Skor LIVE dikirim ke Portal Turnamen!');
+  };
+
   document.getElementById('restoreJsonFile').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;

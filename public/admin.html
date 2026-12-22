@@ -53,6 +53,7 @@
               <div class="card-title">🎮 Kontrol Skor & Tim Live</div>
               <div class="btn-row">
                 <button class="btn btn-sm" id="btnToggleScoreboard">👁️ Scoreboard: ON</button>
+                <button class="btn btn-sm" id="btnQuickPortalPush" title="Kirim skor match aktif ke bagan publik Portal Turnamen">☁️ Push ke Bagan</button>
                 <button class="btn btn-sm btn-primary" id="btnFinishNext">✅ Selesai & Match Berikutnya</button>
               </div>
             </div>
@@ -1293,6 +1294,54 @@
               </div>
 
               <button class="btn btn-primary" id="btnSaveProfile">💾 Simpan Perubahan Profil</button>
+            </div>
+          </div>
+
+          <!-- PORTAL TURNAMEN (APP 1 POSTGRESQL) 2-WAY SYNC -->
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">☁️ Portal Turnamen Sync (App 1 PostgreSQL)</div>
+              <span class="muted" id="portalSyncBadge" style="font-size:11px; font-weight:700;">Belum terhubung</span>
+            </div>
+            <p class="muted" style="font-size:12px; margin-bottom:10px;">
+              Hubungkan ke <b>MSA Tournament Portal</b> untuk menarik daftar tim, logo, <b>5 foto roster pemain</b>, dan jadwal resmi secara otomatis, serta mengirim balik skor live/final ke bagan peserta.
+            </p>
+            <div class="stack" style="gap:10px;">
+              <div class="field">
+                <label>Portal Base URL</label>
+                <input type="text" class="input" id="portalBaseUrl" placeholder="http://127.0.0.1:4000 atau https://turnamen.domainanda.com" />
+              </div>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label>Slug Turnamen</label>
+                  <input type="text" class="input" id="portalSlug" placeholder="msa-s5" />
+                </div>
+                <div class="field">
+                  <label>OBS API Key (dari Admin Portal)</label>
+                  <input type="password" class="input" id="portalApiKey" placeholder="msa_obs_..." />
+                </div>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Auto-Push Skor ke Bagan Publik</div>
+                  <div class="toggle-sub">Otomatis kirim skor setiap +1/-1 dan saat klik Selesai Match</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="portalAutoPush" /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Ganti Antrian Jadwal OBS saat Tarik Data</div>
+                  <div class="toggle-sub">Sinkronkan penuh daftar match OBS mengikuti bagan terbaru Portal</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="portalReplaceMatches" checked /><span class="slider"></span></label>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-sm" id="btnSavePortalConfig">💾 Simpan Koneksi</button>
+                <button class="btn btn-sm btn-primary" id="btnPortalPull">⬇️ Tarik Tim, Roster 5v5 & Jadwal</button>
+                <button class="btn btn-sm btn-green" id="btnPortalPushLive">⬆️ Push Skor Live</button>
+                <button class="btn btn-sm btn-accent" id="btnPortalPushFinish">🏆 Push Final & Majukan Bagan</button>
+              </div>
+              <div class="muted" id="portalSyncStatusText" style="font-size:11.5px;">Belum pernah sinkronisasi.</div>
             </div>
           </div>
 

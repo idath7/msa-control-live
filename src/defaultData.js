@@ -279,6 +279,17 @@ function createDefaultState() {
       intervalSec: 8,
       label: 'SUPPORTED BY',
       items: []
+    },
+    portalSync: {
+      enabled: false,
+      baseUrl: '',
+      slug: '',
+      apiKey: '',
+      autoPushScore: false,
+      lastPullAt: '',
+      lastPushAt: '',
+      lastTournamentName: '',
+      lastError: ''
     }
   };
 }

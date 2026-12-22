@@ -487,6 +487,71 @@ function addMinutesToTime(hhmm, addMin) {
   return `${hh}:${mm}`;
 }
 
+async function pushMatchToPortal(match, { statusOverride, mvpName = '', mvpHero = '' } = {}) {
+  const s = store.getState();
+  const cfg = s.portalSync || {};
+  if (!cfg.baseUrl || !cfg.apiKey) {
+    throw new Error('Konfigurasi Portal Sync (Base URL & OBS API Key) belum lengkap.');
+  }
+  if (!match || !match.externalId) {
+    throw new Error('Match ini tidak memiliki ID Portal (externalId).');
+  }
+  const teamA = s.teams.find((t) => t.id === match.teamAId);
+  const teamB = s.teams.find((t) => t.id === match.teamBId);
+  const scoreA = Number(match.scoreA) || 0;
+  const scoreB = Number(match.scoreB) || 0;
+  const winnerExternalId =
+    scoreA > scoreB ? teamA?.externalId || '' : scoreB > scoreA ? teamB?.externalId || '' : '';
+
+  const url = `${cfg.baseUrl.replace(/\/+$/, '')}/api/obs/matches/${encodeURIComponent(match.externalId)}/result`;
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-OBS-API-Key': cfg.apiKey
+    },
+    body: JSON.stringify({
+      scoreA,
+      scoreB,
+      status: statusOverride || match.status || 'live',
+      winnerExternalId: winnerExternalId || undefined,
+      mvpName,
+      mvpHero
+    })
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    const msg = data.error || `Gagal mengirim skor ke Portal (HTTP ${resp.status})`;
+    store.mutate((st) => {
+      st.portalSync = { ...(st.portalSync || {}), lastError: msg };
+    });
+    throw new Error(msg);
+  }
+  store.mutate((st) => {
+    st.portalSync = {
+      ...(st.portalSync || {}),
+      lastPushAt: new Date().toISOString(),
+      lastError: ''
+    };
+  });
+  return data;
+}
+
+function maybeAutoPushToPortal(statusOverride = 'live', explicitMatch = null) {
+  const s = store.getState();
+  const cfg = s.portalSync || {};
+  if (!cfg.enabled || !cfg.autoPushScore || !cfg.baseUrl || !cfg.apiKey) return;
+  const target = explicitMatch || s.matches.find((m) => m.id === s.live.currentMatchId);
+  if (!target || !target.externalId) return;
+  pushMatchToPortal(target, {
+    statusOverride,
+    mvpName: s.winner?.mvpName || '',
+    mvpHero: s.winner?.mvpHero || ''
+  }).catch((err) => {
+    console.warn('[Portal Auto-Push]', err.message);
+  });
+}
+
 function loadMatchIntoLive(state, matchId) {
   const match = state.matches.find((m) => m.id === matchId);
   if (!match) throw new Error('Match tidak ditemukan');
@@ -699,6 +764,7 @@ async function handleApi(req, res, parsedUrl) {
         s.live.lastScoreEvent = { side: 'B', ts: Date.now() };
       }
     });
+    maybeAutoPushToPortal('live');
     sendJson(res, 200, state);
     return;
   }
@@ -726,6 +792,11 @@ async function handleApi(req, res, parsedUrl) {
   // Finish current match & optionally load next upcoming match
   if (pathname === '/api/live/finish-next' && method === 'POST') {
     const { loadNext = true } = body;
+    const finishedSnapshot = (() => {
+      const s = store.getState();
+      const cur = s.live.currentMatchId ? s.matches.find((m) => m.id === s.live.currentMatchId) : null;
+      return cur ? { ...cur, scoreA: s.live.scoreA, scoreB: s.live.scoreB } : null;
+    })();
     const state = store.mutate((s) => {
       if (s.live.currentMatchId) {
         const cur = s.matches.find((m) => m.id === s.live.currentMatchId);
@@ -748,6 +819,9 @@ async function handleApi(req, res, parsedUrl) {
         }
       }
     });
+    if (finishedSnapshot && finishedSnapshot.externalId) {
+      maybeAutoPushToPortal('finished', finishedSnapshot);
+    }
     sendJson(res, 200, state);
     return;
   }
@@ -1220,6 +1294,200 @@ async function handleApi(req, res, parsedUrl) {
       }
     });
     sendJson(res, 200, state);
+    return;
+  }
+
+  // Portal Turnamen (App 1 PostgreSQL) 2-Way Sync
+  if (pathname === '/api/portal/config' && method === 'PATCH') {
+    const state = store.mutate((s) => {
+      s.portalSync = {
+        ...(s.portalSync || {}),
+        ...(body.enabled !== undefined ? { enabled: Boolean(body.enabled) } : {}),
+        ...(body.baseUrl !== undefined ? { baseUrl: String(body.baseUrl).trim().replace(/\/+$/, '') } : {}),
+        ...(body.slug !== undefined ? { slug: String(body.slug).trim().toLowerCase() } : {}),
+        ...(body.apiKey !== undefined ? { apiKey: String(body.apiKey).trim() } : {}),
+        ...(body.autoPushScore !== undefined ? { autoPushScore: Boolean(body.autoPushScore) } : {}),
+        lastError: ''
+      };
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/portal/pull' && method === 'POST') {
+    const curCfg = store.getState().portalSync || {};
+    const baseUrl = String(body.baseUrl ?? curCfg.baseUrl ?? '').trim().replace(/\/+$/, '');
+    const slug = String(body.slug ?? curCfg.slug ?? '').trim().toLowerCase();
+    const apiKey = String(body.apiKey ?? curCfg.apiKey ?? '').trim();
+    const replaceMatches = body.replaceMatches !== false;
+
+    if (!baseUrl || !slug || !apiKey) {
+      throw new Error('Isi Portal Base URL, Slug Turnamen, dan OBS API Key terlebih dahulu.');
+    }
+
+    const exportUrl = `${baseUrl}/api/obs/tournaments/${encodeURIComponent(slug)}/export`;
+    const resp = await fetch(exportUrl, {
+      method: 'GET',
+      headers: { 'X-OBS-API-Key': apiKey }
+    });
+    const payload = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      const msg = payload.error || `Gagal menarik data dari Portal (HTTP ${resp.status})`;
+      store.mutate((s) => {
+        s.portalSync = { ...(s.portalSync || {}), lastError: msg };
+      });
+      throw new Error(msg);
+    }
+
+    const remoteTeams = Array.isArray(payload.teams) ? payload.teams : [];
+    const remoteMatches = Array.isArray(payload.matches) ? payload.matches : [];
+    let teamsSynced = 0;
+    let matchesSynced = 0;
+
+    const state = store.mutate((s) => {
+      s.portalSync = {
+        ...(s.portalSync || {}),
+        enabled: true,
+        baseUrl,
+        slug,
+        apiKey,
+        lastPullAt: new Date().toISOString(),
+        lastTournamentName: payload.tournament?.name || slug,
+        lastError: ''
+      };
+
+      const extToLocalTeamId = new Map();
+      for (const rt of remoteTeams) {
+        const normName = normalizeTeamName(rt.name);
+        let existing = s.teams.find(
+          (t) => (rt.externalId && t.externalId === rt.externalId) || normalizeTeamName(t.name) === normName
+        );
+        const roster5 = Array.from({ length: 5 }, (_, idx) => {
+          const slot = Array.isArray(rt.roster) && rt.roster[idx] ? rt.roster[idx] : {};
+          return {
+            name: String(slot.name || '').trim(),
+            role: String(slot.role || '').trim(),
+            photoUrl: String(slot.photoUrl || '')
+          };
+        });
+
+        if (existing) {
+          existing.externalId = rt.externalId || existing.externalId || '';
+          existing.name = normName || existing.name;
+          existing.shortName = String(rt.shortName || existing.shortName).toUpperCase();
+          if (rt.logoUrl) existing.logoUrl = rt.logoUrl;
+          if (rt.color) existing.color = rt.color;
+          // Update roster slots (preserve local photo if portal slot has no photo)
+          existing.roster = roster5.map((slot, idx) => {
+            const prev = Array.isArray(existing.roster) && existing.roster[idx] ? existing.roster[idx] : {};
+            return {
+              name: slot.name || prev.name || '',
+              role: slot.role || prev.role || '',
+              photoUrl: slot.photoUrl || prev.photoUrl || ''
+            };
+          });
+        } else {
+          existing = {
+            id: makeId('team'),
+            externalId: rt.externalId || '',
+            name: normName,
+            shortName: String(rt.shortName || generateShortTag(normName)).toUpperCase(),
+            logoUrl: String(rt.logoUrl || ''),
+            color: String(rt.color || '#f59e0b'),
+            roster: roster5
+          };
+          s.teams.push(existing);
+        }
+        if (rt.externalId) extToLocalTeamId.set(rt.externalId, existing.id);
+        teamsSynced += 1;
+      }
+
+      const mappedMatches = [];
+      for (const rm of remoteMatches) {
+        const teamAId = extToLocalTeamId.get(rm.teamAExternalId) || '';
+        const teamBId = extToLocalTeamId.get(rm.teamBExternalId) || '';
+        if (!teamAId || !teamBId) continue;
+        const winnerId = rm.winnerExternalId ? extToLocalTeamId.get(rm.winnerExternalId) || '' : '';
+        const prevMatch = s.matches.find((m) => m.externalId && m.externalId === rm.externalId);
+        mappedMatches.push({
+          id: prevMatch ? prevMatch.id : makeId('match'),
+          externalId: rm.externalId,
+          teamAId,
+          teamBId,
+          scoreA: Number(rm.scoreA) || 0,
+          scoreB: Number(rm.scoreB) || 0,
+          bestOf: Number(rm.bestOf) || 3,
+          stage: String(rm.stage || 'BABAK').trim(),
+          day: Number(rm.day) || 1,
+          scheduledTime: String(rm.scheduledTime || '').trim(),
+          status: rm.status || 'upcoming',
+          winnerId,
+          notes: String(rm.notes || '').trim()
+        });
+        matchesSynced += 1;
+      }
+
+      if (replaceMatches) {
+        s.matches = mappedMatches;
+      } else {
+        for (const mm of mappedMatches) {
+          const idx = s.matches.findIndex((m) => m.externalId === mm.externalId);
+          if (idx >= 0) s.matches[idx] = mm;
+          else s.matches.push(mm);
+        }
+      }
+
+      // If current live match matches a synced externalId or has no valid match, load first active/upcoming match
+      const curExists = s.matches.some((m) => m.id === s.live.currentMatchId);
+      if (!curExists) {
+        const pick = s.matches.find((m) => m.status === 'live') || s.matches.find((m) => m.status === 'upcoming') || s.matches[0];
+        if (pick) loadMatchIntoLive(s, pick.id);
+      } else {
+        // Refresh live team logos/names from newly pulled data
+        const cur = s.matches.find((m) => m.id === s.live.currentMatchId);
+        if (cur) {
+          const tA = s.teams.find((t) => t.id === cur.teamAId);
+          const tB = s.teams.find((t) => t.id === cur.teamBId);
+          if (tA) {
+            s.live.teamAName = tA.name;
+            s.live.teamALogo = tA.logoUrl || '';
+          }
+          if (tB) {
+            s.live.teamBName = tB.name;
+            s.live.teamBLogo = tB.logoUrl || '';
+          }
+        }
+      }
+    });
+
+    sendJson(res, 200, {
+      ...state,
+      syncSummary: {
+        tournamentName: payload.tournament?.name || slug,
+        teamsSynced,
+        matchesSynced
+      }
+    });
+    return;
+  }
+
+  if (pathname === '/api/portal/push' && method === 'POST') {
+    const s = store.getState();
+    const matchId = body.matchId || s.live.currentMatchId;
+    const match = s.matches.find((m) => m.id === matchId);
+    if (!match || !match.externalId) {
+      throw new Error('Match aktif belum terhubung ke Portal Turnamen. Lakukan "Tarik Data dari Portal" terlebih dahulu.');
+    }
+    const pushStatus = body.status || (match.status === 'finished' ? 'finished' : 'live');
+    const pushResult = await pushMatchToPortal(match, {
+      statusOverride: pushStatus,
+      mvpName: body.mvpName ?? s.winner.mvpName ?? '',
+      mvpHero: body.mvpHero ?? s.winner.mvpHero ?? ''
+    });
+    sendJson(res, 200, {
+      ...store.getResolvedState(),
+      portalPush: pushResult
+    });
     return;
   }
 
