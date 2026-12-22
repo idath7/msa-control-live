@@ -1,6 +1,6 @@
 import { renderQrSvg } from '/js/qrcode.js';
 import { escapeHtml, formatCountdown } from '/js/overlay-common.js';
-import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js';
+import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-ui2';
 
 let appState = null;
 let networkInfo = null;
@@ -543,8 +543,8 @@ function renderMatchesTab() {
   const prevA = selA.value;
   const prevB = selB.value;
   const teams = appState.teams || [];
-  selA.innerHTML = renderTeamSelectOptions(prevA || teams[0]?.id, false);
-  selB.innerHTML = renderTeamSelectOptions(prevB || teams[1]?.id || teams[0]?.id, false);
+  setSelectOptionsSafe('newMatchTeamA', renderTeamSelectOptions(prevA || teams[0]?.id, false));
+  setSelectOptionsSafe('newMatchTeamB', renderTeamSelectOptions(prevB || teams[1]?.id || teams[0]?.id, false));
 
   const filter = document.getElementById('matchFilterSelect').value;
   const list = (appState.matches || []).filter((m) => {
@@ -1001,9 +1001,10 @@ function populateNetworkBaseSelect() {
     selectedObsBaseUrl = originIsLan ? window.location.origin : networkInfo.primaryLanUrl || opts[0]?.url || window.location.origin;
   }
 
-  sel.innerHTML = opts
+  const html = opts
     .map((o) => `<option value="${escapeHtml(o.url)}" ${o.url === selectedObsBaseUrl ? 'selected' : ''}>${escapeHtml(o.label)}</option>`)
     .join('');
+  setSelectOptionsSafe('obsBaseUrlSelect', html);
 }
 
 function renderPortalSync() {

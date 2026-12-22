@@ -248,7 +248,8 @@ function serveStaticFile(req, res, filePath) {
     const ext = path.extname(filePath).toLowerCase();
     const mime = MIME_TYPES[ext] || 'application/octet-stream';
     const isVideo = mime.startsWith('video/');
-    const cacheCtrl = ext === '.html' ? 'no-cache' : 'public, max-age=300';
+    const isCodeAsset = ext === '.html' || ext === '.css' || ext === '.js';
+    const cacheCtrl = isCodeAsset ? 'no-cache, no-store, must-revalidate' : 'public, max-age=3600';
 
     if (isVideo && req.headers.range) {
       const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);

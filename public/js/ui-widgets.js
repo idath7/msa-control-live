@@ -181,15 +181,15 @@ function positionMenu(triggerBtn, menuEl) {
   menuEl.style.width = `${width}px`;
   menuEl.style.left = `${left}px`;
   if (openUp) {
-    menuEl.style.top = `${rect.top - 4}px`;
-    menuEl.style.transform = 'translateY(-100%)';
+    menuEl.style.top = 'auto';
+    menuEl.style.bottom = `${Math.max(8, window.innerHeight - rect.top + 4)}px`;
   } else {
-    menuEl.style.top = `${rect.bottom + 4}px`;
-    menuEl.style.transform = 'none';
+    menuEl.style.bottom = 'auto';
+    menuEl.style.top = `${Math.max(8, rect.bottom + 4)}px`;
   }
 }
 
-function renderDropdownItems(menuEl, selectEl, filterText = '') {
+function renderDropdownItems(menuEl, selectEl, filterText = '', activeIdx = -1) {
   const listEl = menuEl.querySelector('.obs-dd-list');
   const q = filterText.trim().toLowerCase();
   const opts = Array.from(selectEl.options);
@@ -201,15 +201,25 @@ function renderDropdownItems(menuEl, selectEl, filterText = '') {
   }
 
   listEl.innerHTML = filtered
-    .map((o) => {
+    .map((o, idx) => {
       const selected = o.value === selectEl.value;
+      const focused = idx === activeIdx;
       return `
-      <button type="button" class="obs-dd-option ${selected ? 'is-selected' : ''}" data-dd-val="${escapeHtml(o.value)}" ${o.disabled ? 'disabled' : ''}>
+      <button type="button" class="obs-dd-option ${selected ? 'is-selected' : ''} ${focused ? 'is-active' : ''}" data-dd-val="${escapeHtml(o.value)}" data-dd-idx="${idx}" ${o.disabled ? 'disabled' : ''}>
         <span class="obs-dd-opt-text">${escapeHtml(o.textContent)}</span>
-        ${selected ? '<span class="obs-dd-check">✓</span>' : ''}
+        ${
+          selected
+            ? '<span class="obs-dd-check" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>'
+            : ''
+        }
       </button>`;
     })
     .join('');
+
+  const activeEl = listEl.querySelector('.obs-dd-option.is-active, .obs-dd-option.is-selected');
+  if (activeEl) {
+    activeEl.scrollIntoView({ block: 'nearest' });
+  }
 }
 
 function openCustomDropdown(selectEl, triggerBtn) {
@@ -227,24 +237,26 @@ function openCustomDropdown(selectEl, triggerBtn) {
   menuEl.innerHTML = `
     ${
       showSearch
-        ? '<div class="obs-dd-search-wrap"><input type="text" class="obs-dd-search" placeholder="Cari..." /></div>'
+        ? '<div class="obs-dd-search-wrap"><input type="text" class="obs-dd-search" placeholder="🔍 Cari pilihan..." /></div>'
         : ''
     }
-    <div class="obs-dd-list"></div>
+    <div class="obs-dd-list" role="listbox"></div>
   `;
 
-  renderDropdownItems(menuEl, selectEl, '');
+  const initIdx = Math.max(0, selectEl.selectedIndex);
+  renderDropdownItems(menuEl, selectEl, '', initIdx);
   document.body.appendChild(menuEl);
   positionMenu(triggerBtn, menuEl);
 
   triggerBtn.classList.add('is-open');
   triggerBtn.setAttribute('aria-expanded', 'true');
-  openMenuState = { selectEl, menuEl, triggerBtn };
+  openMenuState = { selectEl, menuEl, triggerBtn, activeIdx: initIdx };
 
   const searchInp = menuEl.querySelector('.obs-dd-search');
   if (searchInp) {
     searchInp.addEventListener('input', () => {
-      renderDropdownItems(menuEl, selectEl, searchInp.value);
+      openMenuState.activeIdx = 0;
+      renderDropdownItems(menuEl, selectEl, searchInp.value, 0);
     });
     setTimeout(() => searchInp.focus(), 10);
   }
@@ -271,7 +283,7 @@ function syncSingleSelect(selectEl) {
   widget.triggerBtn.disabled = Boolean(selectEl.disabled);
   if (openMenuState && openMenuState.selectEl === selectEl) {
     const searchVal = openMenuState.menuEl.querySelector('.obs-dd-search')?.value || '';
-    renderDropdownItems(openMenuState.menuEl, selectEl, searchVal);
+    renderDropdownItems(openMenuState.menuEl, selectEl, searchVal, openMenuState.activeIdx);
   }
 }
 
@@ -286,11 +298,12 @@ export function syncCustomSelects(specificEl = null) {
 }
 
 export function initCustomSelects() {
-  const selects = document.querySelectorAll('select.select, select.profile-quick-select');
+  const selects = document.querySelectorAll('select:not([data-native-select])');
   selects.forEach((selectEl) => {
     if (selectWidgets.has(selectEl)) return;
 
-    const isCompact = selectEl.classList.contains('profile-quick-select');
+    const isCompact =
+      selectEl.classList.contains('profile-quick-select') || selectEl.style.width === 'auto';
     const triggerBtn = document.createElement('button');
     triggerBtn.type = 'button';
     triggerBtn.className = `obs-dd-trigger ${isCompact ? 'is-compact' : ''}`;
@@ -303,7 +316,8 @@ export function initCustomSelects() {
     labelEl.className = 'obs-dd-label';
     const caretEl = document.createElement('span');
     caretEl.className = 'obs-dd-caret';
-    caretEl.textContent = '▾';
+    caretEl.innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
 
     triggerBtn.appendChild(labelEl);
     triggerBtn.appendChild(caretEl);
@@ -337,11 +351,29 @@ export function initCustomSelects() {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && openMenuState) {
+    if (!openMenuState) return;
+    const { selectEl, menuEl, triggerBtn } = openMenuState;
+    const items = Array.from(menuEl.querySelectorAll('.obs-dd-option:not([disabled])'));
+    if (e.key === 'Escape') {
       e.preventDefault();
-      const btn = openMenuState.triggerBtn;
       closeCustomDropdown();
-      btn.focus();
+      triggerBtn.focus();
+    } else if (e.key === 'ArrowDown' && items.length > 0) {
+      e.preventDefault();
+      openMenuState.activeIdx = Math.min(items.length - 1, (openMenuState.activeIdx ?? -1) + 1);
+      const searchVal = menuEl.querySelector('.obs-dd-search')?.value || '';
+      renderDropdownItems(menuEl, selectEl, searchVal, openMenuState.activeIdx);
+    } else if (e.key === 'ArrowUp' && items.length > 0) {
+      e.preventDefault();
+      openMenuState.activeIdx = Math.max(0, (openMenuState.activeIdx ?? 1) - 1);
+      const searchVal = menuEl.querySelector('.obs-dd-search')?.value || '';
+      renderDropdownItems(menuEl, selectEl, searchVal, openMenuState.activeIdx);
+    } else if (e.key === 'Enter' && items.length > 0) {
+      const target = items[openMenuState.activeIdx];
+      if (target) {
+        e.preventDefault();
+        target.click();
+      }
     }
   });
 
