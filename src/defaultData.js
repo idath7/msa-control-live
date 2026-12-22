@@ -192,13 +192,21 @@ function createDefaultState() {
       headline: 'SEGERA DIMULAI',
       subheadline: 'PERTANDINGAN BERIKUTNYA',
       bgAnimation: 'aurora', // aurora | grid | particles | pulse | kenburns | static
-      layoutMode: 'standard', // standard | video-frame | video-focus
+      layoutMode: 'standard', // standard | video-frame | video-focus | broadcast-dock
       videoSource: 'obs-slot', // obs-slot | chroma | upload
       videoUrl: '',
       videoMeta: '',
       videoLabel: 'HIGHLIGHT / VIDEO FEED',
       videoMuted: true,
       videoFit: 'cover',
+      dockLabel: 'COMING UP',
+      dockTimezone: 'WIB',
+      dockStyle: 'gold-esports', // gold-esports | theme
+      dockMaxCards: 3,
+      dockPromoEnabled: false,
+      dockPromoTitle: 'SHOWMATCH / OPENING',
+      dockPromoTime: '13:00 WIB',
+      dockPromoSubtitle: 'BEST OF 3',
       showNextMatch: true,
       showQueue: true,
       transparentBg: false,

@@ -664,6 +664,7 @@
                   <option value="standard">Standar (Countdown + Jadwal)</option>
                   <option value="video-frame">Split Frame Video 16:9 (Kiri Video + Kanan Info)</option>
                   <option value="video-focus">Fokus Video Besar 16:9 (Atas Video + Bar Bawah)</option>
+                  <option value="broadcast-dock">Fullscreen Video + Bar Bawah (Gaya M7 / MPL)</option>
                 </select>
               </div>
             </div>
@@ -717,6 +718,62 @@
                     <div class="toggle-sub">Disarankan ON (Preview Admin selalu otomatis mute)</div>
                   </div>
                   <label class="switch"><input type="checkbox" id="waitVideoMuted" /><span class="slider"></span></label>
+                </div>
+              </div>
+            </div>
+
+            <!-- BROADCAST DOCK SETTINGS (visible when layoutMode == broadcast-dock) -->
+            <div id="waitDockConfigBox" class="stack" style="display:none; gap:10px; padding:12px; border-radius:10px; border:1px solid rgba(245,158,11,0.45); background:rgba(15,23,42,0.65);">
+              <div style="font-size:12px; font-weight:800; color:#fde047; letter-spacing:0.04em;">
+                ✨ PENGATURAN BAR BAWAH FULLSCREEN (GAYA M7 / MPL)
+              </div>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label>Teks Atas Countdown</label>
+                  <input type="text" class="input" id="waitDockLabel" placeholder="COMING UP" />
+                </div>
+                <div class="field">
+                  <label>Zona Waktu Jadwal</label>
+                  <input type="text" class="input" id="waitDockTimezone" placeholder="WIB atau GMT+7" />
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label>Gaya Warna Bar</label>
+                  <select class="select" id="waitDockStyle">
+                    <option value="gold-esports">Emas & Merah Mewah (Gaya M7)</option>
+                    <option value="theme">Ikuti Warna Tema Turnamen</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Maks. Kartu di Bar Bawah</label>
+                  <select class="select" id="waitDockMaxCards">
+                    <option value="1">1 Kartu</option>
+                    <option value="2">2 Kartu</option>
+                    <option value="3">3 Kartu</option>
+                    <option value="4">4 Kartu</option>
+                  </select>
+                </div>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Kartu Promo / Segmen Khusus (Slot 1)</div>
+                  <div class="toggle-sub">Contoh: FRIEND FEST / SHOWMATCH / OPENING sebelum kartu match</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="waitDockPromoEnabled" /><span class="slider"></span></label>
+              </div>
+              <div id="waitDockPromoFields" class="form-grid-3" style="display:none;">
+                <div class="field">
+                  <label>Judul Segmen</label>
+                  <input type="text" class="input" id="waitDockPromoTitle" placeholder="FRIEND FEST" />
+                </div>
+                <div class="field">
+                  <label>Jam / Info</label>
+                  <input type="text" class="input" id="waitDockPromoTime" placeholder="13:10 WIB" />
+                </div>
+                <div class="field">
+                  <label>Sub-Teks</label>
+                  <input type="text" class="input" id="waitDockPromoSubtitle" placeholder="BEST OF 3" />
                 </div>
               </div>
             </div>

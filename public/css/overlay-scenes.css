@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Playfair+Display:wght@800;900&display=swap');
+
 /* =========================================================
    FULL-SCREEN BROADCAST SCENES: WAITING / BREAK & WINNER
    1920 x 1080 Broadcast Graphics
@@ -1664,4 +1666,365 @@
 .winner-next-label {
   color: var(--stage-label-color);
   text-transform: uppercase;
+}
+
+
+/* =========================================================
+   WAITING LAYOUT 4: FULLSCREEN BROADCAST DOCK (GAYA M7 / MPL)
+   Fullscreen video / transparent OBS canvas + Lower-Edge Gold Countdown & Ornate Match Cards
+   ========================================================= */
+
+.dock-vignette,
+.broadcast-dock {
+  display: none;
+}
+
+.scene-canvas.layout-broadcast-dock {
+  padding: 0;
+}
+
+.scene-canvas.layout-broadcast-dock .scene-top-bar,
+.scene-canvas.layout-broadcast-dock .waiting-main,
+.scene-canvas.layout-broadcast-dock .waiting-video-caption,
+.scene-canvas.layout-broadcast-dock .waiting-video-label,
+.scene-canvas.layout-broadcast-dock .vf-corner {
+  display: none !important;
+}
+
+/* Fullscreen edge-to-edge video when upload/chroma is selected */
+.scene-canvas.layout-broadcast-dock .waiting-video-shell {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  z-index: 1;
+}
+
+.scene-canvas.layout-broadcast-dock .waiting-video-frame {
+  width: 1920px;
+  height: 1080px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.scene-canvas.layout-broadcast-dock .waiting-video-frame.source-obs-slot {
+  background: transparent;
+}
+
+/* Bottom cinematic dark vignette so gold countdown & cards pop cleanly over bright footage */
+.scene-canvas.layout-broadcast-dock .dock-vignette {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 360px;
+  background: linear-gradient(
+    to top,
+    rgba(3, 2, 5, 0.92) 0%,
+    rgba(6, 4, 9, 0.56) 52%,
+    rgba(6, 4, 9, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 4;
+  transition: opacity 0.45s ease;
+}
+
+.scene-canvas.layout-broadcast-dock.is-hidden .dock-vignette {
+  opacity: 0;
+}
+
+.scene-canvas.layout-broadcast-dock .broadcast-dock {
+  display: flex;
+  position: absolute;
+  left: 44px;
+  right: 44px;
+  bottom: 24px;
+  z-index: 12;
+  align-items: flex-end;
+  gap: 28px;
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  transition: transform 0.52s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.42s ease;
+}
+
+.scene-canvas.layout-broadcast-dock.is-hidden .broadcast-dock {
+  transform: translate3d(0, 64px, 0);
+  opacity: 0;
+}
+
+/* LEFT: LUXURY GOLD SERIF COUNTDOWN BLOCK */
+.dock-countdown-block {
+  width: 472px;
+  flex: 0 0 472px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.dock-kicker {
+  font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.85);
+  margin-bottom: -4px;
+  padding-left: 6px;
+}
+
+.dock-clock {
+  font-family: 'Playfair Display', 'Cinzel', Georgia, serif;
+  font-size: 144px;
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  font-variant-numeric: lining-nums tabular-nums;
+  background: linear-gradient(180deg, #fff8dc 0%, #f1cf84 36%, #cc9a47 72%, #9a6922 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.85));
+  padding-bottom: 12px;
+  white-space: nowrap;
+}
+
+.broadcast-dock.dock-style-theme .dock-clock {
+  background: linear-gradient(180deg, #ffffff 0%, var(--wing-border) 55%, var(--wing-top) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.dock-divider {
+  width: 100%;
+  height: 14px;
+  margin-top: -2px;
+}
+
+.dock-divider svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.dock-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px 0;
+  gap: 12px;
+}
+
+.dock-stage-text,
+.dock-day-text {
+  font-family: 'Cinzel', 'Montserrat', serif;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #d92626;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+  white-space: nowrap;
+}
+
+.broadcast-dock.dock-style-theme .dock-stage-text,
+.broadcast-dock.dock-style-theme .dock-day-text {
+  color: var(--ribbon-accent);
+}
+
+.dock-emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+}
+
+.dock-emblem img {
+  height: 28px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.85));
+}
+
+/* RIGHT: ORNATE CHAMFERED MATCH / PROMO CARDS ROW */
+.dock-cards-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 4px;
+}
+
+.dock-card {
+  position: relative;
+  width: 326px;
+  height: 144px;
+  flex: 0 0 326px;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.72));
+}
+
+.dock-cards-row.count-4 .dock-card {
+  width: 304px;
+  flex: 0 0 304px;
+}
+
+.dock-card-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.dock-card-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  padding: 14px 22px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Promo / Segment Card (like FRIEND FEST / 13:10 GMT+7 / BEST OF 3) */
+.dock-card.is-promo .dock-card-inner {
+  gap: 5px;
+}
+
+.dock-promo-title {
+  font-family: 'Cinzel', 'Montserrat', serif;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #fff6d6 0%, #e7c072 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  line-height: 1.1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-promo-time {
+  font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #f8f5ec;
+}
+
+.dock-promo-sub {
+  font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #e4c789;
+}
+
+/* Match Card (like CROSS-GROUP FINAL / Logo A 0 ⚡ 0 Logo B / TAG A TAG B / 15:15 GMT+7) */
+.dock-match-stage {
+  font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f3e5c3;
+  margin-bottom: 4px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-card.is-live .dock-match-stage {
+  color: #ffd875;
+}
+
+.dock-match-vs {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 56px 1fr 56px;
+  align-items: center;
+  gap: 8px;
+}
+
+.dock-team-logo {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.dock-team-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8));
+}
+
+.dock-team-logo svg {
+  width: 48px;
+  height: 48px;
+}
+
+.dock-score-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.dock-score-num {
+  font-family: 'Montserrat', 'Big Shoulders Display', sans-serif;
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.dock-clash-icon {
+  color: #dc2626;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 6px rgba(220, 38, 38, 0.55));
+}
+
+.broadcast-dock.dock-style-theme .dock-clash-icon {
+  color: var(--ribbon-accent);
+}
+
+.dock-tags-row {
+  width: 146px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  margin-top: -2px;
+}
+
+.dock-match-time {
+  font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(245, 238, 220, 0.78);
+  margin-top: 3px;
 }

@@ -663,6 +663,14 @@ function renderGraphicsTab() {
   setInputSafe('waitVideoUrlInput', w.videoUrl || '');
   setInputSafe('waitVideoFit', w.videoFit || 'cover');
   setInputSafe('waitVideoMuted', w.videoMuted !== false);
+  setInputSafe('waitDockLabel', w.dockLabel ?? 'COMING UP');
+  setInputSafe('waitDockTimezone', w.dockTimezone ?? 'WIB');
+  setInputSafe('waitDockStyle', w.dockStyle || 'gold-esports');
+  setInputSafe('waitDockMaxCards', String(w.dockMaxCards || 3));
+  setInputSafe('waitDockPromoEnabled', Boolean(w.dockPromoEnabled));
+  setInputSafe('waitDockPromoTitle', w.dockPromoTitle ?? 'SHOWMATCH / OPENING');
+  setInputSafe('waitDockPromoTime', w.dockPromoTime ?? '13:00 WIB');
+  setInputSafe('waitDockPromoSubtitle', w.dockPromoSubtitle ?? 'BEST OF 3');
   setInputSafe('waitShowNextMatch', w.showNextMatch !== false);
   setInputSafe('waitShowQueue', w.showQueue !== false);
   setInputSafe('waitTransparentBg', Boolean(w.transparentBg));
@@ -670,13 +678,17 @@ function renderGraphicsTab() {
   const layoutMode = w.layoutMode || 'standard';
   const vSource = w.videoSource || 'obs-slot';
   document.getElementById('waitVideoConfigBox').style.display = layoutMode === 'standard' ? 'none' : 'flex';
+  document.getElementById('waitDockConfigBox').style.display = layoutMode === 'broadcast-dock' ? 'flex' : 'none';
+  document.getElementById('waitDockPromoFields').style.display = w.dockPromoEnabled ? 'grid' : 'none';
   document.getElementById('waitVideoUploadGroup').style.display = vSource === 'upload' ? 'flex' : 'none';
   const tipEl = document.getElementById('waitVideoObsTip');
   if (tipEl) {
     tipEl.style.display = vSource === 'obs-slot' ? 'block' : vSource === 'chroma' ? 'block' : 'none';
     tipEl.innerHTML =
       vSource === 'chroma'
-        ? '💡 Area dalam frame berisi hijau solid (<code>#00FF00</code>) — gunakan filter <b>Chroma Key</b> di OBS jika ingin menaruh video di belakangnya.'
+        ? '💡 Area video berisi hijau solid (<code>#00FF00</code>) — gunakan filter <b>Chroma Key</b> di OBS jika ingin menaruh video di belakangnya.'
+        : layoutMode === 'broadcast-dock'
+        ? '💡 Layar penuh otomatis <b>100% transparan</b> (hanya bar countdown emas & kartu jadwal di tepi bawah). Di OBS, letakkan <b>Media Source / Video Venue / Kamera Fullscreen</b> tepat di bawah Browser Source <code>/overlay/waiting</code>.'
         : '💡 Area dalam frame otomatis <b>100% transparan</b> meski background beranimasi aktif. Di OBS, letakkan <b>Media Source / Video / Kamera</b> tepat di bawah Browser Source <code>/overlay/waiting</code> dan paskan ke dalam frame 16:9.';
   }
   document.getElementById('waitVideoMeta').textContent = w.videoUrl
@@ -1594,6 +1606,30 @@ function bindEvents() {
   });
   document.getElementById('waitVideoMuted').addEventListener('change', (e) => {
     api('/api/waiting', 'PATCH', { videoMuted: e.target.checked });
+  });
+  document.getElementById('waitDockLabel').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { dockLabel: e.target.value.trim() });
+  });
+  document.getElementById('waitDockTimezone').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { dockTimezone: e.target.value.trim() });
+  });
+  document.getElementById('waitDockStyle').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { dockStyle: e.target.value });
+  });
+  document.getElementById('waitDockMaxCards').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { dockMaxCards: Number(e.target.value) || 3 });
+  });
+  document.getElementById('waitDockPromoEnabled').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { dockPromoEnabled: e.target.checked });
+  });
+  document.getElementById('waitDockPromoTitle').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { dockPromoTitle: e.target.value.trim() });
+  });
+  document.getElementById('waitDockPromoTime').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { dockPromoTime: e.target.value.trim() });
+  });
+  document.getElementById('waitDockPromoSubtitle').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { dockPromoSubtitle: e.target.value.trim() });
   });
   document.getElementById('waitVideoFile').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
