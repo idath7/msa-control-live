@@ -16,14 +16,57 @@
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      /* Delay hiding so the child overlay's OUT animation plays completely */
-      transition: opacity 0.25s ease 0.5s, visibility 0s linear 0.75s;
+      transform: scale(0.985);
+      transform-origin: center center;
+      transition: opacity 0.36s ease 0.16s, transform 0.56s cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 0.54s;
     }
     .layer.active {
       opacity: 1;
       visibility: visible;
       z-index: 2;
-      transition: opacity 0.1s ease 0s, visibility 0s linear 0s;
+      transform: scale(1);
+      transition: opacity 0.28s ease 0s, transform 0.62s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0s;
+    }
+    /* Broadcast Diagonal Stinger Wipe on Scene Switch */
+    .master-stinger {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .stinger-blade {
+      position: absolute;
+      top: -10%;
+      bottom: -10%;
+      left: -35%;
+      width: 170%;
+      transform: translate3d(-115%, 0, 0) skewX(-14deg);
+      will-change: transform;
+    }
+    .stinger-blade.accent {
+      background: linear-gradient(90deg, #0ea5e9 0%, #e11d48 100%);
+    }
+    .stinger-blade.obsidian {
+      background: #08070d;
+      border-left: 8px solid #e11d48;
+      border-right: 8px solid #38bdf8;
+    }
+    .master-stinger.is-playing .stinger-blade.accent {
+      animation: stingerSweepAccent 0.78s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+    }
+    .master-stinger.is-playing .stinger-blade.obsidian {
+      animation: stingerSweepCore 0.78s cubic-bezier(0.76, 0, 0.24, 1) 0.05s forwards;
+    }
+    @keyframes stingerSweepAccent {
+      0% { transform: translate3d(-115%, 0, 0) skewX(-14deg); }
+      44%, 56% { transform: translate3d(0%, 0, 0) skewX(-14deg); }
+      100% { transform: translate3d(115%, 0, 0) skewX(-14deg); }
+    }
+    @keyframes stingerSweepCore {
+      0% { transform: translate3d(-115%, 0, 0) skewX(-14deg); }
+      42%, 56% { transform: translate3d(0%, 0, 0) skewX(-14deg); }
+      100% { transform: translate3d(115%, 0, 0) skewX(-14deg); }
     }
   </style>
 </head>
@@ -33,9 +76,13 @@
   <iframe class="layer" id="view-roster" src="/overlay/roster?preview=1" allowtransparency="true"></iframe>
   <iframe class="layer" id="view-draft" src="/overlay/draft?preview=1" allowtransparency="true"></iframe>
   <iframe class="layer" id="view-winner" src="/overlay/winner?preview=1" allowtransparency="true"></iframe>
+  <div class="master-stinger" id="masterStinger" aria-hidden="true">
+    <div class="stinger-blade accent"></div>
+    <div class="stinger-blade obsidian"></div>
+  </div>
 
   <script type="module">
-    import { connectOverlayState } from '/js/overlay-common.js?v=20261223-font1';
+    import { connectOverlayState } from '/js/overlay-common.js?v=20261223-motion1';
 
     const views = {
       ingame: document.getElementById('view-ingame'),
@@ -44,12 +91,15 @@
       draft: document.getElementById('view-draft'),
       winner: document.getElementById('view-winner')
     };
+    const stingerEl = document.getElementById('masterStinger');
 
     let latestState = null;
+    let lastMasterView = null;
+    let swapTimer = null;
+    let stingerEndTimer = null;
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    function pushToChildren(state) {
-      if (!state) return;
-      const target = state.live?.masterView || 'ingame';
+    function applyViewsNow(state, target) {
       for (const [key, frame] of Object.entries(views)) {
         const masterActive = key === target;
         frame.classList.toggle('active', masterActive);
@@ -61,19 +111,40 @@
       }
     }
 
+    function pushToChildren(state, allowStinger = false) {
+      if (!state) return;
+      const target = state.live?.masterView || 'ingame';
+      if (allowStinger && lastMasterView && lastMasterView !== target && !prefersReducedMotion) {
+        clearTimeout(swapTimer);
+        clearTimeout(stingerEndTimer);
+        stingerEl.classList.remove('is-playing');
+        void stingerEl.offsetWidth;
+        stingerEl.classList.add('is-playing');
+        swapTimer = setTimeout(() => {
+          applyViewsNow(latestState || state, target);
+        }, 380);
+        stingerEndTimer = setTimeout(() => {
+          stingerEl.classList.remove('is-playing');
+        }, 900);
+      } else {
+        applyViewsNow(state, target);
+      }
+      lastMasterView = target;
+    }
+
     for (const frame of Object.values(views)) {
-      frame.addEventListener('load', () => pushToChildren(latestState));
+      frame.addEventListener('load', () => pushToChildren(latestState, false));
     }
 
     window.addEventListener('message', (evt) => {
       if (evt.data?.type === 'OBS_PREVIEW_READY' && latestState) {
-        pushToChildren(latestState);
+        pushToChildren(latestState, false);
       }
     });
 
     connectOverlayState('master', (state) => {
       latestState = state;
-      pushToChildren(state);
+      pushToChildren(state, true);
     });
   </script>
 </body>

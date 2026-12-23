@@ -1,9 +1,9 @@
 import { renderQrSvg } from '/js/qrcode.js';
-import { escapeHtml, formatCountdown } from '/js/overlay-common.js?v=20261223-font1';
-import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-font1';
+import { escapeHtml, formatCountdown } from '/js/overlay-common.js?v=20261223-motion1';
+import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-motion1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-font1';
+const EXPECTED_SERVER_VERSION = '20261223-motion1';
 const LAST_VIEW_STORAGE_KEY = 'msa_obs_last_view_v1';
 
 const WAITING_QUICK_PRESETS = {

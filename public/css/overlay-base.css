@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Big+Shoulders+Display:wght@700;800;900&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Big+Shoulders+Display:wght@500;600;700;800&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 
 :root {
   --font-team-condensed: 'Big Shoulders Display', 'Barlow Condensed', 'Arial Narrow', 'Impact', sans-serif;
@@ -148,15 +148,20 @@ body[data-scene='ingame'] .lt-layer.pos-top-right {
 body[data-scene='ingame'] .lt-layer.pos-auto {
   left: 50%;
   right: auto;
-  bottom: calc(var(--active-ticker-h, 0px) + 22px);
+  bottom: calc(var(--active-ticker-h, 0px) + 28px);
   transform: translate3d(calc(-50% + var(--lt-offset-x)), var(--lt-offset-y), 0);
+}
+body[data-scene='ingame'] .stage-1080.has-ticker .lt-layer.pos-auto,
+body[data-scene='ingame'] .stage-1080.has-ticker .lt-layer.pos-bottom-left,
+body[data-scene='ingame'] .stage-1080.has-ticker .lt-layer.pos-bottom-right {
+  bottom: calc(var(--active-ticker-h, 50px) + 28px);
 }
 body[data-scene='ingame'] .lt-layer.pos-auto.visible {
   transform: translate3d(-50%, 0, 0);
 }
 body[data-scene='ingame'] .stage-1080.has-corners .lt-layer.pos-bottom-left,
 body[data-scene='ingame'] .stage-1080.has-corners .lt-layer.pos-bottom-right {
-  bottom: calc(var(--active-ticker-h, 0px) + 274px);
+  bottom: calc(var(--active-ticker-h, 0px) + 278px);
 }
 body[data-scene='ingame'] .lt-layer.lt-style-auto .lt-card {
   min-width: 390px;
@@ -333,10 +338,10 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
   color: #ffffff;
   font-family: var(--font-team-condensed);
   font-size: 38px;
-  font-weight: 900;
+  font-weight: 700;
   font-style: normal;
   line-height: 0.98;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 
@@ -728,7 +733,7 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
   color: #ffffff;
   font-family: var(--font-team-condensed);
   font-size: 32px;
-  font-weight: 900;
+  font-weight: 700;
   font-style: normal;
   letter-spacing: 0.04em;
   line-height: 1;

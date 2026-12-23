@@ -233,13 +233,27 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0) scale(1);
   opacity: 1;
-  transition: transform 0.52s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.36s ease;
+  transition: transform 0.62s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.38s ease;
 }
 
 .draft-canvas.is-hidden .draft-deck-wrap {
-  transform: translate3d(0, 72px, 0);
+  transform: translate3d(0, 96px, 0) scale(0.985);
+  opacity: 0;
+  transition: transform 0.32s cubic-bezier(0.4, 0, 1, 1), opacity 0.24s ease;
+}
+
+.draft-wing,
+.draft-center-tower {
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.38s ease;
+}
+.draft-canvas.is-hidden .draft-wing.side-blue {
+  transform: translate3d(-48px, 0, 0);
+  opacity: 0;
+}
+.draft-canvas.is-hidden .draft-wing.side-red {
+  transform: translate3d(48px, 0, 0);
   opacity: 0;
 }
 
@@ -326,10 +340,10 @@
   display: inline-block;
   font-family: var(--font-team-condensed);
   font-size: 26px;
-  font-weight: 900;
+  font-weight: 600;
   font-style: normal;
   line-height: 1;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.035em;
   text-transform: uppercase;
   color: #ffffff;
   white-space: nowrap;
@@ -904,7 +918,7 @@
   display: inline-block;
   font-family: var(--font-team-condensed);
   font-size: 38px;
-  font-weight: 900;
+  font-weight: 700;
   font-style: normal;
   line-height: 1;
   letter-spacing: 0.04em;
