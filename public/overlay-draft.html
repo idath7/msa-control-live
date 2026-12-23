@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS Draft Pick / Banning Phase Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-draft1" />
-  <link rel="stylesheet" href="/css/overlay-draft.css?v=20261223-draft1" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-draft2" />
+  <link rel="stylesheet" href="/css/overlay-draft.css?v=20261223-draft2" />
 </head>
 <body data-scene="draft">
   <div class="stage-1080" id="stage">
@@ -63,6 +63,9 @@
             </div>
 
             <div class="draft-center-bottom">
+              <div class="draft-step-meter" aria-hidden="true">
+                <div class="draft-step-meter-fill" id="draftStepMeterFill"></div>
+              </div>
               <div class="draft-bo-badge" id="draftBoBadge">BO3</div>
             </div>
           </div>
@@ -235,6 +238,7 @@
     function buildBansHtml(slots, banCount, side, draft) {
       return Array.from({ length: banCount }, (_, idx) => {
         const s = slots[idx] || {};
+        const isSkipped = Boolean(s.skipped) && !s.heroName;
         const hasHero = Boolean(s.heroName);
         const isActive = draft.activeSide === side && draft.activeType === 'ban' && Number(draft.activeIndex) === idx;
         const imgSrc = s.bannerUrl || s.avatarUrl || '';
@@ -244,10 +248,12 @@
           mediaHtml = imgSrc
             ? `<img class="draft-ban-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(s.heroName)}" />`
             : `<span class="draft-ban-fallback">${escapeHtml(s.heroName)}</span>`;
+        } else if (isSkipped) {
+          mediaHtml = `<span class="draft-ban-skipped-label">NO BAN</span>`;
         }
 
         return `
-          <div class="draft-ban-slot ${hasHero ? 'has-hero' : ''} ${isActive ? 'is-active' : ''}">
+          <div class="draft-ban-slot ${hasHero ? 'has-hero' : ''} ${isSkipped ? 'is-skipped' : ''} ${isActive ? 'is-active' : ''}">
             ${mediaHtml}
             <span class="draft-ban-active-label">BAN</span>
             <span class="draft-ban-slash" aria-hidden="true"></span>
@@ -258,6 +264,7 @@
 
     function resolvePhaseLabel(draft) {
       if (draft.phaseLabel && draft.phaseLabel.trim()) return draft.phaseLabel.trim().toUpperCase();
+      if (draft.subPhase && draft.subPhase.trim()) return draft.subPhase.trim().toUpperCase();
       switch (draft.phase) {
         case 'ban': return 'BANNING';
         case 'pick': return 'PICKING';
@@ -315,6 +322,9 @@
       document.getElementById('draftEventSub').textContent = (draft.subtitle || profile.name || 'MLBB TOURNAMENT').trim();
       document.getElementById('draftPhaseText').textContent = resolvePhaseLabel(draft);
       document.getElementById('draftBoBadge').textContent = `BO${Number(live.bestOf) || 3}`;
+      const totalSteps = Math.max(1, Number(draft.totalSteps) || (draft.mode === 'ranked-6' ? 16 : 20));
+      const doneSteps = Math.max(0, Math.min(totalSteps, Number(draft.completedSteps) || 0));
+      document.getElementById('draftStepMeterFill').style.width = `${Math.round((doneSteps / totalSteps) * 100)}%`;
 
       const activeSide = draft.activeSide || '';
       const leftArrow = document.getElementById('draftArrowLeft');

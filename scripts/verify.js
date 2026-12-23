@@ -445,95 +445,158 @@ async function main() {
     assert.strictEqual(st.roster.showPlayerNames, true);
     console.log('[Verify] PASS: 5v5 Roster photo upload, team roster & overlay config');
 
-    // 5f-2. Draft Pick / Banning Phase & External MLBB Hero API catalog
+    // 5f-2. Strict Draft Pick / Banning Phase State Machine & External MLBB Hero API
     const heroCatalog = await (await fetch(`${base}/api/heroes`)).json();
-    assert.ok(Array.isArray(heroCatalog.heroes) && heroCatalog.heroes.length >= 20, 'Hero catalog must return MLBB heroes');
-    const h1 = heroCatalog.heroes[0];
-    const h2 = heroCatalog.heroes[1];
-    assert.ok(h1.name && h1.id, 'Hero item must include id and name');
+    assert.ok(Array.isArray(heroCatalog.heroes) && heroCatalog.heroes.length >= 25, 'Hero catalog must return MLBB heroes');
+    const H = heroCatalog.heroes;
+    assert.ok(H[0].name && H[0].id, 'Hero item must include id and name');
 
-    // Ban #1 Blue -> should auto-advance to Red Ban #1
-    st = await (
-      await fetch(`${base}/api/draft/slot`, {
+    const postDraft = async (endpoint, payload) => {
+      const r = await fetch(`${base}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ side: 'A', type: 'ban', index: 0, hero: h1 })
-      })
-    ).json();
-    assert.strictEqual(st.draft.bansA[0].heroName, h1.name);
-    assert.strictEqual(st.draft.activeSide, 'B');
-    assert.strictEqual(st.draft.activeType, 'ban');
-    assert.strictEqual(st.draft.activeIndex, 0);
+        body: JSON.stringify(payload)
+      });
+      return { status: r.status, data: await r.json() };
+    };
+    const patchDraft = async (payload) => {
+      const r = await fetch(`${base}/api/draft`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      return { status: r.status, data: await r.json() };
+    };
 
-    // Pick slots + IGN-only update + Swap heroes keeping IGNs
-    st = await (
-      await fetch(`${base}/api/draft/slot`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ side: 'A', type: 'pick', index: 0, hero: h1, playerName: 'KUJOU', autoAdvance: false })
-      })
-    ).json();
-    st = await (
-      await fetch(`${base}/api/draft/slot`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ side: 'A', type: 'pick', index: 1, hero: h2, playerName: 'MIEKO', autoAdvance: false })
-      })
-    ).json();
-    // IGN-only update must keep picked hero intact
-    st = await (
-      await fetch(`${base}/api/draft/slot`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ side: 'A', type: 'pick', index: 0, playerName: 'KUJOU_PRO' })
-      })
-    ).json();
-    assert.strictEqual(st.draft.picksA[0].heroName, h1.name);
-    assert.strictEqual(st.draft.picksA[0].playerName, 'KUJOU_PRO');
+    // Rule 1: Out-of-order pick on turn 1 MUST be rejected (400)
+    let r = await postDraft('/api/draft/slot', { side: 'A', type: 'pick', index: 0, hero: H[0] });
+    assert.strictEqual(r.status, 400, 'Strict mode must reject out-of-order Pick during Ban Phase 1');
 
-    // Swap slot 0 and 1 heroes, keeping IGNs in their seats
-    st = await (
-      await fetch(`${base}/api/draft/swap-slots`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ side: 'A', fromIndex: 0, toIndex: 1 })
-      })
-    ).json();
-    assert.strictEqual(st.draft.picksA[0].heroName, h2.name);
-    assert.strictEqual(st.draft.picksA[0].playerName, 'KUJOU_PRO');
-    assert.strictEqual(st.draft.picksA[1].heroName, h1.name);
-    assert.strictEqual(st.draft.picksA[1].playerName, 'MIEKO');
+    // Step 1: Blue Ban #1 -> H[0]
+    r = await postDraft('/api/draft/slot', { side: 'A', type: 'ban', index: 0, hero: H[0] });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.draft.bansA[0].heroName, H[0].name);
+    assert.strictEqual(r.data.draft.activeSide, 'B');
+    assert.strictEqual(r.data.draft.activeType, 'ban');
+    assert.strictEqual(r.data.draft.activeIndex, 0);
+    assert.strictEqual(r.data.draft.currentStep, 2);
 
-    // Draft timer & reset
-    st = await (
-      await fetch(`${base}/api/draft/timer`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'set', seconds: 30 })
-      })
-    ).json();
-    assert.strictEqual(st.draft.timer.remainingSec, 30);
-    st = await (
-      await fetch(`${base}/api/draft/timer`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'start' })
-      })
-    ).json();
-    assert.strictEqual(st.draft.timer.running, true);
+    // Rule 2: Changing mode or 1st pick mid-draft MUST be rejected (400)
+    assert.strictEqual((await patchDraft({ mode: 'ranked-6' })).status, 400);
+    assert.strictEqual((await patchDraft({ firstPickSide: 'B' })).status, 400);
 
-    st = await (
-      await fetch(`${base}/api/draft/reset`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ keepPlayers: true })
-      })
-    ).json();
-    assert.strictEqual(st.draft.picksA[0].heroName, '');
-    assert.strictEqual(st.draft.picksA[0].playerName, 'KUJOU_PRO');
-    assert.strictEqual(st.draft.bansA[0].heroName, '');
-    assert.strictEqual(st.draft.timer.running, false);
-    console.log(`[Verify] PASS: Draft Pick / Banning Phase & External Hero API (${heroCatalog.heroes.length} heroes via ${heroCatalog.source})`);
+    // Rule 3: Duplicate / already-banned hero MUST be rejected (400)
+    r = await postDraft('/api/draft/slot', { side: 'B', type: 'ban', index: 0, hero: H[0] });
+    assert.strictEqual(r.status, 400, 'Strict mode must block duplicate banned hero');
+
+    // Rule 4: Official Skip / No Ban works on Ban turn, and Undo pops it cleanly
+    r = await postDraft('/api/draft/skip-ban', {});
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.draft.bansB[0].skipped, true);
+    assert.strictEqual(r.data.draft.currentStep, 3);
+
+    r = await postDraft('/api/draft/undo', {});
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.draft.bansB[0].skipped, false);
+    assert.strictEqual(r.data.draft.activeSide, 'B');
+    assert.strictEqual(r.data.draft.activeIndex, 0);
+
+    // Complete remaining 19 steps of official 20-step MLBB Tournament Draft (checking Phase 1/2 rules)
+    const official20 = [
+      // Ban Phase 1 (step 2..6; step 1 already H[0])
+      ['B', 'ban', 0, H[1]],
+      ['A', 'ban', 1, H[2]],
+      ['B', 'ban', 1, H[3]],
+      ['A', 'ban', 2, H[4]],
+      ['B', 'ban', 2, H[5]],
+      // Pick Phase 1 (step 7..12: A1, B1, B2, A2, A3, B3)
+      ['A', 'pick', 0, H[6]],
+      ['B', 'pick', 0, H[7]],
+      ['B', 'pick', 1, H[8]],
+      ['A', 'pick', 1, H[9]],
+      ['A', 'pick', 2, H[10]],
+      ['B', 'pick', 2, H[11]],
+      // Ban Phase 2 (step 13..16: Red bans first! B4, A4, B5, A5)
+      ['B', 'ban', 3, H[12]],
+      ['A', 'ban', 3, H[13]],
+      ['B', 'ban', 4, H[14]],
+      ['A', 'ban', 4, H[15]],
+      // Pick Phase 2 (step 17..20: Red picks first! B4, A4, A5, B5)
+      ['B', 'pick', 3, H[16]],
+      ['A', 'pick', 3, H[17]],
+      ['A', 'pick', 4, H[18]],
+      ['B', 'pick', 4, H[19]]
+    ];
+
+    for (let i = 0; i < official20.length; i++) {
+      const [side, type, index, hero] = official20[i];
+      // Mid-flight strict checks right at start of Pick Phase 1
+      if (type === 'pick' && side === 'A' && index === 0) {
+        // Cannot pick an already-banned hero
+        assert.strictEqual((await postDraft('/api/draft/slot', { side: 'A', type: 'pick', index: 0, hero: H[0] })).status, 400);
+        // Cannot skip-ban during Pick phase
+        assert.strictEqual((await postDraft('/api/draft/skip-ban', {})).status, 400);
+        // Cannot finalize incomplete draft
+        assert.strictEqual((await postDraft('/api/draft/finalize', {})).status, 400);
+      }
+      if (type === 'pick' && side === 'B' && index === 0) {
+        // Cannot pick enemy's already-picked hero (H[6])
+        assert.strictEqual((await postDraft('/api/draft/slot', { side: 'B', type: 'pick', index: 0, hero: H[6] })).status, 400);
+        // Cannot swap filled slot (A0) with empty slot (A1) in strict mode
+        assert.strictEqual((await postDraft('/api/draft/swap-slots', { side: 'A', fromIndex: 0, toIndex: 1 })).status, 400);
+      }
+      r = await postDraft('/api/draft/slot', { side, type, index, hero });
+      assert.strictEqual(r.status, 200, `Expected 200 at step ${i + 2} (${side} ${type} ${index}): ${r.data.error}`);
+    }
+
+    // After Step 20 -> must automatically enter ADJUSTMENT phase
+    assert.strictEqual(r.data.draft.phase, 'adjust');
+    assert.strictEqual(r.data.draft.subPhase, 'ADJUSTMENT');
+    assert.strictEqual(r.data.draft.completedSteps, 20);
+
+    // IGN-only update preserves hero + Swap heroes keeps IGNs in their seats
+    r = await postDraft('/api/draft/slot', { side: 'A', type: 'pick', index: 0, playerName: 'KUJOU_PRO' });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.draft.picksA[0].heroName, H[6].name);
+    r = await postDraft('/api/draft/slot', { side: 'A', type: 'pick', index: 1, playerName: 'MIEKO' });
+    assert.strictEqual(r.status, 200);
+
+    r = await postDraft('/api/draft/swap-slots', { side: 'A', fromIndex: 0, toIndex: 1 });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.draft.picksA[0].heroName, H[9].name);
+    assert.strictEqual(r.data.draft.picksA[0].playerName, 'KUJOU_PRO');
+    assert.strictEqual(r.data.draft.picksA[1].heroName, H[6].name);
+    assert.strictEqual(r.data.draft.picksA[1].playerName, 'MIEKO');
+
+    // Finalize (READY) locks swaps; Re-open restores Adjustment
+    r = await postDraft('/api/draft/finalize', {});
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.draft.phase, 'done');
+    assert.strictEqual((await postDraft('/api/draft/swap-slots', { side: 'A', fromIndex: 0, toIndex: 1 })).status, 400);
+    r = await postDraft('/api/draft/finalize', { reopen: true });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.draft.phase, 'adjust');
+
+    // Fearless Draft (Global Ban BO3/BO5): archive Game 1 picks and verify Game 2 blocks them
+    assert.strictEqual((await patchDraft({ fearlessEnabled: true })).status, 200);
+    r = await postDraft('/api/draft/reset', { keepPlayers: true, archiveToGlobalBans: true });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.draft.picksA[0].heroName, '');
+    assert.strictEqual(r.data.draft.picksA[0].playerName, 'KUJOU_PRO');
+    assert.strictEqual(r.data.draft.globalBannedHeroes.length, 10);
+    // H[6] was picked in Game 1 -> must be rejected by Fearless Global Ban in Game 2
+    assert.strictEqual((await postDraft('/api/draft/slot', { side: 'A', type: 'ban', index: 0, hero: H[6] })).status, 400);
+
+    // Draft timer check & clean reset
+    r = await postDraft('/api/draft/timer', { action: 'set', seconds: 30 });
+    assert.strictEqual(r.data.draft.timer.remainingSec, 30);
+    r = await postDraft('/api/draft/timer', { action: 'start' });
+    assert.strictEqual(r.data.draft.timer.running, true);
+    await patchDraft({ fearlessEnabled: false });
+    r = await postDraft('/api/draft/reset', { keepPlayers: true, clearGlobalBans: true });
+    assert.strictEqual(r.data.draft.timer.running, false);
+    assert.strictEqual(r.data.draft.globalBannedHeroes.length, 0);
+    console.log(`[Verify] PASS: Strict 20-step Draft Pick rules, anti-duplicate, Undo, Skip-Ban, Finalize & Fearless Global Ban (${H.length} heroes via ${heroCatalog.source})`);
 
     // 5g. Portal Turnamen 2-Way Sync (Pull teams/5v5 roster/matches + Push live/final score)
     const httpMod = require('http');

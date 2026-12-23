@@ -1,6 +1,6 @@
 import { renderQrSvg } from '/js/qrcode.js';
 import { escapeHtml, formatCountdown } from '/js/overlay-common.js';
-import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-draft1';
+import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-draft2';
 
 let appState = null;
 let networkInfo = null;
@@ -828,17 +828,22 @@ function getDraftUsedHeroMap() {
   const map = new Map();
   const d = appState?.draft || {};
   const banCount = d.mode === 'ranked-6' ? 3 : 5;
-  (d.bansA || []).slice(0, banCount).forEach((s) => {
-    if (s?.heroName) map.set(s.heroName.toLowerCase(), { status: 'ban', label: 'BAN' });
+  if (d.fearlessEnabled && Array.isArray(d.globalBannedHeroes)) {
+    d.globalBannedHeroes.forEach((g) => {
+      if (g?.name) map.set(g.name.toLowerCase(), { status: 'global', label: 'GLOBAL', reason: 'terkunci Global Ban (Fearless Draft)' });
+    });
+  }
+  (d.bansA || []).slice(0, banCount).forEach((s, idx) => {
+    if (s?.heroName) map.set(s.heroName.toLowerCase(), { status: 'ban', label: 'BAN', reason: `sudah di-BAN (BLUE Ban #${idx + 1})` });
   });
-  (d.bansB || []).slice(0, banCount).forEach((s) => {
-    if (s?.heroName) map.set(s.heroName.toLowerCase(), { status: 'ban', label: 'BAN' });
+  (d.bansB || []).slice(0, banCount).forEach((s, idx) => {
+    if (s?.heroName) map.set(s.heroName.toLowerCase(), { status: 'ban', label: 'BAN', reason: `sudah di-BAN (RED Ban #${idx + 1})` });
   });
-  (d.picksA || []).forEach((s) => {
-    if (s?.heroName) map.set(s.heroName.toLowerCase(), { status: 'pick-a', label: 'BLUE' });
+  (d.picksA || []).forEach((s, idx) => {
+    if (s?.heroName) map.set(s.heroName.toLowerCase(), { status: 'pick-a', label: 'BLUE', reason: `sudah di-PICK (BLUE Pick #${idx + 1})` });
   });
-  (d.picksB || []).forEach((s) => {
-    if (s?.heroName) map.set(s.heroName.toLowerCase(), { status: 'pick-b', label: 'RED' });
+  (d.picksB || []).forEach((s, idx) => {
+    if (s?.heroName) map.set(s.heroName.toLowerCase(), { status: 'pick-b', label: 'RED', reason: `sudah di-PICK (RED Pick #${idx + 1})` });
   });
   return map;
 }
@@ -870,6 +875,10 @@ function renderDraftHeroGrid(force = false) {
   const statusEl = document.getElementById('draftHeroApiStatus');
   if (!grid || !statusEl) return;
 
+  const d = appState?.draft || {};
+  const strict = d.strictRules !== false;
+  const draftLockedOrAdjust = strict && (d.phase === 'adjust' || d.phase === 'done' || !d.activeType);
+
   const totalCount = (heroCatalogData.heroes || []).length;
   if (totalCount > 0) {
     const tag = heroCatalogData.stale
@@ -885,6 +894,8 @@ function renderDraftHeroGrid(force = false) {
   const usedMap = getDraftUsedHeroMap();
   const filtered = getFilteredHeroes();
   const key = JSON.stringify({
+    strict,
+    locked: draftLockedOrAdjust,
     count: filtered.length,
     first: filtered[0]?.id || '',
     last: filtered[filtered.length - 1]?.id || '',
@@ -905,6 +916,7 @@ function renderDraftHeroGrid(force = false) {
   grid.innerHTML = filtered
     .map((h) => {
       const used = usedMap.get(String(h.name || '').toLowerCase());
+      const isDisabled = (strict && Boolean(used)) || draftLockedOrAdjust;
       const badgeHtml = used
         ? `<span class="draft-hero-used-tag is-${used.status}">${used.label}</span>`
         : '';
@@ -912,8 +924,13 @@ function renderDraftHeroGrid(force = false) {
         ? `<img src="${escapeHtml(h.avatarUrl)}" alt="${escapeHtml(h.name)}" loading="lazy" />`
         : `<span>${escapeHtml(String(h.name || '?').slice(0, 2).toUpperCase())}</span>`;
       const roleTip = (h.roles || []).join(' / ');
+      const titleText = used
+        ? `${h.name} — ${used.reason}`
+        : draftLockedOrAdjust
+        ? `${h.name} — Draft sudah selesai (gunakan Undo / Tukar Hero / Reset)`
+        : `${h.name}${roleTip ? ` (${roleTip})` : ''}`;
       return `
-        <button type="button" class="draft-hero-btn ${used ? 'is-used' : ''}" data-pick-hero-id="${escapeHtml(h.id)}" title="${escapeHtml(h.name)}${roleTip ? ` (${escapeHtml(roleTip)})` : ''}">
+        <button type="button" class="draft-hero-btn ${used ? 'is-used' : ''}" data-pick-hero-id="${escapeHtml(h.id)}" ${isDisabled ? 'disabled' : ''} title="${escapeHtml(titleText)}">
           ${badgeHtml}
           <div class="draft-hero-ava">${imgHtml}</div>
           <span class="draft-hero-name">${escapeHtml(h.name)}</span>
@@ -922,35 +939,92 @@ function renderDraftHeroGrid(force = false) {
     .join('');
 }
 
+function renderDraftPhaseTimeline(draft) {
+  const el = document.getElementById('draftPhaseTimeline');
+  if (!el) return;
+  const isRanked = draft.mode === 'ranked-6';
+  const done = Number(draft.completedSteps) || 0;
+  const phase = draft.phase || 'ban';
+
+  const stages = isRanked
+    ? [
+        { label: 'BAN (6)', min: 0, max: 6, kind: 'ban' },
+        { label: 'PICK 1 (6)', min: 6, max: 12, kind: 'pick' },
+        { label: 'PICK 2 (4)', min: 12, max: 16, kind: 'pick' },
+        { label: 'ADJUST', min: 16, max: 16, kind: 'adjust', matchPhase: 'adjust' },
+        { label: 'READY', min: 16, max: 16, kind: 'done', matchPhase: 'done' }
+      ]
+    : [
+        { label: 'BAN 1 (6)', min: 0, max: 6, kind: 'ban' },
+        { label: 'PICK 1 (6)', min: 6, max: 12, kind: 'pick' },
+        { label: 'BAN 2 (4)', min: 12, max: 16, kind: 'ban' },
+        { label: 'PICK 2 (4)', min: 16, max: 20, kind: 'pick' },
+        { label: 'ADJUST', min: 20, max: 20, kind: 'adjust', matchPhase: 'adjust' },
+        { label: 'READY', min: 20, max: 20, kind: 'done', matchPhase: 'done' }
+      ];
+
+  const totalSteps = isRanked ? 16 : 20;
+  el.innerHTML = stages
+    .map((st) => {
+      let cls = '';
+      if (st.matchPhase) {
+        if (phase === st.matchPhase) cls = `is-current is-${st.kind}`;
+        else if (st.matchPhase === 'adjust' && phase === 'done') cls = 'is-done';
+      } else {
+        if (done >= st.max) cls = 'is-done';
+        else if (done >= st.min && done < st.max && done < totalSteps) cls = `is-current is-${st.kind}`;
+      }
+      return `<div class="draft-phase-step ${cls}">${st.label}</div>`;
+    })
+    .join('');
+}
+
 function renderDraftWingHtml(side, draft, teamName, rosterArr, firstSide, banCount) {
+  const strict = draft.strictRules !== false;
   const picks = side === 'B' ? draft.picksB || [] : draft.picksA || [];
   const bans = side === 'B' ? draft.bansB || [] : draft.bansA || [];
   const isFirst = firstSide === side;
   const sideLabel = side === 'B' ? 'RED SIDE' : 'BLUE SIDE';
+  const filledPicksCount = picks.filter((s) => Boolean(s?.heroName)).length;
+  const isDone = draft.phase === 'done';
 
   const picksHtml = Array.from({ length: 5 }, (_, idx) => {
     const slot = picks[idx] || {};
     const hasHero = Boolean(slot.heroName);
     const isActive = draft.activeSide === side && draft.activeType === 'pick' && Number(draft.activeIndex) === idx;
     const isSwapSrc = draftSwapSource && draftSwapSource.side === side && draftSwapSource.index === idx;
+    const isLocked = strict && !isActive && !hasHero;
+    const canSwap = !isDone && (!strict || (hasHero && filledPicksCount >= 2));
+    const canManualClear = hasHero && !strict;
     const rosterIgn = rosterArr?.[idx]?.name || `PLAYER ${idx + 1}`;
     const imgSrc = slot.avatarUrl || slot.portraitUrl || '';
+    const emptyText = isActive
+      ? 'Giliran PICK — pilih hero di bawah'
+      : isLocked
+      ? 'Terkunci (menunggu urutan)'
+      : 'Kosong — klik lalu pilih hero';
 
     return `
-      <div class="draft-pick-row ${isActive ? 'is-active' : ''} ${isSwapSrc ? 'is-swap-source' : ''}" data-draft-target-side="${side}" data-draft-target-type="pick" data-draft-target-index="${idx}">
+      <div class="draft-pick-row ${isActive ? 'is-active' : ''} ${isSwapSrc ? 'is-swap-source' : ''} ${isLocked ? 'is-locked' : ''} ${hasHero ? 'is-completed' : ''}" data-draft-target-side="${side}" data-draft-target-type="pick" data-draft-target-index="${idx}">
         <span class="draft-slot-idx">P${idx + 1}</span>
         <div class="draft-slot-thumb">
-          ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(slot.heroName)}" />` : '—'}
+          ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(slot.heroName)}" />` : isLocked ? '🔒' : '—'}
         </div>
         <div class="draft-pick-meta">
-          <div class="draft-pick-hero-name ${hasHero ? '' : 'is-empty'}">${hasHero ? escapeHtml(slot.heroName) : 'Kosong — klik lalu pilih hero'}</div>
+          <div class="draft-pick-hero-name ${hasHero ? '' : 'is-empty'}">${hasHero ? escapeHtml(slot.heroName) : emptyText}</div>
           <input type="text" class="draft-ign-input" data-draft-ign-side="${side}" data-draft-ign-index="${idx}" value="${escapeHtml(slot.playerName || '')}" placeholder="IGN: ${escapeHtml(rosterIgn)}" />
         </div>
         <div class="draft-slot-actions">
-          <button type="button" class="draft-mini-btn" data-draft-swap-side="${side}" data-draft-swap-index="${idx}" title="Tukar hero dengan slot Pick lain di tim ini">⇄</button>
           ${
-            hasHero
+            canSwap
+              ? `<button type="button" class="draft-mini-btn" data-draft-swap-side="${side}" data-draft-swap-index="${idx}" title="Tukar hero dengan pemain lain di tim ini">⇄</button>`
+              : ''
+          }
+          ${
+            canManualClear
               ? `<button type="button" class="draft-mini-btn is-del" data-draft-clear-side="${side}" data-draft-clear-type="pick" data-draft-clear-index="${idx}" title="Hapus hero">✕</button>`
+              : strict && hasHero
+              ? `<span class="draft-lock-tag" title="Terkunci sesuai urutan resmi (gunakan Undo untuk membatalkan langkah terakhir)">✓</span>`
               : ''
           }
         </div>
@@ -960,16 +1034,18 @@ function renderDraftWingHtml(side, draft, teamName, rosterArr, firstSide, banCou
   const bansHtml = Array.from({ length: banCount }, (_, idx) => {
     const slot = bans[idx] || {};
     const hasHero = Boolean(slot.heroName);
+    const isSkipped = Boolean(slot.skipped) && !hasHero;
     const isActive = draft.activeSide === side && draft.activeType === 'ban' && Number(draft.activeIndex) === idx;
+    const isLocked = strict && !isActive && !hasHero && !isSkipped;
     const imgSrc = slot.avatarUrl || slot.bannerUrl || '';
 
     return `
-      <div class="draft-ban-chip ${isActive ? 'is-active' : ''}" data-draft-target-side="${side}" data-draft-target-type="ban" data-draft-target-index="${idx}" title="${hasHero ? `Banned: ${escapeHtml(slot.heroName)}` : `Target Ban #${idx + 1}`}">
+      <div class="draft-ban-chip ${isActive ? 'is-active' : ''} ${isSkipped ? 'is-skipped' : ''} ${isLocked ? 'is-locked' : ''}" data-draft-target-side="${side}" data-draft-target-type="ban" data-draft-target-index="${idx}" title="${hasHero ? `Banned: ${escapeHtml(slot.heroName)}` : isSkipped ? 'NO BAN (Dilewati)' : isActive ? `Giliran BAN #${idx + 1}` : isLocked ? 'Menunggu giliran urutan resmi' : `Target Ban #${idx + 1}`}">
         ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(slot.heroName)}" />` : ''}
-        ${!hasHero ? `<span class="draft-ban-chip-code">${isActive ? 'BAN' : `B${idx + 1}`}</span>` : ''}
+        ${!hasHero ? `<span class="draft-ban-chip-code">${isSkipped ? 'NO BAN' : isActive ? 'BAN' : isLocked ? `🔒B${idx + 1}` : `B${idx + 1}`}</span>` : ''}
         ${hasHero ? `<span class="draft-ban-chip-name">${escapeHtml(slot.heroName)}</span>` : ''}
         ${
-          hasHero
+          (hasHero || isSkipped) && !strict
             ? `<button type="button" class="draft-ban-chip-del" data-draft-clear-side="${side}" data-draft-clear-type="ban" data-draft-clear-index="${idx}" title="Hapus Ban">✕</button>`
             : ''
         }
@@ -993,7 +1069,11 @@ function renderDraftTab() {
   if (!appState) return;
   const d = appState.draft || {};
   const live = appState.live || {};
+  const strict = d.strictRules !== false;
   const draftOn = d.visible !== false;
+  const completedSteps = Number(d.completedSteps) || 0;
+  const totalSteps = Number(d.totalSteps) || (d.mode === 'ranked-6' ? 16 : 20);
+  const currentStep = Number(d.currentStep) || Math.min(completedSteps + 1, totalSteps);
 
   const togBtn = document.getElementById('btnToggleDraftMain');
   if (togBtn) {
@@ -1002,27 +1082,69 @@ function renderDraftTab() {
     togBtn.classList.toggle('btn-green', !draftOn);
   }
 
+  const ruleBadge = document.getElementById('draftRuleBadge');
+  if (ruleBadge) {
+    ruleBadge.textContent = strict ? '🔒 MODE KETAT' : '⚠️ MODE BEBAS';
+    ruleBadge.className = `draft-rule-badge ${strict ? 'is-strict' : 'is-free'}`;
+  }
+
   const firstSide = d.firstPickSide === 'B' ? 'B' : 'A';
   const fpBtn = document.getElementById('btnDraftSwapFirstPick');
   if (fpBtn) {
     fpBtn.textContent = `⇄ 1st Pick: ${firstSide === 'A' ? 'BLUE' : 'RED'}`;
+    fpBtn.disabled = strict && completedSteps > 0;
   }
 
-  // Turn badge
+  renderDraftPhaseTimeline(d);
+
+  // Turn badge & helper text
   const turnEl = document.getElementById('draftActiveTurnLabel');
+  const helperEl = document.getElementById('draftTurnHelper');
   if (turnEl) {
-    let txt = 'ADJUSTMENT / SIAP';
+    let txt = 'ADJUSTMENT • TUKAR HERO';
     let cls = 'is-neutral';
+    let help = 'Semua 5 hero sudah dipilih. Gunakan ⇄ untuk tukar hero antar pemain lalu klik Kunci Draft.';
     if ((d.activeSide === 'A' || d.activeSide === 'B') && (d.activeType === 'ban' || d.activeType === 'pick') && Number(d.activeIndex) >= 0) {
       const sLabel = d.activeSide === 'A' ? 'BLUE SIDE' : 'RED SIDE';
       const tLabel = d.activeType === 'ban' ? 'BAN' : 'PICK';
-      txt = `${sLabel} • ${tLabel} #${Number(d.activeIndex) + 1}`;
+      txt = `${sLabel} • ${tLabel} #${Number(d.activeIndex) + 1} (${currentStep}/${totalSteps})`;
       cls = d.activeSide === 'A' ? 'is-blue' : 'is-red';
+      help = strict
+        ? d.activeType === 'ban'
+          ? `${d.subPhase || 'BAN PHASE'} — klik hero untuk BAN (anti duplikat) atau klik ⊘ No Ban.`
+          : `${d.subPhase || 'PICK PHASE'} — klik hero tersedia di bawah untuk kunci Pick (anti duplikat & banned).`
+        : 'Mode Bebas aktif: Anda dapat memilih slot mana saja di papan bawah.';
     } else if (d.phase === 'done') {
-      txt = 'DRAFT SELESAI • READY';
+      txt = 'DRAFT TERKUNCI • READY';
+      cls = 'is-neutral';
+      help = 'Draft selesai & terkunci. Klik 🔓 Buka Swap jika ada tukar hero darurat, atau Reset untuk game berikutnya.';
     }
     turnEl.textContent = txt;
     turnEl.className = `draft-turn-pill ${cls}`;
+    if (helperEl) helperEl.textContent = help;
+  }
+
+  // Strict action buttons (Undo, Skip Ban, Finalize/Reopen)
+  const undoBtn = document.getElementById('btnDraftUndo');
+  if (undoBtn) {
+    undoBtn.disabled = completedSteps === 0;
+  }
+  const skipBanBtn = document.getElementById('btnDraftSkipBan');
+  if (skipBanBtn) {
+    const canSkipBan = d.activeType === 'ban' && (d.activeSide === 'A' || d.activeSide === 'B') && d.phase !== 'done';
+    skipBanBtn.disabled = !canSkipBan;
+  }
+  const finBtn = document.getElementById('btnDraftFinalize');
+  if (finBtn) {
+    if (d.phase === 'done') {
+      finBtn.textContent = '🔓 Buka Swap';
+      finBtn.disabled = false;
+      finBtn.classList.remove('btn-primary');
+    } else {
+      finBtn.textContent = '✅ Kunci Draft';
+      finBtn.disabled = strict && completedSteps < totalSteps;
+      finBtn.classList.add('btn-primary');
+    }
   }
 
   // Swap banner
@@ -1030,14 +1152,17 @@ function renderDraftTab() {
   if (swapBanner) {
     swapBanner.style.display = draftSwapSource ? 'flex' : 'none';
     if (draftSwapSource) {
-      document.getElementById('draftSwapBannerText').textContent = `Tukar Hero ${draftSwapSource.side === 'A' ? 'BLUE' : 'RED'} Slot P${draftSwapSource.index + 1}: klik slot Pick tujuan pada tim yang sama.`;
+      document.getElementById('draftSwapBannerText').textContent = `Tukar Hero ${draftSwapSource.side === 'A' ? 'BLUE' : 'RED'} Slot P${draftSwapSource.index + 1}: klik slot Pick lain yang sudah terisi pada tim yang sama.`;
     }
   }
 
+  setInputSafe('draftStrictRules', strict);
   setInputSafe('draftPhaseSelect', d.phase || 'ban');
   setInputSafe('draftModeSelect', d.mode || 'tournament-10');
   setInputSafe('draftAccentStyle', d.accentStyle || 'esports-crimson');
-  setInputSafe('draftAutoAdvance', d.autoAdvance !== false);
+  setInputSafe('draftAutoAdvance', strict ? true : d.autoAdvance !== false);
+  setInputSafe('draftAutoSkipOnTimeout', d.autoSkipOnTimeout !== false);
+  setInputSafe('draftFearlessEnabled', Boolean(d.fearlessEnabled));
   setInputSafe('draftSubtitleInput', d.subtitle || '');
   setInputSafe('draftPhaseLabelInput', d.phaseLabel || '');
   setInputSafe('draftShowPlayerNames', d.showPlayerNames !== false);
@@ -1045,6 +1170,32 @@ function renderDraftTab() {
   setInputSafe('draftShowSponsorStrip', d.showSponsorStrip !== false);
   setInputSafe('draftTransparentBg', d.transparentBg !== false);
   setInputSafe('draftCustomHeroApiUrl', d.customHeroApiUrl || '');
+
+  // Lock selects in Strict Mode when rules dictate
+  const phaseSel = document.getElementById('draftPhaseSelect');
+  if (phaseSel) {
+    phaseSel.disabled = strict;
+    syncCustomSelects(phaseSel);
+  }
+  const modeSel = document.getElementById('draftModeSelect');
+  if (modeSel) {
+    modeSel.disabled = strict && completedSteps > 0;
+    syncCustomSelects(modeSel);
+  }
+  const autoAdvEl = document.getElementById('draftAutoAdvance');
+  if (autoAdvEl) autoAdvEl.disabled = strict;
+
+  // Fearless Draft Global Ban strip
+  const gbBar = document.getElementById('draftGlobalBanBar');
+  const gbChips = document.getElementById('draftGlobalBanChips');
+  const gbList = Array.isArray(d.globalBannedHeroes) ? d.globalBannedHeroes : [];
+  if (gbBar && gbChips) {
+    gbBar.style.display = d.fearlessEnabled ? 'flex' : 'none';
+    gbChips.innerHTML =
+      gbList.length > 0
+        ? gbList.map((g) => `<span class="chip selected" style="cursor:default;">🛡️ ${escapeHtml(g.name)}</span>`).join('')
+        : `<span class="muted" style="font-size:11.5px;">Belum ada Global Ban. Setelah Game 1 selesai, klik "Simpan Pick &amp; Game Berikutnya".</span>`;
+  }
 
   // Render 2-wing Draft Board (preserve cursor focus if typing an IGN)
   const banCount = d.mode === 'ranked-6' ? 3 : 5;
@@ -2102,11 +2253,28 @@ function bindEvents() {
   async function assignHeroToActiveSlot(heroObj) {
     if (!appState || !heroObj) return;
     const d = appState.draft || {};
-    let side = d.activeSide === 'B' ? 'B' : d.activeSide === 'A' ? 'A' : '';
-    let type = d.activeType === 'ban' ? 'ban' : d.activeType === 'pick' ? 'pick' : '';
-    let index = Number(d.activeIndex);
+    const strict = d.strictRules !== false;
+    if (strict) {
+      if (d.phase === 'done') {
+        toast('Draft sudah dikunci (READY). Klik Buka Swap atau Reset terlebih dahulu.', true);
+        return;
+      }
+      const used = getDraftUsedHeroMap().get(String(heroObj.name || '').toLowerCase());
+      if (used) {
+        toast(`Hero ${heroObj.name} ${used.reason}!`, true);
+        return;
+      }
+    }
+    const side = d.activeSide === 'B' ? 'B' : d.activeSide === 'A' ? 'A' : '';
+    const type = d.activeType === 'ban' ? 'ban' : d.activeType === 'pick' ? 'pick' : '';
+    const index = Number(d.activeIndex);
     if (!side || !type || Number.isNaN(index) || index < 0 || index > 4) {
-      toast('Pilih dulu slot Ban atau Pick di papan Draft (atau klik Reset Draft)', true);
+      toast(
+        strict
+          ? 'Semua Ban & Pick sudah lengkap (Fase Adjustment). Gunakan Tukar Hero, Undo, atau Kunci Draft.'
+          : 'Pilih dulu slot Ban atau Pick di papan Draft (atau klik Reset Draft)',
+        true
+      );
       return;
     }
     await api('/api/draft/slot', 'POST', {
@@ -2135,20 +2303,31 @@ function bindEvents() {
     if (!appState) return;
     const cur = appState.draft?.firstPickSide === 'B' ? 'B' : 'A';
     const next = cur === 'A' ? 'B' : 'A';
-    const patch = { firstPickSide: next };
-    const allEmpty =
-      (appState.draft?.bansA || []).every((s) => !s?.heroName) &&
-      (appState.draft?.bansB || []).every((s) => !s?.heroName) &&
-      (appState.draft?.picksA || []).every((s) => !s?.heroName) &&
-      (appState.draft?.picksB || []).every((s) => !s?.heroName);
-    if (allEmpty) {
-      patch.activeSide = next;
-      patch.activeType = 'ban';
-      patch.activeIndex = 0;
-      patch.phase = 'ban';
-    }
-    await api('/api/draft', 'PATCH', patch);
+    await api('/api/draft', 'PATCH', { firstPickSide: next });
     toast(`1st Pick → ${next === 'A' ? 'BLUE SIDE' : 'RED SIDE'}`);
+  };
+  document.getElementById('btnDraftUndo').onclick = async () => {
+    draftSwapSource = null;
+    const res = await api('/api/draft/undo', 'POST', {});
+    const u = res.undoneStep;
+    if (u) {
+      toast(`Undo: ${u.side === 'A' ? 'BLUE' : 'RED'} ${u.type.toUpperCase()} #${u.index + 1} dibatalkan`);
+    }
+  };
+  document.getElementById('btnDraftSkipBan').onclick = async () => {
+    draftSwapSource = null;
+    const res = await api('/api/draft/skip-ban', 'POST', {});
+    const s = res.skippedStep;
+    if (s) {
+      toast(`${s.side === 'A' ? 'BLUE' : 'RED'} BAN #${s.index + 1} ditandai NO BAN`);
+    }
+  };
+  document.getElementById('btnDraftFinalize').onclick = async () => {
+    if (!appState) return;
+    draftSwapSource = null;
+    const isDone = appState.draft?.phase === 'done';
+    await api('/api/draft/finalize', 'POST', { reopen: isDone });
+    toast(isDone ? 'Fase Adjustment dibuka kembali (Tukar Hero aktif)' : 'Draft dikunci (READY)!');
   };
   document.getElementById('btnDraftReset').onclick = async () => {
     if (
@@ -2165,11 +2344,57 @@ function bindEvents() {
     await api('/api/draft/reset', 'POST', { keepPlayers: true });
     toast('Draft Pick & Ban direset!');
   };
+  document.getElementById('btnDraftNextFearlessGame').onclick = async () => {
+    if (
+      !(await obsConfirm({
+        title: 'Fearless Draft — Game Berikutnya',
+        message: 'Simpan semua hero yang di-PICK pada game ini ke daftar Global Ban, lalu reset papan Draft untuk game berikutnya?',
+        confirmLabel: 'Simpan & Game Berikutnya'
+      }))
+    ) {
+      return;
+    }
+    draftSwapSource = null;
+    await api('/api/draft/reset', 'POST', { keepPlayers: true, archiveToGlobalBans: true });
+    toast('Hero Pick disimpan ke Fearless Global Ban & papan Draft direset!');
+  };
+  document.getElementById('btnDraftClearGlobalBans').onclick = async () => {
+    if (
+      !(await obsConfirm({
+        title: 'Kosongkan Global Ban',
+        message: 'Hapus seluruh daftar hero terkunci Fearless Global Ban (biasanya saat mulai match seri baru)?',
+        confirmLabel: 'Kosongkan',
+        danger: true
+      }))
+    ) {
+      return;
+    }
+    await api('/api/draft', 'PATCH', { globalBannedHeroes: [] });
+    toast('Daftar Fearless Global Ban dikosongkan');
+  };
   document.getElementById('btnCancelDraftSwap').onclick = () => {
     draftSwapSource = null;
     renderDraftTab();
   };
 
+  document.getElementById('draftStrictRules').addEventListener('change', async (e) => {
+    const wantStrict = e.target.checked;
+    if (!wantStrict) {
+      const ok = await obsConfirm({
+        title: 'Matikan Mode Ketat Turnamen?',
+        message:
+          'Di Mode Bebas, validasi urutan giliran resmi & kunci duplikat hero dimatikan (khusus kondisi darurat / koreksi manual). Lanjutkan?',
+        confirmLabel: 'Buka Mode Bebas'
+      });
+      if (!ok) {
+        e.target.checked = true;
+        return;
+      }
+    }
+    draftSwapSource = null;
+    await api('/api/draft', 'PATCH', { strictRules: wantStrict });
+    toast(wantStrict ? 'Mode Ketat Resmi AKTIF (urutan & anti-duplikat terkunci)' : 'Mode Bebas (Manual) diaktifkan');
+  });
   document.getElementById('draftPhaseSelect').addEventListener('change', (e) => {
     const phase = e.target.value;
     const patch = { phase };
@@ -2188,6 +2413,13 @@ function bindEvents() {
   });
   document.getElementById('draftAutoAdvance').addEventListener('change', (e) => {
     api('/api/draft', 'PATCH', { autoAdvance: e.target.checked });
+  });
+  document.getElementById('draftAutoSkipOnTimeout').addEventListener('change', (e) => {
+    api('/api/draft', 'PATCH', { autoSkipOnTimeout: e.target.checked });
+  });
+  document.getElementById('draftFearlessEnabled').addEventListener('change', (e) => {
+    api('/api/draft', 'PATCH', { fearlessEnabled: e.target.checked });
+    toast(e.target.checked ? 'Fearless Draft (Global Ban) diaktifkan' : 'Fearless Draft dimatikan');
   });
   document.getElementById('draftSubtitleInput').addEventListener('change', (e) => {
     api('/api/draft', 'PATCH', { subtitle: e.target.value.trim() });
@@ -2226,6 +2458,7 @@ function bindEvents() {
   // Interactive Draft Board clicks (select slot, clear slot, swap hero) & IGN edits
   const handleDraftBoardClick = async (e) => {
     if (e.target.closest('.draft-ign-input')) return;
+    const strict = appState?.draft?.strictRules !== false;
     const clearBtn = e.target.closest('[data-draft-clear-side]');
     if (clearBtn) {
       e.stopPropagation();
@@ -2278,6 +2511,24 @@ function bindEvents() {
         renderDraftTab();
         return;
       }
+      if (strict) {
+        const d = appState?.draft || {};
+        const isCurrent = d.activeSide === side && d.activeType === type && Number(d.activeIndex) === idx;
+        if (!isCurrent) {
+          if (d.phase === 'adjust') {
+            toast('Fase Adjustment: gunakan tombol ⇄ untuk tukar hero, atau klik Kunci Draft.', true);
+          } else if (d.phase === 'done') {
+            toast('Draft sudah terkunci (READY).', true);
+          } else {
+            const sLbl = d.activeSide === 'B' ? 'RED SIDE' : 'BLUE SIDE';
+            toast(
+              `Mode Ketat: urutan sekarang adalah ${sLbl} ${(d.activeType || '').toUpperCase()} #${Number(d.activeIndex) + 1} (gunakan ↩ Undo untuk mundur).`,
+              true
+            );
+          }
+        }
+        return;
+      }
       draftSwapSource = null;
       await api('/api/draft', 'PATCH', {
         activeSide: side,
@@ -2318,10 +2569,20 @@ function bindEvents() {
     if (e.key !== 'Enter') return;
     e.preventDefault();
     const filtered = getFilteredHeroes();
+    if (filtered.length === 0) return;
     const usedMap = getDraftUsedHeroMap();
-    const pick = filtered.find((h) => !usedMap.has(String(h.name || '').toLowerCase())) || filtered[0];
-    if (pick) {
-      await assignHeroToActiveSlot(pick);
+    const strict = appState?.draft?.strictRules !== false;
+    const available = filtered.find((h) => !usedMap.has(String(h.name || '').toLowerCase()));
+    if (strict) {
+      if (!available) {
+        const first = filtered[0];
+        const info = usedMap.get(String(first.name || '').toLowerCase());
+        toast(`Hero ${first.name} ${info?.reason || 'sudah terpakai'}!`, true);
+        return;
+      }
+      await assignHeroToActiveSlot(available);
+    } else {
+      await assignHeroToActiveSlot(available || filtered[0]);
     }
   });
   document.getElementById('draftRoleFilterChips').addEventListener('click', (e) => {

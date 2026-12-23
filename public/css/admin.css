@@ -1918,6 +1918,76 @@ code {
 /* =========================================================
    DRAFT PICK / BANNING OPERATOR DESK
    ========================================================= */
+.draft-rule-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.draft-rule-badge.is-strict {
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  color: #6ee7b7;
+}
+
+.draft-rule-badge.is-free {
+  background: rgba(247, 166, 0, 0.18);
+  border: 1px solid rgba(247, 166, 0, 0.58);
+  color: #fde68a;
+}
+
+.draft-phase-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.draft-phase-step {
+  flex: 1 1 auto;
+  min-width: 78px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #0c0817;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-muted);
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.draft-phase-step.is-done {
+  background: rgba(16, 185, 129, 0.13);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+}
+
+.draft-phase-step.is-current {
+  background: rgba(225, 29, 72, 0.22);
+  border-color: rgba(244, 63, 94, 0.85);
+  color: #ffffff;
+}
+
+.draft-phase-step.is-current.is-pick {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(56, 189, 248, 0.8);
+  color: #e0f2fe;
+}
+
+.draft-phase-step.is-current.is-adjust {
+  background: rgba(247, 166, 0, 0.22);
+  border-color: rgba(247, 166, 0, 0.82);
+  color: #fef08a;
+}
+
 .draft-turn-bar {
   display: flex;
   flex-wrap: wrap;
@@ -2133,6 +2203,27 @@ code {
   box-shadow: 0 0 0 1px rgba(247, 166, 0, 0.7) !important;
 }
 
+.draft-pick-row.is-locked {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.draft-pick-row.is-locked:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #0d0819;
+}
+
+.draft-pick-row.is-completed {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.draft-lock-tag {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--text-muted);
+  padding: 2px 5px;
+}
+
 .draft-slot-idx {
   font-family: 'Chakra Petch', sans-serif;
   font-size: 11px;
@@ -2344,6 +2435,60 @@ code {
 .draft-ban-chip-del:hover {
   background: #ef4444;
   color: #ffffff;
+}
+
+.draft-ban-chip.is-locked {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.draft-ban-chip.is-skipped {
+  border-color: rgba(225, 29, 72, 0.45);
+  background: repeating-linear-gradient(
+    -35deg,
+    rgba(225, 29, 72, 0.14) 0,
+    rgba(225, 29, 72, 0.14) 6px,
+    rgba(10, 7, 18, 0.95) 6px,
+    rgba(10, 7, 18, 0.95) 12px
+  );
+}
+
+.draft-ban-chip.is-skipped .draft-ban-chip-code {
+  color: #fda4af;
+  font-size: 9.5px;
+}
+
+.draft-global-ban-bar {
+  margin-bottom: 10px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.draft-global-ban-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: #fde68a;
+}
+
+.draft-hero-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+  transform: none !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  background: #0b0715 !important;
+}
+
+.draft-hero-used-tag.is-global {
+  background: #d97706;
 }
 
 /* External Hero API Picker */
@@ -2855,9 +3000,20 @@ code {
   font-size: 12px;
 }
 
-.obs-dd-trigger:hover {
+.obs-dd-trigger:hover:not(:disabled) {
   border-color: rgba(247, 166, 0, 0.8);
   background: linear-gradient(180deg, #1f1638 0%, #110b22 100%);
+}
+
+.obs-dd-trigger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  pointer-events: auto;
 }
 
 .obs-dd-trigger.is-open,

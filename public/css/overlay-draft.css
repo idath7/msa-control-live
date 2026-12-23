@@ -497,6 +497,25 @@
   letter-spacing: 0.04em;
 }
 
+.draft-ban-slot.is-skipped {
+  background: linear-gradient(180deg, #130c18, #0a0810);
+  border-color: rgba(225, 29, 72, 0.34);
+}
+
+.draft-ban-skipped-label {
+  position: relative;
+  z-index: 4;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: rgba(253, 164, 175, 0.78);
+  text-transform: uppercase;
+  padding: 2px 6px;
+  background: rgba(10, 8, 16, 0.78);
+  border-radius: 3px;
+}
+
 .draft-ban-slot.has-hero::after {
   content: '';
   position: absolute;
@@ -525,7 +544,8 @@
   transform: rotate(-16deg);
 }
 
-.draft-ban-slot.has-hero .draft-ban-slash::before {
+.draft-ban-slot.has-hero .draft-ban-slash::before,
+.draft-ban-slot.is-skipped .draft-ban-slash::before {
   height: 2.5px;
   background: #e11d48;
   box-shadow: 0 0 6px rgba(225, 29, 72, 0.65);
@@ -660,11 +680,12 @@
 
 .draft-phase-text {
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(255, 255, 255, 0.86);
+  white-space: nowrap;
 }
 
 .draft-clock {
@@ -682,10 +703,26 @@
 }
 
 .draft-center-bottom {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
+}
+
+.draft-step-meter {
+  width: 132px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  border-radius: 99px;
+}
+
+.draft-step-meter-fill {
+  width: 0%;
+  height: 100%;
+  background: var(--draft-accent);
+  transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .draft-bo-badge {

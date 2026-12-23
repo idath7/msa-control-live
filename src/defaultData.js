@@ -33,16 +33,25 @@ function createDefaultDraftBans() {
     heroId: '',
     heroName: '',
     bannerUrl: '',
-    avatarUrl: ''
+    avatarUrl: '',
+    skipped: false
   }));
 }
 
 function createDefaultDraft() {
   return {
     visible: true,
+    strictRules: true, // Official MLBB turn-order + no duplicate/banned hero enforcement
+    autoSkipOnTimeout: true, // Auto mark NO BAN if ban timer reaches 0:00 in strict mode
+    fearlessEnabled: false, // Optional BO3/BO5 Fearless Draft (Global Ban from earlier games)
+    globalBannedHeroes: [], // [{ id, name, avatarUrl }]
     mode: 'tournament-10', // tournament-10 (5 bans/side) | ranked-6 (3 bans/side)
     firstPickSide: 'A', // A | B
     phase: 'ban', // idle | ban | pick | adjust | done
+    subPhase: 'BAN PHASE 1',
+    currentStep: 1,
+    completedSteps: 0,
+    totalSteps: 20,
     activeSide: 'A', // A | B | both | ''
     activeType: 'ban', // ban | pick | ''
     activeIndex: 0, // 0..4 | -1

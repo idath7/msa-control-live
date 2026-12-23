@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA OBS Live Broadcast Desk</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-draft1" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-draft2" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -692,22 +692,31 @@
                 <!-- CARD 1: DRAFT BOARD & TURN/TIMER CONTROL -->
                 <div class="card">
                   <div class="card-head">
-                    <div class="card-title">⚔️ Draft Pick / Banning Phase</div>
+                    <div class="card-title">
+                      <span>⚔️ Draft Pick / Banning Phase</span>
+                      <span class="draft-rule-badge is-strict" id="draftRuleBadge">🔒 MODE KETAT</span>
+                    </div>
                     <div class="btn-row">
                       <button type="button" class="btn btn-sm btn-green" id="btnToggleDraftMain">Tampilkan On-Air</button>
-                      <button type="button" class="btn btn-sm" id="btnDraftSwapFirstPick" title="Tukar tim pemegang 1st Pick (Blue / Red)">⇄ 1st Pick: BLUE</button>
+                      <button type="button" class="btn btn-sm" id="btnDraftSwapFirstPick" title="Tukar tim pemegang 1st Pick (Blue / Red) — hanya bisa sebelum draft mulai di Mode Ketat">⇄ 1st Pick: BLUE</button>
                       <button type="button" class="btn btn-sm btn-danger" id="btnDraftReset" title="Kosongkan semua Pick &amp; Ban">↺ Reset</button>
                       <a href="/overlay/draft" target="_blank" class="btn btn-sm">Buka ↗</a>
                     </div>
                   </div>
 
-                  <!-- TURN STATUS & COUNTDOWN STRIP -->
+                  <!-- OFFICIAL MLBB PHASE TIMELINE -->
+                  <div class="draft-phase-timeline" id="draftPhaseTimeline"></div>
+
+                  <!-- TURN STATUS, STRICT ACTIONS & COUNTDOWN STRIP -->
                   <div class="draft-turn-bar">
                     <div class="draft-turn-info">
-                      <span class="draft-turn-pill" id="draftActiveTurnLabel">BLUE • BAN #1</span>
-                      <span class="muted" style="font-size:11.5px;">Klik slot mana saja di papan bawah lalu klik hero untuk mengisi.</span>
+                      <span class="draft-turn-pill" id="draftActiveTurnLabel">BLUE • BAN #1 (1/20)</span>
+                      <span class="muted" id="draftTurnHelper" style="font-size:11.5px;">Urutan resmi aktif — pilih hero di bawah atau klik No Ban.</span>
                     </div>
                     <div class="draft-timer-controls">
+                      <button type="button" class="btn btn-xs" id="btnDraftUndo" title="Batalkan 1 langkah Ban/Pick terakhir secara berurutan">↩ Undo</button>
+                      <button type="button" class="btn btn-xs btn-danger" id="btnDraftSkipBan" title="Tandai slot Ban aktif sebagai NO BAN (sesuai aturan timer habis)">⊘ No Ban</button>
+                      <button type="button" class="btn btn-xs btn-primary" id="btnDraftFinalize" title="Kunci hasil Draft setelah semua 5 Pick selesai">✅ Kunci Draft</button>
                       <span class="draft-admin-clock" id="draftAdminClock">0:45</span>
                       <button type="button" class="btn btn-xs btn-green" data-draft-timer-action="start" title="Mulai Timer Draft">▶</button>
                       <button type="button" class="btn btn-xs" data-draft-timer-action="pause" title="Pause Timer">⏸</button>
@@ -724,6 +733,17 @@
                   </div>
 
                   <div class="form-grid-4" style="margin-top:10px; align-items:end;">
+                    <div class="toggle-row" style="min-height:38px;" title="Kunci urutan Ban/Pick resmi MLBB, cegah duplikat hero &amp; blokir hero yang sudah di-ban">
+                      <span class="toggle-label" style="font-size:12px;">🔒 Mode Ketat Resmi</span>
+                      <label class="switch"><input type="checkbox" id="draftStrictRules" /><span class="slider"></span></label>
+                    </div>
+                    <div class="field">
+                      <label>Mode Ban MLBB</label>
+                      <select class="select" id="draftModeSelect">
+                        <option value="tournament-10">Turnamen (10 Ban • 5/Tim)</option>
+                        <option value="ranked-6">Ranked (6 Ban • 3/Tim)</option>
+                      </select>
+                    </div>
                     <div class="field">
                       <label>Fase Tengah</label>
                       <select class="select" id="draftPhaseSelect">
@@ -735,22 +755,11 @@
                       </select>
                     </div>
                     <div class="field">
-                      <label>Mode Ban MLBB</label>
-                      <select class="select" id="draftModeSelect">
-                        <option value="tournament-10">Turnamen (10 Ban • 5/Tim)</option>
-                        <option value="ranked-6">Ranked (6 Ban • 3/Tim)</option>
-                      </select>
-                    </div>
-                    <div class="field">
                       <label>Tema Aksen</label>
                       <select class="select" id="draftAccentStyle">
                         <option value="esports-crimson">Esports Crimson &amp; Dark</option>
                         <option value="theme">Ikuti Warna Tema Profil</option>
                       </select>
-                    </div>
-                    <div class="toggle-row" style="min-height:38px;">
-                      <span class="toggle-label" style="font-size:12px;">Auto-Next Giliran</span>
-                      <label class="switch"><input type="checkbox" id="draftAutoAdvance" /><span class="slider"></span></label>
                     </div>
                   </div>
 
@@ -777,6 +786,18 @@
                     </div>
                   </div>
 
+                  <!-- FEARLESS / GLOBAL BAN ACTIVE STRIP -->
+                  <div class="draft-global-ban-bar" id="draftGlobalBanBar" style="display:none;">
+                    <div class="draft-global-ban-head">
+                      <span>🛡️ <b>Fearless Global Ban Aktif</b> — Hero game sebelumnya terkunci:</span>
+                      <div class="btn-row">
+                        <button type="button" class="btn btn-xs btn-primary" id="btnDraftNextFearlessGame">💾 Simpan Pick &amp; Game Berikutnya</button>
+                        <button type="button" class="btn btn-xs btn-danger" id="btnDraftClearGlobalBans">Kosongkan</button>
+                      </div>
+                    </div>
+                    <div class="chip-group" id="draftGlobalBanChips"></div>
+                  </div>
+
                   <div class="draft-hero-toolbar">
                     <div class="draft-search-wrap">
                       <input type="text" class="input" id="draftHeroSearch" placeholder="Cari hero (mis. Fanny, Ling, Chou)... lalu tekan Enter untuk langsung kunci" autocomplete="off" />
@@ -798,13 +819,37 @@
                   </div>
                 </div>
 
-                <!-- CARD 3: DISPLAY OPTIONS & CUSTOM API URL -->
+                <!-- CARD 3: STRICT RULES, FEARLESS DRAFT, DISPLAY OPTIONS & CUSTOM API URL -->
                 <details class="card studio-accordion" id="draftAdvancedAccordion">
                   <summary class="accordion-summary">
-                    <span>⚙️ Opsi Tampilan Draft &amp; Custom Hero API Eksternal</span>
+                    <span>⚙️ Aturan Turnamen (Fearless / Timer), Opsi Tampilan &amp; Custom Hero API</span>
                     <span class="accordion-caret" aria-hidden="true">▾</span>
                   </summary>
                   <div class="accordion-body stack" style="gap:10px;">
+                    <div class="form-grid-3">
+                      <div class="toggle-row">
+                        <div>
+                          <div class="toggle-label">Auto-Next Giliran</div>
+                          <div class="toggle-sub">Otomatis lanjut ke slot berikutnya</div>
+                        </div>
+                        <label class="switch"><input type="checkbox" id="draftAutoAdvance" /><span class="slider"></span></label>
+                      </div>
+                      <div class="toggle-row">
+                        <div>
+                          <div class="toggle-label">Auto No-Ban saat 0:00</div>
+                          <div class="toggle-sub">Otomatis Skip Ban jika timer habis</div>
+                        </div>
+                        <label class="switch"><input type="checkbox" id="draftAutoSkipOnTimeout" /><span class="slider"></span></label>
+                      </div>
+                      <div class="toggle-row">
+                        <div>
+                          <div class="toggle-label">🛡️ Fearless Draft (Global Ban)</div>
+                          <div class="toggle-sub">Kunci hero game sebelumnya di BO3/BO5</div>
+                        </div>
+                        <label class="switch"><input type="checkbox" id="draftFearlessEnabled" /><span class="slider"></span></label>
+                      </div>
+                    </div>
+
                     <div class="form-grid-2">
                       <div class="field">
                         <label>Sub-Judul Event Tengah</label>
@@ -1762,6 +1807,6 @@
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-draft1"></script>
+  <script type="module" src="/js/admin.js?v=20261223-draft2"></script>
 </body>
 </html>

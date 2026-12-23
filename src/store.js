@@ -166,13 +166,25 @@ class StateStore {
           heroId: String(slot.heroId || ''),
           heroName: String(slot.heroName || ''),
           bannerUrl: String(slot.bannerUrl || ''),
-          avatarUrl: String(slot.avatarUrl || '')
+          avatarUrl: String(slot.avatarUrl || ''),
+          skipped: Boolean(slot.skipped)
         };
       });
     s.draft.picksA = normPickArr(s.draft.picksA);
     s.draft.picksB = normPickArr(s.draft.picksB);
     s.draft.bansA = normBanArr(s.draft.bansA);
     s.draft.bansB = normBanArr(s.draft.bansB);
+    s.draft.globalBannedHeroes = Array.isArray(s.draft.globalBannedHeroes)
+      ? s.draft.globalBannedHeroes
+          .map((g) => ({
+            id: String(g?.id || ''),
+            name: String(g?.name || '').trim(),
+            avatarUrl: String(g?.avatarUrl || '')
+          }))
+          .filter((g) => g.name)
+      : [];
+    const expectedTotal = s.draft.mode === 'ranked-6' ? 16 : 20;
+    s.draft.totalSteps = expectedTotal;
 
     // Clamp scores to valid range based on bestOf
     const maxWins = Math.ceil((Number(s.live.bestOf) || 3) / 2);
