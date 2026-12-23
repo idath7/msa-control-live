@@ -332,16 +332,16 @@ async function main() {
           dockStyle: 'gold-esports',
           dockMaxCards: 3,
           dockPromoEnabled: true,
-          dockPromoTitle: 'FRIEND FEST',
-          dockPromoTime: '13:10 GMT+7',
+          dockPromoTitle: 'SHOWMATCH',
+          dockPromoTime: '13:10 WIB',
           dockPromoSubtitle: 'BEST OF 3'
         })
       })
     ).json();
     assert.strictEqual(st.waiting.layoutMode, 'broadcast-dock');
-    assert.strictEqual(st.waiting.dockPromoTitle, 'FRIEND FEST');
+    assert.strictEqual(st.waiting.dockPromoTitle, 'SHOWMATCH');
     assert.strictEqual(st.waiting.dockTimezone, 'GMT+7');
-    console.log('[Verify] PASS: Waiting animation, video frame layout, broadcast-dock (M7/MPL) & HTTP 206 video streaming');
+    console.log('[Verify] PASS: Waiting animation, video frame layout, broadcast-dock & HTTP 206 video streaming');
 
     // 5e. Bulk VS matchup & team auto-import (Excel TSV, plain VS, deduplication, auto-time)
     const vsText = [

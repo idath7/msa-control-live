@@ -117,7 +117,7 @@
         </div>
       </div>
 
-      <!-- FULLSCREEN BROADCAST DOCK OVERLAY (Gaya M7 / MPL — Lower Edge Countdown + Ornate Match Cards) -->
+      <!-- FULLSCREEN BROADCAST DOCK OVERLAY (Lower Edge Countdown + Ornate Match Cards) -->
       <div class="dock-vignette" id="dockVignette"></div>
       <div class="broadcast-dock dock-style-gold-esports" id="broadcastDock">
         <div class="dock-countdown-block">
@@ -415,7 +415,7 @@
           .join('');
       }
 
-      // Render Broadcast Dock (Gaya M7 / MPL)
+      // Render Broadcast Dock (Fullscreen Lower Edge Countdown + Match Cards)
       const dockRoot = document.getElementById('broadcastDock');
       const dockStyle = waiting.dockStyle === 'theme' ? 'theme' : 'gold-esports';
       dockRoot.className = `broadcast-dock dock-style-${dockStyle}`;

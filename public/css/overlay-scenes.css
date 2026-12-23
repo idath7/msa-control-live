@@ -1670,7 +1670,7 @@
 
 
 /* =========================================================
-   WAITING LAYOUT 4: FULLSCREEN BROADCAST DOCK (GAYA M7 / MPL)
+   WAITING LAYOUT 4: FULLSCREEN BROADCAST DOCK (LOWER EDGE)
    Fullscreen video / transparent OBS canvas + Lower-Edge Gold Countdown & Ornate Match Cards
    ========================================================= */
 
@@ -1893,7 +1893,7 @@
   text-align: center;
 }
 
-/* Promo / Segment Card (like FRIEND FEST / 13:10 GMT+7 / BEST OF 3) */
+/* Promo / Segment Card (e.g. OPENING / 13:10 WIB / BEST OF 3) */
 .dock-card.is-promo .dock-card-inner {
   gap: 5px;
 }

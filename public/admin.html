@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA OBS Live Broadcast Desk</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-desk2" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-desk3" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -534,7 +534,7 @@
                         <option value="standard">Standar (Countdown + Jadwal)</option>
                         <option value="video-frame">Split Frame Video 16:9 (Kiri Video + Kanan Info)</option>
                         <option value="video-focus">Fokus Video Besar 16:9 (Atas Video + Bar Bawah)</option>
-                        <option value="broadcast-dock">Fullscreen Video + Bar Bawah (Gaya M7 / MPL)</option>
+                        <option value="broadcast-dock">Fullscreen Video + Dock Bawah (Esports Broadcast)</option>
                       </select>
                     </div>
                   </div>
@@ -592,9 +592,9 @@
                     </div>
                   </div>
 
-                  <!-- BROADCAST DOCK SETTINGS (M7 / MPL) -->
+                  <!-- BROADCAST DOCK SETTINGS -->
                   <div id="waitDockConfigBox" class="inset-panel inset-gold stack" style="display:none; gap:10px;">
-                    <div class="inset-title-gold">✨ PENGATURAN BAR BAWAH FULLSCREEN (GAYA M7 / MPL)</div>
+                    <div class="inset-title-gold">✨ PENGATURAN DOCK BAWAH FULLSCREEN</div>
                     <div class="form-grid-2">
                       <div class="field">
                         <label>Teks Atas Countdown</label>
@@ -609,7 +609,7 @@
                       <div class="field">
                         <label>Gaya Warna Bar</label>
                         <select class="select" id="waitDockStyle">
-                          <option value="gold-esports">Emas &amp; Merah Mewah (Gaya M7)</option>
+                          <option value="gold-esports">Emas &amp; Merah Broadcast</option>
                           <option value="theme">Ikuti Warna Tema Turnamen</option>
                         </select>
                       </div>
@@ -626,14 +626,14 @@
                     <div class="toggle-row">
                       <div>
                         <div class="toggle-label">Kartu Promo / Segmen Khusus (Slot 1)</div>
-                        <div class="toggle-sub">Contoh: FRIEND FEST / SHOWMATCH / OPENING</div>
+                        <div class="toggle-sub">Contoh: OPENING / SHOWMATCH / CEREMONY</div>
                       </div>
                       <label class="switch"><input type="checkbox" id="waitDockPromoEnabled" /><span class="slider"></span></label>
                     </div>
                     <div id="waitDockPromoFields" class="form-grid-3" style="display:none;">
                       <div class="field">
                         <label>Judul Segmen</label>
-                        <input type="text" class="input" id="waitDockPromoTitle" placeholder="FRIEND FEST" />
+                        <input type="text" class="input" id="waitDockPromoTitle" placeholder="SHOWMATCH / OPENING" />
                       </div>
                       <div class="field">
                         <label>Jam / Info</label>
@@ -1562,6 +1562,6 @@
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-desk2"></script>
+  <script type="module" src="/js/admin.js?v=20261223-desk3"></script>
 </body>
 </html>
