@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS In-Game Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-cinema1" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-weight1" />
   <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261223-cinema1" />
 </head>
 <body data-scene="ingame">
@@ -388,9 +388,12 @@
       if (cfg.shadow) el.classList.add('has-shadow');
     }
 
-    function applyCustomTextStyle(textEl, cfg) {
+    function applyCustomTextStyle(textEl, cfg, defaultWeight = 600) {
       if (!textEl || !cfg) return;
+      const w = Number(cfg.fontWeight);
+      const safeWeight = Number.isFinite(w) && w >= 400 && w <= 900 ? Math.round(w / 100) * 100 : defaultWeight;
       textEl.style.color = cfg.color || '#ffffff';
+      textEl.style.fontWeight = String(safeWeight);
       textEl.style.fontStyle = cfg.italic ? 'italic' : 'normal';
     }
 
@@ -514,7 +517,11 @@
           }
           return s + '</div>';
         })();
-        const numHtml = `<span class="custom-score-num" style="font-size:${Number(cfg?.fontSize) || 34}px; color:${escapeHtml(cfg?.color || '#ffffff')};">${score}</span>`;
+        const scoreWeight = (() => {
+          const w = Number(cfg?.fontWeight);
+          return Number.isFinite(w) && w >= 400 && w <= 900 ? Math.round(w / 100) * 100 : 800;
+        })();
+        const numHtml = `<span class="custom-score-num" style="font-size:${Number(cfg?.fontSize) || 34}px; font-weight:${scoreWeight}; font-style:${cfg?.italic ? 'italic' : 'normal'}; color:${escapeHtml(cfg?.color || '#ffffff')};">${score}</span>`;
         if (style === 'numbers') container.innerHTML = `<div class="custom-score-wrap">${numHtml}</div>`;
         else if (style === 'both') container.innerHTML = `<div class="custom-score-wrap">${reverse ? numHtml + pipHtml : pipHtml + numHtml}</div>`;
         else container.innerHTML = `<div class="custom-score-wrap">${pipHtml}</div>`;
@@ -536,7 +543,7 @@
       applyCustomSlotBox(document.getElementById('cSlotCaster'), slots.caster, live.showCasterBar !== false, true);
       const cstEl = document.getElementById('cTextCaster');
       cstEl.textContent = `${slots.caster?.prefix ?? ''}${live.casterText || ''}`;
-      applyCustomTextStyle(cstEl, slots.caster);
+      applyCustomTextStyle(cstEl, slots.caster, 700);
     }
 
     function applyScoreboardVisibilityWithEntrance(shouldShow) {

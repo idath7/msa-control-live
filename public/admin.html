@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA Control Desk — Broadcast Console</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-onair1" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-weight1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -2008,6 +2008,17 @@ Content-Type: application/json
                     </div>
                     <div class="form-grid-2">
                       <div class="field">
+                        <label>Ketebalan Font</label>
+                        <select class="select" id="slotFontWeightInput">
+                          <option value="400">Regular (400)</option>
+                          <option value="500">Medium (500)</option>
+                          <option value="600">SemiBold (600)</option>
+                          <option value="700">Bold (700)</option>
+                          <option value="800">ExtraBold (800)</option>
+                          <option value="900">Black (900)</option>
+                        </select>
+                      </div>
+                      <div class="field">
                         <label>Perataan</label>
                         <select class="select" id="slotAlignInput">
                           <option value="left">Kiri</option>
@@ -2015,10 +2026,10 @@ Content-Type: application/json
                           <option value="right">Kanan</option>
                         </select>
                       </div>
-                      <div class="field" id="slotPrefixField">
-                        <label>Prefix</label>
-                        <input type="text" class="input" id="slotPrefixInput" placeholder="Kosong jika di PNG" />
-                      </div>
+                    </div>
+                    <div class="field" id="slotPrefixField">
+                      <label>Prefix</label>
+                      <input type="text" class="input" id="slotPrefixInput" placeholder="Kosong jika di PNG" />
                     </div>
                     <div class="form-grid-2">
                       <div class="toggle-row">
@@ -2424,6 +2435,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-onair1"></script>
+  <script type="module" src="/js/admin.js?v=20261223-weight1"></script>
 </body>
 </html>

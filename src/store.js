@@ -93,7 +93,7 @@ class StateStore {
       ...s,
       activeProfile,
       serverTime: Date.now(),
-      serverVersion: '20261223-onair1'
+      serverVersion: '20261223-weight1'
     };
   }
 

@@ -30,7 +30,7 @@ const {
   tickIngameHud
 } = require('./src/ingameHudEngine');
 
-const SERVER_VERSION = '20261223-onair1';
+const SERVER_VERSION = '20261223-weight1';
 
 const PORT = Number(process.env.PORT) || 3456;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -1509,7 +1509,14 @@ async function handleApi(req, res, parsedUrl) {
           p.customTemplate.slots = { ...(p.customTemplate.slots || {}) };
           for (const [k, v] of Object.entries(slots)) {
             if (v && typeof v === 'object') {
-              p.customTemplate.slots[k] = { ...(p.customTemplate.slots[k] || {}), ...v };
+              const sanitized = { ...v };
+              if (sanitized.fontWeight !== undefined) {
+                const fw = Number(sanitized.fontWeight);
+                sanitized.fontWeight = Number.isFinite(fw)
+                  ? Math.max(400, Math.min(900, Math.round(fw / 100) * 100))
+                  : 600;
+              }
+              p.customTemplate.slots[k] = { ...(p.customTemplate.slots[k] || {}), ...sanitized };
             }
           }
         }

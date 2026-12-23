@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-onair1');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-weight1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-onair1');
+    assert.strictEqual(initState.serverVersion, '20261223-weight1');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -248,6 +248,23 @@ async function main() {
     ).json();
     assert.strictEqual(patchedTpl.activeProfile.customTemplate.enabled, true);
     assert.strictEqual(patchedTpl.activeProfile.customTemplate.slots.teamAName.x, 510);
+    // Verify fontWeight clamping on custom template slot persistence
+    const fwPatchRes = await fetch(`${base}/api/profiles/${encodeURIComponent(initState.activeProfileId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customTemplate: {
+          slots: {
+            teamAName: { fontWeight: 400 },
+            scoreA: { fontWeight: 999 }
+          }
+        }
+      })
+    });
+    assert.strictEqual(fwPatchRes.status, 200);
+    const fwState = await fwPatchRes.json();
+    assert.strictEqual(fwState.activeProfile.customTemplate.slots.teamAName.fontWeight, 400);
+    assert.strictEqual(fwState.activeProfile.customTemplate.slots.scoreA.fontWeight, 900);
     console.log('[Verify] PASS: Native PSD->PNG conversion, SVG sanitization & custom template slot patching');
 
     // 5c. Batch & individual overlay visibility API

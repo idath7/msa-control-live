@@ -3,14 +3,14 @@
 function createDefaultCustomSlots() {
   return {
     teamALogo: { visible: true, x: 358, y: 13, w: 86, h: 86 },
-    teamAName: { visible: true, x: 498, y: 56, w: 325, h: 49, fontSize: 39, color: '#0f5a02', align: 'center', italic: false, shadow: false },
-    scoreA: { visible: true, x: 830, y: 56, w: 58, h: 49, fontSize: 34, color: '#4c3489', align: 'center', italic: false, shadow: false },
+    teamAName: { visible: true, x: 498, y: 56, w: 325, h: 49, fontSize: 39, fontWeight: 600, color: '#0f5a02', align: 'center', italic: false, shadow: false },
+    scoreA: { visible: true, x: 830, y: 56, w: 58, h: 49, fontSize: 34, fontWeight: 800, color: '#4c3489', align: 'center', italic: false, shadow: false },
     teamBLogo: { visible: true, x: 1476, y: 13, w: 86, h: 86 },
-    teamBName: { visible: true, x: 1097, y: 56, w: 325, h: 49, fontSize: 39, color: '#0f5a02', align: 'center', italic: false, shadow: false },
-    scoreB: { visible: true, x: 1032, y: 56, w: 58, h: 49, fontSize: 34, color: '#4c3489', align: 'center', italic: false, shadow: false },
-    day: { visible: true, x: 1768, y: 6, w: 118, h: 56, fontSize: 44, color: '#ffffff', align: 'center', italic: true, shadow: true, prefix: 'HARI ' },
-    stage: { visible: true, x: 1768, y: 66, w: 118, h: 52, fontSize: 24, color: '#f6b731', align: 'center', italic: true, shadow: true, prefix: 'BABAK ' },
-    caster: { visible: true, x: 1622, y: 128, w: 286, h: 28, fontSize: 16, color: '#ffffff', align: 'left', italic: false, shadow: true, prefix: '' }
+    teamBName: { visible: true, x: 1097, y: 56, w: 325, h: 49, fontSize: 39, fontWeight: 600, color: '#0f5a02', align: 'center', italic: false, shadow: false },
+    scoreB: { visible: true, x: 1032, y: 56, w: 58, h: 49, fontSize: 34, fontWeight: 800, color: '#4c3489', align: 'center', italic: false, shadow: false },
+    day: { visible: true, x: 1768, y: 6, w: 118, h: 56, fontSize: 44, fontWeight: 600, color: '#ffffff', align: 'center', italic: true, shadow: true, prefix: 'HARI ' },
+    stage: { visible: true, x: 1768, y: 66, w: 118, h: 52, fontSize: 24, fontWeight: 600, color: '#f6b731', align: 'center', italic: true, shadow: true, prefix: 'BABAK ' },
+    caster: { visible: true, x: 1622, y: 128, w: 286, h: 28, fontSize: 16, fontWeight: 700, color: '#ffffff', align: 'left', italic: false, shadow: true, prefix: '' }
   };
 }
 

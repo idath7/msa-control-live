@@ -8,7 +8,7 @@ import {
 import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-cinema1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-onair1';
+const EXPECTED_SERVER_VERSION = '20261223-weight1';
 
 // Exact layers that actually render on each overlay (prevents irrelevant / confusing buttons)
 const ONAIR_CONTEXTS = {
@@ -284,14 +284,14 @@ const SLOT_DEFS = [
 
 const DEFAULT_CUSTOM_SLOTS = {
   teamALogo: { visible: true, x: 358, y: 13, w: 86, h: 86 },
-  teamAName: { visible: true, x: 498, y: 56, w: 325, h: 49, fontSize: 39, color: '#0f5a02', align: 'center', italic: false, shadow: false },
-  scoreA: { visible: true, x: 830, y: 56, w: 58, h: 49, fontSize: 34, color: '#4c3489', align: 'center', italic: false, shadow: false },
+  teamAName: { visible: true, x: 498, y: 56, w: 325, h: 49, fontSize: 39, fontWeight: 600, color: '#0f5a02', align: 'center', italic: false, shadow: false },
+  scoreA: { visible: true, x: 830, y: 56, w: 58, h: 49, fontSize: 34, fontWeight: 800, color: '#4c3489', align: 'center', italic: false, shadow: false },
   teamBLogo: { visible: true, x: 1476, y: 13, w: 86, h: 86 },
-  teamBName: { visible: true, x: 1097, y: 56, w: 325, h: 49, fontSize: 39, color: '#0f5a02', align: 'center', italic: false, shadow: false },
-  scoreB: { visible: true, x: 1032, y: 56, w: 58, h: 49, fontSize: 34, color: '#4c3489', align: 'center', italic: false, shadow: false },
-  day: { visible: true, x: 1768, y: 6, w: 118, h: 56, fontSize: 44, color: '#ffffff', align: 'center', italic: true, shadow: true, prefix: 'HARI ' },
-  stage: { visible: true, x: 1768, y: 66, w: 118, h: 52, fontSize: 24, color: '#f6b731', align: 'center', italic: true, shadow: true, prefix: 'BABAK ' },
-  caster: { visible: true, x: 1622, y: 128, w: 286, h: 28, fontSize: 16, color: '#ffffff', align: 'left', italic: false, shadow: true, prefix: '' }
+  teamBName: { visible: true, x: 1097, y: 56, w: 325, h: 49, fontSize: 39, fontWeight: 600, color: '#0f5a02', align: 'center', italic: false, shadow: false },
+  scoreB: { visible: true, x: 1032, y: 56, w: 58, h: 49, fontSize: 34, fontWeight: 800, color: '#4c3489', align: 'center', italic: false, shadow: false },
+  day: { visible: true, x: 1768, y: 6, w: 118, h: 56, fontSize: 44, fontWeight: 600, color: '#ffffff', align: 'center', italic: true, shadow: true, prefix: 'HARI ' },
+  stage: { visible: true, x: 1768, y: 66, w: 118, h: 52, fontSize: 24, fontWeight: 600, color: '#f6b731', align: 'center', italic: true, shadow: true, prefix: 'BABAK ' },
+  caster: { visible: true, x: 1622, y: 128, w: 286, h: 28, fontSize: 16, fontWeight: 700, color: '#ffffff', align: 'left', italic: false, shadow: true, prefix: '' }
 };
 
 const BROADCAST_ACCENT_FIELDS = [
@@ -1813,7 +1813,9 @@ function renderSlotInspector() {
   document.getElementById('slotPrefixField').style.display = def.hasPrefix ? 'flex' : 'none';
 
   if (!isLogo) {
+    const defaultWeight = def.type === 'score' ? 800 : def.key === 'caster' ? 700 : 600;
     setInputSafe('slotFontSizeInput', Number(cfg.fontSize) || 32);
+    setInputSafe('slotFontWeightInput', String(Number(cfg.fontWeight) || defaultWeight));
     setInputSafe('slotColorInput', cfg.color || '#ffffff');
     setInputSafe('slotAlignInput', cfg.align || 'center');
     setInputSafe('slotPrefixInput', cfg.prefix ?? '');
@@ -1874,14 +1876,18 @@ function renderTemplateTab() {
     const sample = escapeHtml(getSlotSampleText(def.key));
     const justify = cfg.align === 'left' ? 'flex-start' : cfg.align === 'right' ? 'flex-end' : 'center';
     const fontStyle = cfg.italic ? 'italic' : 'normal';
+    const defaultWeight = def.type === 'score' ? 800 : def.key === 'caster' ? 700 : 600;
+    const fontWeight = Number(cfg.fontWeight) || defaultWeight;
+    const sampleFamily = def.type === 'score' ? `'Chakra Petch', sans-serif` : def.key === 'caster' ? `'Plus Jakarta Sans', sans-serif` : `'Big Shoulders Display', 'Barlow Condensed', sans-serif`;
     const color = def.type === 'logo' ? '#ffffff' : cfg.color || '#ffffff';
     const fz = def.type === 'logo' ? 20 : Math.min(Number(cfg.fontSize) || 32, Number(cfg.h) || 44);
+    const textShadow = cfg.shadow ? '0 2px 8px rgba(0,0,0,0.72), 0 1px 3px rgba(0,0,0,0.85)' : 'none';
     return `
       <div class="tpl-drag-slot ${hiddenCls} ${selCls}"
            data-slot-key="${def.key}"
            style="left:${Math.round(cfg.x)}px; top:${Math.round(cfg.y)}px; width:${Math.round(cfg.w)}px; height:${Math.round(cfg.h)}px; justify-content:${justify};">
         <span class="tpl-slot-tag">${escapeHtml(def.label)} (${Math.round(cfg.x)}, ${Math.round(cfg.y)})</span>
-        <span class="tpl-slot-sample" style="color:${escapeHtml(color)}; font-size:${fz}px; font-style:${fontStyle};">${sample}</span>
+        <span class="tpl-slot-sample" style="color:${escapeHtml(color)}; font-family:${sampleFamily}; font-size:${fz}px; font-weight:${fontWeight}; font-style:${fontStyle}; text-shadow:${textShadow};">${sample}</span>
         <div class="tpl-resize-handle" data-resize-slot="${def.key}" title="Tarik untuk ubah ukuran"></div>
       </div>`;
   }).join('');
@@ -4571,6 +4577,7 @@ function bindEvents() {
   bindSlotInput('slotWInput', 'w', (v) => Math.max(20, Math.min(1920, Number(v) || 100)));
   bindSlotInput('slotHInput', 'h', (v) => Math.max(16, Math.min(1080, Number(v) || 40)));
   bindSlotInput('slotFontSizeInput', 'fontSize', (v) => Math.max(10, Math.min(160, Number(v) || 32)));
+  bindSlotInput('slotFontWeightInput', 'fontWeight', (v) => Math.max(400, Math.min(900, Math.round((Number(v) || 600) / 100) * 100)));
   bindSlotInput('slotColorInput', 'color');
   bindSlotInput('slotAlignInput', 'align');
   bindSlotInput('slotPrefixInput', 'prefix');
