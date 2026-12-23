@@ -2257,7 +2257,7 @@
   font-family: var(--font-team-condensed);
   font-size: 31px;
   font-weight: 900;
-  font-style: italic;
+  font-style: normal;
   line-height: 1;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -2375,7 +2375,7 @@
   font-family: var(--font-team-condensed);
   font-size: 25px;
   font-weight: 900;
-  font-style: italic;
+  font-style: normal;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #ffffff;
@@ -2441,7 +2441,7 @@
   font-family: var(--font-team-condensed);
   font-size: 46px;
   font-weight: 900;
-  font-style: italic;
+  font-style: normal;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   background: linear-gradient(90deg, #fff6d6 0%, var(--dock-accent) 100%);

@@ -555,7 +555,6 @@ body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.
 body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-right .sponsor-name-fallback,
 body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-left .sponsor-name-fallback {
   font-size: 46px;
-  font-style: italic;
 }
 body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-top-left {
   top: 36px;
@@ -612,7 +611,6 @@ body[data-scene='roster'] .sponsor-layer .sponsor-logo-img {
 }
 body[data-scene='roster'] .sponsor-layer .sponsor-name-fallback {
   font-size: 28px;
-  font-style: italic;
 }
 body[data-scene='roster'] .sponsor-layer.pos-top-right {
   left: auto;
