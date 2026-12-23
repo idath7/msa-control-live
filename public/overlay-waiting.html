@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS Waiting / Break Screen</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-alpha1" />
-  <link rel="stylesheet" href="/css/overlay-scenes.css?v=20261223-alpha1" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-teamui2" />
+  <link rel="stylesheet" href="/css/overlay-scenes.css?v=20261223-teamui2" />
 </head>
 <body>
   <div class="stage-1080" id="stage">
@@ -188,10 +188,16 @@
         });
       });
       document.querySelectorAll('#dockCardsRow .dock-team-fullname').forEach((el) => {
-        autoFitSingleLine(el, { maxFontPx: 30, minFontPx: 18, minScaleX: 0.72, origin: 'left center' });
+        const isRight = el.closest('.dock-h-team.is-side-b') !== null;
+        autoFitSingleLine(el, {
+          maxFontPx: isRight || el.closest('.dock-h-team') ? 34 : 31,
+          minFontPx: 18,
+          minScaleX: 0.72,
+          origin: isRight ? 'right center' : 'left center'
+        });
       });
       document.querySelectorAll('#dockCardsRow .dock-tag-name').forEach((el) => {
-        autoFitSingleLine(el, { maxFontPx: 24, minFontPx: 14, minScaleX: 0.78, origin: 'center center' });
+        autoFitSingleLine(el, { maxFontPx: 25, minFontPx: 14, minScaleX: 0.78, origin: 'center center' });
       });
     }
 
@@ -431,13 +437,26 @@
         dockEmblem.innerHTML = `<span class="dock-meta-sep" aria-hidden="true"></span>`;
       }
 
+      function hexToRgbTuple(hex, fallback) {
+        const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(hex || '').trim());
+        if (!m) return fallback;
+        return `${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}`;
+      }
+
       const maxDockCards = Math.max(1, Math.min(4, Number(waiting.dockMaxCards) || 3));
       const dockTz = (waiting.dockTimezone || '').trim();
       const cardsHtml = [];
+      const promoSlotCount = waiting.dockPromoEnabled ? 1 : 0;
+      const remainingSlots = Math.max(0, maxDockCards - promoSlotCount);
+      const dockMatches = (state.matches || [])
+        .filter((m) => m.status === 'live' || m.status === 'upcoming')
+        .slice(0, remainingSlots);
+      const expectedTotalCards = promoSlotCount + (dockMatches.length > 0 ? dockMatches.length : remainingSlots > 0 ? 1 : 0);
+      const useWideHorizontalFull = dockNameMode === 'full' && expectedTotalCards <= 2;
 
       if (waiting.dockPromoEnabled) {
         cardsHtml.push(`
-          <div class="dock-card is-promo" style="--card-idx:${cardsHtml.length};">
+          <div class="dock-card is-promo" style="--card-idx:0;">
             <span class="dock-card-sheen" aria-hidden="true"></span>
             <div class="dock-card-inner">
               <div class="dock-card-head">
@@ -452,7 +471,14 @@
           </div>`);
       }
 
-      function buildDockMatchCard({ stage, bestOf, timeText, isLive, idx, nameA, shortA, logoHtmlA, scoreA, nameB, shortB, logoHtmlB, scoreB }) {
+      function buildDockMatchCard({ stage, bestOf, timeText, isLive, idx, nameA, shortA, colorA, logoHtmlA, scoreA, nameB, shortB, colorB, logoHtmlB, scoreB }) {
+        const sA = Number(scoreA) || 0;
+        const sB = Number(scoreB) || 0;
+        const leadA = sA > sB ? 'is-leading' : sA < sB ? 'is-trailing' : '';
+        const leadB = sB > sA ? 'is-leading' : sB < sA ? 'is-trailing' : '';
+        const rgbA = hexToRgbTuple(colorA, '56, 189, 248');
+        const rgbB = hexToRgbTuple(colorB, '229, 19, 126');
+        const colorStyle = `--card-idx:${idx}; --ta-rgb:${rgbA}; --tb-rgb:${rgbB};`;
         const badgeHtml = isLive
           ? `<span class="dock-card-badge is-live"><span class="dock-live-dot"></span>LIVE</span>`
           : `<span class="dock-card-badge">${escapeHtml(timeText)}</span>`;
@@ -460,26 +486,25 @@
 
         if (dockNameMode === 'short') {
           return `
-            <div class="dock-card is-short ${isLive ? 'is-live' : ''}" style="--card-idx:${idx};">
+            <div class="dock-card is-short ${isLive ? 'is-live' : ''}" style="${colorStyle}">
               <span class="dock-card-sheen" aria-hidden="true"></span>
-              <span class="dock-side-tint left" aria-hidden="true"></span>
-              <span class="dock-side-tint right" aria-hidden="true"></span>
+              <span class="dock-diag-split" aria-hidden="true"></span>
               <div class="dock-card-inner">
                 <div class="dock-card-head">
                   <span class="dock-card-stage">${escapeHtml(stage)} <span class="dock-head-sep">•</span> ${metaRight}</span>
                   ${badgeHtml}
                 </div>
                 <div class="dock-short-vs">
-                  <div class="dock-short-team">
+                  <div class="dock-short-team is-side-a ${leadA}">
                     <div class="dock-team-logo">${logoHtmlA}</div>
                     <div class="dock-tag-wrap"><span class="dock-tag-name">${escapeHtml(shortA)}</span></div>
                   </div>
-                  <div class="dock-short-score">
-                    <span class="dock-score-num">${Number(scoreA) || 0}</span>
+                  <div class="dock-vs-center">
+                    <span class="dock-score-num ${leadA}">${sA}</span>
                     <span class="dock-score-vs">VS</span>
-                    <span class="dock-score-num">${Number(scoreB) || 0}</span>
+                    <span class="dock-score-num ${leadB}">${sB}</span>
                   </div>
-                  <div class="dock-short-team">
+                  <div class="dock-short-team is-side-b ${leadB}">
                     <div class="dock-team-logo">${logoHtmlB}</div>
                     <div class="dock-tag-wrap"><span class="dock-tag-name">${escapeHtml(shortB)}</span></div>
                   </div>
@@ -488,35 +513,60 @@
             </div>`;
         }
 
+        if (useWideHorizontalFull) {
+          return `
+            <div class="dock-card is-full-wide ${isLive ? 'is-live' : ''}" style="${colorStyle}">
+              <span class="dock-card-sheen" aria-hidden="true"></span>
+              <span class="dock-diag-split" aria-hidden="true"></span>
+              <div class="dock-card-inner">
+                <div class="dock-card-head">
+                  <span class="dock-card-stage">${escapeHtml(stage)} <span class="dock-head-sep">•</span> ${metaRight}</span>
+                  ${badgeHtml}
+                </div>
+                <div class="dock-h-vs">
+                  <div class="dock-h-team is-side-a ${leadA}">
+                    <div class="dock-h-logo">${logoHtmlA}</div>
+                    <div class="dock-name-wrap"><span class="dock-team-fullname">${escapeHtml(nameA)}</span></div>
+                  </div>
+                  <div class="dock-vs-center">
+                    <span class="dock-score-num ${leadA}">${sA}</span>
+                    <span class="dock-score-vs">VS</span>
+                    <span class="dock-score-num ${leadB}">${sB}</span>
+                  </div>
+                  <div class="dock-h-team is-side-b ${leadB}">
+                    <div class="dock-name-wrap"><span class="dock-team-fullname">${escapeHtml(nameB)}</span></div>
+                    <div class="dock-h-logo">${logoHtmlB}</div>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }
+
         return `
-          <div class="dock-card is-full ${isLive ? 'is-live' : ''}" style="--card-idx:${idx};">
+          <div class="dock-card is-full-stack ${isLive ? 'is-live' : ''}" style="${colorStyle}">
             <span class="dock-card-sheen" aria-hidden="true"></span>
+            <span class="dock-stack-wash" aria-hidden="true"></span>
             <div class="dock-card-inner">
               <div class="dock-card-head">
                 <span class="dock-card-stage">${escapeHtml(stage)} <span class="dock-head-sep">•</span> ${metaRight}</span>
                 ${badgeHtml}
               </div>
-              <div class="dock-rows">
-                <div class="dock-team-row is-side-a">
-                  <div class="dock-team-logo-sm">${logoHtmlA}</div>
+              <div class="dock-ribbons">
+                <div class="dock-ribbon is-side-a ${leadA}">
+                  <div class="dock-ribbon-logo">${logoHtmlA}</div>
                   <div class="dock-name-wrap"><span class="dock-team-fullname">${escapeHtml(nameA)}</span></div>
-                  <div class="dock-row-score">${Number(scoreA) || 0}</div>
+                  <div class="dock-ribbon-score"><span>${sA}</span></div>
                 </div>
-                <div class="dock-row-divider" aria-hidden="true"></div>
-                <div class="dock-team-row is-side-b">
-                  <div class="dock-team-logo-sm">${logoHtmlB}</div>
+                <div class="dock-ribbon-vs-line" aria-hidden="true"><span class="dock-mini-vs">VS</span></div>
+                <div class="dock-ribbon is-side-b ${leadB}">
+                  <div class="dock-ribbon-logo">${logoHtmlB}</div>
                   <div class="dock-name-wrap"><span class="dock-team-fullname">${escapeHtml(nameB)}</span></div>
-                  <div class="dock-row-score">${Number(scoreB) || 0}</div>
+                  <div class="dock-ribbon-score"><span>${sB}</span></div>
                 </div>
               </div>
             </div>
           </div>`;
       }
-
-      const remainingSlots = Math.max(0, maxDockCards - cardsHtml.length);
-      const dockMatches = (state.matches || [])
-        .filter((m) => m.status === 'live' || m.status === 'upcoming')
-        .slice(0, remainingSlots);
 
       if (dockMatches.length === 0 && remainingSlots > 0) {
         const nameA = (live.teamAName || 'TIM A').toUpperCase();
@@ -532,10 +582,12 @@
             idx: cardsHtml.length,
             nameA,
             shortA,
+            colorA: teamA?.color || '#38bdf8',
             logoHtmlA: renderTeamLogoHtml(live.teamALogo, profile.defaultTeamLogoUrl, shortA),
             scoreA: live.scoreA,
             nameB,
             shortB,
+            colorB: teamB?.color || '#e5137e',
             logoHtmlB: renderTeamLogoHtml(live.teamBLogo, profile.defaultTeamLogoUrl, shortB),
             scoreB: live.scoreB
           })
@@ -560,10 +612,12 @@
               idx: cardsHtml.length,
               nameA,
               shortA,
+              colorA: tA?.color || '#38bdf8',
               logoHtmlA: renderTeamLogoHtml(tA?.logoUrl || '', profile.defaultTeamLogoUrl, shortA),
               scoreA: m.scoreA,
               nameB,
               shortB,
+              colorB: tB?.color || '#e5137e',
               logoHtmlB: renderTeamLogoHtml(tB?.logoUrl || '', profile.defaultTeamLogoUrl, shortB),
               scoreB: m.scoreB
             })
