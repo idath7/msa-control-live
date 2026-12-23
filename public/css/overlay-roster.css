@@ -306,6 +306,95 @@
   100% { transform: translateY(1160px); }
 }
 
+/* ---------- 5. STUDIO WHITE / LIGHT MINIMALIST CANVAS ---------- */
+.roster-bg-stage.bg-anim-light-white {
+  background:
+    radial-gradient(circle at 18% 22%, rgba(56, 189, 248, 0.08) 0%, transparent 46%),
+    radial-gradient(circle at 82% 22%, rgba(225, 29, 72, 0.07) 0%, transparent 46%),
+    linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+}
+
+.roster-bg-stage.bg-anim-light-white::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+  pointer-events: none;
+}
+
+.roster-bg-stage.bg-anim-light-motion {
+  background:
+    radial-gradient(circle at 18% 24%, rgba(56, 189, 248, 0.11) 0%, transparent 48%),
+    radial-gradient(circle at 82% 24%, rgba(225, 29, 72, 0.09) 0%, transparent 48%),
+    linear-gradient(180deg, #ffffff 0%, #eef2f7 100%);
+}
+
+.roster-bg-stage.bg-anim-light-motion .fx-light {
+  display: block;
+  z-index: 3;
+}
+
+.light-studio-grid {
+  position: absolute;
+  inset: -64px;
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+  background-size: 72px 72px;
+  animation: lightGridDrift 18s linear infinite;
+}
+
+.light-studio-sweep {
+  position: absolute;
+  top: -15%;
+  left: -30%;
+  width: 28%;
+  height: 130%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.72) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  animation: lightSweepRun 9s ease-in-out infinite;
+}
+
+.light-studio-orb {
+  position: absolute;
+  width: 680px;
+  height: 680px;
+  border-radius: 50%;
+  filter: blur(90px);
+}
+.light-studio-orb.left {
+  top: 8%;
+  left: -8%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, transparent 70%);
+  animation: auraBreatheLeft 10s ease-in-out infinite alternate;
+}
+.light-studio-orb.right {
+  bottom: -6%;
+  right: -8%;
+  background: radial-gradient(circle, rgba(225, 29, 72, 0.14) 0%, transparent 70%);
+  animation: auraBreatheRight 10.5s ease-in-out infinite alternate;
+}
+
+@keyframes lightGridDrift {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(72px, 72px, 0); }
+}
+
+@keyframes lightSweepRun {
+  0% { transform: translateX(0) skewX(-20deg); opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.9; }
+  100% { transform: translateX(520%) skewX(-20deg); opacity: 0; }
+}
+
 .roster-canvas.is-hidden .roster-bg-stage * {
   animation-play-state: paused !important;
 }
@@ -420,29 +509,67 @@
     opacity 0.2s ease var(--exit-delay, 0s);
 }
 
-/* Card Backdrop Themes (refined & restrained — zero garish neon) */
+/* Card Backdrop Themes — Bright & Vivid Restored + Clean White + Obsidian Dark */
 .roster-canvas.card-theme-gold .player-card {
-  background: linear-gradient(180deg, #272118 0%, #16131a 60%, #0a090f 100%);
+  background: linear-gradient(180deg, #fff9c4 0%, #ffe066 56%, #f59e0b 100%);
+  border-color: rgba(245, 158, 11, 0.45);
 }
 
-.roster-canvas.card-theme-theme .player-card {
-  background: linear-gradient(180deg, rgba(45, 18, 84, 0.85) 0%, #120d20 65%, #09080e 100%);
+.roster-canvas.card-theme-white .player-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 58%, #e2e8f0 100%);
+  border-color: rgba(15, 23, 42, 0.16);
 }
 
 .roster-canvas.card-theme-blue-red .roster-cards-left .player-card {
-  background: linear-gradient(180deg, #102033 0%, #0d1422 62%, #09080e 100%);
+  background: linear-gradient(180deg, #7dd3fc 0%, #2563eb 58%, #1e3a8a 100%);
+  border-color: rgba(56, 189, 248, 0.42);
 }
 
 .roster-canvas.card-theme-blue-red .roster-cards-right .player-card {
-  background: linear-gradient(180deg, #2b111c 0%, #190c14 62%, #09080e 100%);
+  background: linear-gradient(180deg, #fda4af 0%, #e11d48 58%, #881337 100%);
+  border-color: rgba(244, 63, 94, 0.42);
 }
 
 .roster-canvas.card-theme-team .roster-cards-left .player-card {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--team-a-color, #0ea5e9) 34%, #0f111a) 0%, #0c0d14 70%, #08070d 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--team-a-color, #0ea5e9) 34%, #ffffff) 0%,
+    var(--team-a-color, #0ea5e9) 64%,
+    color-mix(in srgb, var(--team-a-color, #0ea5e9) 62%, #0f172a) 100%
+  );
 }
 
 .roster-canvas.card-theme-team .roster-cards-right .player-card {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--team-b-color, #ef4444) 34%, #0f111a) 0%, #0c0d14 70%, #08070d 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--team-b-color, #ef4444) 34%, #ffffff) 0%,
+    var(--team-b-color, #ef4444) 64%,
+    color-mix(in srgb, var(--team-b-color, #ef4444) 62%, #0f172a) 100%
+  );
+}
+
+.roster-canvas.card-theme-theme .player-card {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent, #facc15) 38%, #ffffff) 0%,
+    var(--theme-primary, #5b21b6) 66%,
+    #140d26 100%
+  );
+}
+
+.roster-canvas.card-theme-dark .player-card {
+  background: linear-gradient(180deg, #1d1b2b 0%, #111018 70%, #09080e 100%);
+  border-color: var(--rs-border);
+}
+
+/* Crisp dark silhouette placeholder on bright yellow & white cards */
+.roster-canvas.card-theme-gold .player-placeholder,
+.roster-canvas.card-theme-white .player-placeholder {
+  color: rgba(15, 23, 42, 0.24);
+}
+.roster-canvas.card-theme-gold .player-placeholder-num,
+.roster-canvas.card-theme-white .player-placeholder-num {
+  color: rgba(15, 23, 42, 0.48);
 }
 
 /* Player Photo Framing */
@@ -701,4 +828,45 @@
 
 .roster-canvas.hide-score .roster-score-digit {
   display: none;
+}
+
+/* =========================================================
+   LIGHT CANVAS CONTRAST OVERRIDES (bgAnimation: light-white / light-motion)
+   Automatically flips VS, stage badge, and shadows to sharp dark ink
+   ========================================================= */
+.roster-canvas.is-light-bg .roster-center-vs {
+  color: #0f172a;
+}
+
+.roster-canvas.is-light-bg .roster-top-crest:has(svg) {
+  background: rgba(15, 23, 42, 0.92);
+  border-radius: 50%;
+  padding: 10px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+}
+
+.roster-canvas.is-light-bg .roster-game-tag {
+  color: #334155;
+}
+
+.roster-canvas.is-light-bg .roster-stage-pill {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(15, 23, 42, 0.14);
+  border-right: 3px solid var(--rs-accent);
+  color: #475569;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+.roster-canvas.is-light-bg .roster-stage-pill span.round {
+  color: #0f172a;
+}
+
+.roster-canvas.is-light-bg .player-card {
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.11);
+}
+
+.roster-canvas.is-light-bg .roster-team-footer {
+  background: rgba(15, 23, 42, 0.96);
+  border-color: rgba(15, 23, 42, 0.18);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
 }

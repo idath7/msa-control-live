@@ -12,9 +12,10 @@
   --br-accent: #e11d48;
   --br-blue: #38bdf8;
   --br-red: #f43f5e;
-  --br-muted: rgba(255, 255, 255, 0.62);
+  --br-muted: rgba(255, 255, 255, 0.64);
   --br-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --br-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --active-ticker-h: 0px;
 
   /* Classic profile theme fallbacks (preserved for Classic In-Game & Theme mode) */
   --wing-top: #f3767b;
@@ -64,33 +65,50 @@ body {
 }
 
 /* =========================================================
-   SHARED LOWER THIRD — MINIMALIST EDITORIAL SHUTTER
-   Unified with /overlay/draft: Flat obsidian, 1px hairline, 3px crimson rail
+   SHARED LOWER THIRD — SCENE-ADAPTIVE, TRANSPARENT OPTION & 5 ANIMATIONS
    ========================================================= */
 .lt-layer {
+  --lt-offset-x: 0px;
+  --lt-offset-y: 0px;
   position: absolute;
-  bottom: 58px;
+  bottom: calc(var(--active-ticker-h, 0px) + 32px);
   left: 56px;
   z-index: 60;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transform: translate3d(-28px, 0, 0);
+  transform: translate3d(var(--lt-offset-x), var(--lt-offset-y), 0);
   transition:
-    opacity 0.24s ease 0.06s,
+    opacity 0.26s ease 0.06s,
     transform 0.34s var(--br-ease-in) 0.04s,
+    bottom 0.42s var(--br-ease-out),
+    top 0.42s var(--br-ease-out),
     visibility 0s linear 0.38s;
 }
 
 .lt-layer.pos-bottom-center {
   left: 50%;
-  transform: translate3d(-50%, 24px, 0);
+  right: auto;
+  transform: translate3d(calc(-50% + var(--lt-offset-x)), var(--lt-offset-y), 0);
 }
 
 .lt-layer.pos-bottom-right {
   left: auto;
   right: 56px;
-  transform: translate3d(28px, 0, 0);
+}
+
+.lt-layer.pos-top-left {
+  bottom: auto;
+  top: 36px;
+  left: 56px;
+  right: auto;
+}
+
+.lt-layer.pos-top-right {
+  bottom: auto;
+  top: 36px;
+  left: auto;
+  right: 56px;
 }
 
 .lt-layer.visible {
@@ -98,8 +116,10 @@ body {
   visibility: visible;
   transform: translate3d(0, 0, 0);
   transition:
-    opacity 0.3s ease 0s,
+    opacity 0.32s ease 0s,
     transform 0.52s var(--br-ease-out) 0s,
+    bottom 0.42s var(--br-ease-out),
+    top 0.42s var(--br-ease-out),
     visibility 0s linear 0s;
 }
 
@@ -107,70 +127,191 @@ body {
   transform: translate3d(-50%, 0, 0);
 }
 
+/* ---------- SCENE-AWARE IDEAL POSITIONING ---------- */
+/* 1. IN-GAME: Compact, clears Corner Cams & Ticker; auto = safe bottom-center between cams */
+body[data-scene='ingame'] .lt-layer {
+  left: 24px;
+  bottom: calc(var(--active-ticker-h, 0px) + 22px);
+}
+body[data-scene='ingame'] .lt-layer.pos-bottom-right {
+  left: auto;
+  right: 24px;
+}
+body[data-scene='ingame'] .lt-layer.pos-top-left {
+  top: 132px;
+  left: 344px;
+}
+body[data-scene='ingame'] .lt-layer.pos-top-right {
+  top: 132px;
+  right: 24px;
+}
+body[data-scene='ingame'] .lt-layer.pos-auto {
+  left: 50%;
+  right: auto;
+  bottom: calc(var(--active-ticker-h, 0px) + 22px);
+  transform: translate3d(calc(-50% + var(--lt-offset-x)), var(--lt-offset-y), 0);
+}
+body[data-scene='ingame'] .lt-layer.pos-auto.visible {
+  transform: translate3d(-50%, 0, 0);
+}
+body[data-scene='ingame'] .stage-1080.has-corners .lt-layer.pos-bottom-left,
+body[data-scene='ingame'] .stage-1080.has-corners .lt-layer.pos-bottom-right {
+  bottom: 274px;
+}
+body[data-scene='ingame'] .lt-layer.lt-style-auto .lt-card {
+  min-width: 390px;
+  max-width: 720px;
+}
+body[data-scene='ingame'] .lt-layer.lt-style-auto .lt-body {
+  padding: 10px 22px 11px 16px;
+  gap: 3px;
+}
+body[data-scene='ingame'] .lt-layer.lt-style-auto .lt-title {
+  font-size: 31px;
+}
+body[data-scene='ingame'] .lt-layer.lt-style-auto .lt-subtitle {
+  font-size: 14px;
+}
+
+/* 2. WAITING: Standard/Video-Frame align to 76px grid; Video-Focus & Broadcast Dock NEVER collide with bottom bars! */
+body[data-scene='waiting'] .lt-layer {
+  left: 76px;
+  bottom: calc(var(--active-ticker-h, 0px) + 26px);
+}
+body[data-scene='waiting'] .lt-layer.pos-bottom-right {
+  left: auto;
+  right: 76px;
+}
+body[data-scene='waiting'] .lt-layer.pos-top-left {
+  top: 132px;
+  left: 76px;
+}
+body[data-scene='waiting'] .lt-layer.pos-top-right {
+  top: 132px;
+  right: 76px;
+}
+body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .lt-layer.pos-auto,
+body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .lt-layer.pos-bottom-left,
+body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .lt-layer.pos-bottom-center,
+body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .lt-layer.pos-bottom-right {
+  bottom: calc(var(--active-ticker-h, 0px) + 148px);
+}
+/* Broadcast Dock: auto & bottom-left/center/right automatically elevate cleanly to TOP-LEFT safe zone above video! */
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .lt-layer.pos-auto,
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .lt-layer.pos-top-left {
+  bottom: auto;
+  top: 36px;
+  left: 56px;
+  right: auto;
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .lt-layer.pos-top-right {
+  bottom: auto;
+  top: 36px;
+  left: auto;
+  right: 56px;
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .lt-layer.pos-bottom-left,
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .lt-layer.pos-bottom-center,
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .lt-layer.pos-bottom-right {
+  bottom: calc(var(--active-ticker-h, 0px) + 206px);
+}
+
+/* 3. DRAFT PICK: Auto sits cleanly in upper player-cam safe zone, never blocking 5v5 Pick/Ban deck! */
+body[data-scene='draft'] .lt-layer.pos-auto,
+body[data-scene='draft'] .lt-layer.pos-top-left {
+  bottom: auto;
+  top: 36px;
+  left: 56px;
+  right: auto;
+}
+body[data-scene='draft'] .lt-layer.pos-top-right {
+  bottom: auto;
+  top: 36px;
+  left: auto;
+  right: 56px;
+}
+body[data-scene='draft'] .lt-layer.pos-bottom-left,
+body[data-scene='draft'] .lt-layer.pos-bottom-center,
+body[data-scene='draft'] .lt-layer.pos-bottom-right {
+  bottom: 432px;
+}
+
+/* 4. ROSTER 5v5: Flush 84px grid, below team footers, clears Ticker cleanly */
+body[data-scene='roster'] .lt-layer {
+  left: 84px;
+  bottom: calc(var(--active-ticker-h, 0px) + 24px);
+}
+body[data-scene='roster'] .lt-layer.pos-bottom-right {
+  left: auto;
+  right: 84px;
+}
+body[data-scene='roster'] .lt-layer.pos-top-left {
+  top: 108px;
+  left: 84px;
+}
+body[data-scene='roster'] .lt-layer.pos-top-right {
+  top: 108px;
+  right: 84px;
+}
+body[data-scene='roster'] .lt-layer.lt-style-auto .lt-card {
+  min-width: 440px;
+  max-width: 760px;
+}
+body[data-scene='roster'] .lt-layer.lt-style-auto .lt-body {
+  padding: 11px 24px 12px 18px;
+}
+body[data-scene='roster'] .lt-layer.lt-style-auto .lt-title {
+  font-size: 32px;
+}
+
+/* 5. WINNER: Flush 76px grid, clears Ticker cleanly */
+body[data-scene='winner'] .lt-layer {
+  left: 76px;
+  bottom: calc(var(--active-ticker-h, 0px) + 28px);
+}
+body[data-scene='winner'] .lt-layer.pos-bottom-right {
+  left: auto;
+  right: 76px;
+}
+body[data-scene='winner'] .lt-layer.pos-top-left {
+  top: 132px;
+  left: 76px;
+}
+body[data-scene='winner'] .lt-layer.pos-top-right {
+  top: 132px;
+  right: 76px;
+}
+
+/* ---------- LOWER THIRD BASE CARD & STYLES ---------- */
 .lt-card {
   display: flex;
   align-items: stretch;
-  min-width: 480px;
-  max-width: 880px;
+  min-width: 460px;
+  max-width: 860px;
   background: var(--br-surface);
   border: 1px solid var(--br-border);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
   overflow: hidden;
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 0.3s var(--br-ease-in) 0s;
-}
-
-.lt-layer.pos-bottom-right .lt-card {
-  clip-path: inset(0 0 0 100%);
-}
-
-.lt-layer.pos-bottom-center .lt-card {
-  clip-path: inset(100% 0 0 0);
-}
-
-.lt-layer.visible .lt-card {
-  clip-path: inset(0 0 0 0);
-  transition: clip-path 0.52s var(--br-ease-out) 0s;
+  transition:
+    clip-path 0.34s var(--br-ease-in),
+    opacity 0.24s ease,
+    transform 0.34s var(--br-ease-in),
+    filter 0.28s ease;
 }
 
 .lt-accent-bar {
   width: 3px;
   flex: 0 0 3px;
   background: var(--br-accent);
+  transform-origin: top center;
 }
 
 .lt-body {
-  padding: 14px 28px 16px 20px;
+  padding: 14px 28px 15px 20px;
   display: flex;
   flex-direction: column;
   gap: 5px;
   min-width: 0;
-}
-
-.lt-badge,
-.lt-title,
-.lt-subtitle {
-  opacity: 0;
-  transform: translate3d(0, 8px, 0);
-  transition: opacity 0.2s ease 0s, transform 0.24s ease 0s;
-}
-
-.lt-layer.visible .lt-badge {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-  transition: opacity 0.28s ease 0.14s, transform 0.42s var(--br-ease-out) 0.14s;
-}
-
-.lt-layer.visible .lt-title {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-  transition: opacity 0.3s ease 0.2s, transform 0.44s var(--br-ease-out) 0.2s;
-}
-
-.lt-layer.visible .lt-subtitle {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-  transition: opacity 0.3s ease 0.26s, transform 0.44s var(--br-ease-out) 0.26s;
 }
 
 .lt-badge {
@@ -200,22 +341,175 @@ body {
 }
 
 .lt-subtitle {
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.74);
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 16px;
   font-weight: 500;
   line-height: 1.3;
 }
 
+/* Style 2: Minimal Bar (ultra-slim single editorial strip) */
+.lt-layer.lt-style-minimal-bar .lt-card {
+  min-width: 380px;
+  background: rgba(9, 8, 14, 0.88);
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+}
+.lt-layer.lt-style-minimal-bar .lt-body {
+  padding: 9px 22px 10px 14px;
+  gap: 2px;
+}
+.lt-layer.lt-style-minimal-bar .lt-badge {
+  background: transparent;
+  color: var(--br-accent);
+  padding: 0;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+}
+.lt-layer.lt-style-minimal-bar .lt-title {
+  font-size: 32px;
+}
+.lt-layer.lt-style-minimal-bar .lt-subtitle {
+  font-size: 14px;
+}
+
+/* Style 3: Light Clean (Putih Bersih Minimalis) */
+.lt-layer.lt-style-light-clean .lt-card {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+}
+.lt-layer.lt-style-light-clean .lt-title {
+  color: #09080e;
+}
+.lt-layer.lt-style-light-clean .lt-subtitle {
+  color: rgba(15, 23, 42, 0.72);
+}
+
+/* Style 4: Glass Frost (Tipis transparan dengan backdrop blur) */
+.lt-layer.lt-style-glass-frost .lt-card {
+  background: rgba(10, 9, 15, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+}
+
+/* Pure Alpha Transparent Background Override (transparentBg: true) */
+.lt-layer.lt-transparent .lt-card {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.lt-layer.lt-transparent .lt-body {
+  padding: 4px 12px 4px 16px;
+}
+.lt-layer.lt-transparent .lt-title {
+  color: #ffffff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85), 0 1px 3px rgba(0, 0, 0, 0.95);
+}
+.lt-layer.lt-transparent .lt-subtitle {
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+.lt-layer.lt-transparent.lt-style-light-clean .lt-title {
+  color: #ffffff;
+}
+.lt-layer.lt-transparent.lt-style-light-clean .lt-subtitle {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* ---------- 5 CHOOSABLE LOWER THIRD IN/OUT ANIMATIONS ---------- */
+.lt-badge,
+.lt-title,
+.lt-subtitle {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition: opacity 0.2s ease 0s, transform 0.24s ease 0s;
+}
+.lt-layer.visible .lt-badge {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.28s ease 0.12s, transform 0.42s var(--br-ease-out) 0.12s;
+}
+.lt-layer.visible .lt-title {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.3s ease 0.18s, transform 0.44s var(--br-ease-out) 0.18s;
+}
+.lt-layer.visible .lt-subtitle {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.3s ease 0.24s, transform 0.44s var(--br-ease-out) 0.24s;
+}
+
+/* Animation 1: SHUTTER WIPE (Default — Draft Pick DNA) */
+.lt-layer.lt-anim-shutter { --lt-offset-x: -18px; }
+.lt-layer.lt-anim-shutter.pos-bottom-right,
+.lt-layer.lt-anim-shutter.pos-top-right { --lt-offset-x: 18px; }
+.lt-layer.lt-anim-shutter.pos-bottom-center { --lt-offset-x: 0px; --lt-offset-y: 18px; }
+.lt-layer.lt-anim-shutter .lt-card { clip-path: inset(0 100% 0 0); }
+.lt-layer.lt-anim-shutter.pos-bottom-right .lt-card,
+.lt-layer.lt-anim-shutter.pos-top-right .lt-card { clip-path: inset(0 0 0 100%); }
+.lt-layer.lt-anim-shutter.pos-bottom-center .lt-card { clip-path: inset(100% 0 0 0); }
+.lt-layer.lt-anim-shutter.visible .lt-card {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.54s var(--br-ease-out) 0s;
+}
+
+/* Animation 2: SMOOTH SLIDE */
+.lt-layer.lt-anim-slide { --lt-offset-x: -88px; }
+.lt-layer.lt-anim-slide.pos-bottom-right,
+.lt-layer.lt-anim-slide.pos-top-right { --lt-offset-x: 88px; }
+.lt-layer.lt-anim-slide.pos-bottom-center { --lt-offset-x: 0px; --lt-offset-y: 52px; }
+
+/* Animation 3: FADE RISE */
+.lt-layer.lt-anim-fade-rise { --lt-offset-x: 0px; --lt-offset-y: 26px; }
+.lt-layer.lt-anim-fade-rise.pos-top-left,
+.lt-layer.lt-anim-fade-rise.pos-top-right { --lt-offset-y: -22px; }
+
+/* Animation 4: SPLIT-LINE (Accent bar draws vertically first, then content wipes out) */
+.lt-layer.lt-anim-split-line .lt-accent-bar {
+  transform: scaleY(0);
+  transition: transform 0.24s var(--br-ease-in) 0.14s;
+}
+.lt-layer.lt-anim-split-line.visible .lt-accent-bar {
+  transform: scaleY(1);
+  transition: transform 0.34s var(--br-ease-out) 0s;
+}
+.lt-layer.lt-anim-split-line .lt-body {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.24s var(--br-ease-in) 0s;
+}
+.lt-layer.lt-anim-split-line.visible .lt-body {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.48s var(--br-ease-out) 0.16s;
+}
+
+/* Animation 5: BLUR FADE (Soft Cinema Focus) */
+.lt-layer.lt-anim-blur-fade .lt-card {
+  filter: blur(10px);
+  transform: scale(0.95);
+}
+.lt-layer.lt-anim-blur-fade.visible .lt-card {
+  filter: blur(0);
+  transform: scale(1);
+  transition: filter 0.46s var(--br-ease-out) 0s, transform 0.52s var(--br-ease-out) 0s;
+}
+
 /* =========================================================
-   SHARED RUNNING TICKER — SLIM 38px MINIMALIST STRIP
+   SHARED RUNNING TICKER — READABLE PRO BROADCAST PROPORTIONS
+   Sizes: compact (42px) | normal (50px default) | large (58px)
    ========================================================= */
 .ticker-layer {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 38px;
+  height: 50px;
   z-index: 55;
   display: flex;
   align-items: stretch;
@@ -227,8 +521,13 @@ body {
   transition:
     transform 0.34s var(--br-ease-in),
     opacity 0.24s ease,
+    height 0.28s ease,
     visibility 0s linear 0.34s;
 }
+
+.ticker-layer.size-compact { height: 42px; }
+.ticker-layer.size-normal { height: 50px; }
+.ticker-layer.size-large { height: 58px; }
 
 .ticker-layer.visible {
   transform: translate3d(0, 0, 0);
@@ -237,6 +536,7 @@ body {
   transition:
     transform 0.46s var(--br-ease-out),
     opacity 0.28s ease,
+    height 0.28s ease,
     visibility 0s linear 0s;
 }
 
@@ -248,24 +548,27 @@ body {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 18px;
+  gap: 9px;
+  padding: 0 24px;
   background: var(--br-accent);
   color: #ffffff;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 13px;
+  font-size: 15.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   z-index: 2;
 }
 
+.ticker-layer.size-compact .ticker-tag { font-size: 13.5px; padding: 0 18px; }
+.ticker-layer.size-large .ticker-tag { font-size: 17px; padding: 0 28px; }
+
 .ticker-dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #ffffff;
-  opacity: 0.9;
+  opacity: 0.92;
 }
 
 .ticker-viewport {
@@ -274,7 +577,9 @@ body {
   display: flex;
   align-items: center;
   position: relative;
-  padding-left: 20px;
+  padding-left: 28px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0px, #000 28px, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0px, #000 28px, #000 calc(100% - 24px), transparent 100%);
 }
 
 .ticker-track {
@@ -289,21 +594,27 @@ body {
   display: inline-flex;
   align-items: center;
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 15px;
+  font-size: 20px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
-  padding-right: 40px;
+  color: rgba(255, 255, 255, 0.94);
+  padding-right: 48px;
   letter-spacing: 0.015em;
 }
 
+.ticker-layer.size-compact .ticker-item { font-size: 17px; padding-right: 40px; }
+.ticker-layer.size-large .ticker-item { font-size: 23px; padding-right: 54px; }
+
 .ticker-sep {
   display: inline-block;
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
   background: var(--br-accent);
-  margin-right: 40px;
-  opacity: 0.85;
+  margin-right: 48px;
+  opacity: 0.9;
 }
+
+.ticker-layer.size-compact .ticker-sep { width: 5px; height: 5px; margin-right: 40px; }
+.ticker-layer.size-large .ticker-sep { width: 7px; height: 7px; margin-right: 54px; }
 
 @keyframes tickerScroll {
   0% { transform: translateX(0); }
@@ -316,13 +627,12 @@ body {
 }
 
 /* =========================================================
-   SHARED SPONSOR CARD — SHARP 90deg MINIMALIST MATTE PANEL
-   Unified with /overlay/draft across all 5 broadcast scenes
+   SHARED SPONSOR CARD — SHARP 90deg + AUTOMATIC TICKER GAP
    ========================================================= */
 .sponsor-layer {
   position: absolute;
   z-index: 52;
-  bottom: 56px;
+  bottom: calc(var(--active-ticker-h, 0px) + 32px);
   right: 56px;
   width: 280px;
   height: 100px;
@@ -342,8 +652,8 @@ body {
   transition:
     opacity 0.24s ease,
     transform 0.36s var(--br-ease-in),
-    top 0.28s ease,
-    bottom 0.28s ease,
+    top 0.36s var(--br-ease-out),
+    bottom 0.42s var(--br-ease-out),
     visibility 0s linear 0.36s;
   pointer-events: none;
 }
@@ -376,8 +686,8 @@ body {
   transition:
     opacity 0.32s ease,
     transform 0.48s var(--br-ease-out),
-    top 0.28s ease,
-    bottom 0.28s ease,
+    top 0.36s var(--br-ease-out),
+    bottom 0.42s var(--br-ease-out),
     visibility 0s linear 0s;
 }
 
@@ -406,9 +716,7 @@ body {
   transition: opacity 0.24s ease;
 }
 
-.sponsor-stage.is-swapping {
-  opacity: 0;
-}
+.sponsor-stage.is-swapping { opacity: 0; }
 
 .sponsor-logo-img {
   max-width: 100%;
@@ -432,38 +740,24 @@ body {
   max-width: 100%;
 }
 
-/* ---------- 1. IN-GAME: Clean flush alignment ---------- */
+/* ---------- 1. IN-GAME ---------- */
 body[data-scene='ingame'] .sponsor-layer {
   width: 268px;
   height: 96px;
 }
-body[data-scene='ingame'] .sponsor-layer.pos-top-left {
-  top: 24px;
-  left: 24px;
-}
-body[data-scene='ingame'] .sponsor-layer.pos-top-right {
-  top: 164px;
-  right: 24px;
-}
+body[data-scene='ingame'] .sponsor-layer.pos-top-left { top: 24px; left: 24px; }
+body[data-scene='ingame'] .sponsor-layer.pos-top-right { top: 164px; right: 24px; }
 body[data-scene='ingame'] .sponsor-layer.pos-bottom-left {
-  bottom: 28px;
+  bottom: calc(var(--active-ticker-h, 0px) + 22px);
   left: 24px;
 }
 body[data-scene='ingame'] .sponsor-layer.pos-bottom-right {
-  bottom: 28px;
+  bottom: calc(var(--active-ticker-h, 0px) + 22px);
   right: 24px;
 }
 body[data-scene='ingame'] .stage-1080.has-corners .sponsor-layer.pos-bottom-left,
 body[data-scene='ingame'] .stage-1080.has-corners .sponsor-layer.pos-bottom-right {
-  bottom: 270px;
-}
-body[data-scene='ingame'] .ticker-layer.visible ~ .sponsor-layer.pos-bottom-left,
-body[data-scene='ingame'] .ticker-layer.visible ~ .sponsor-layer.pos-bottom-right {
-  bottom: 54px;
-}
-body[data-scene='ingame'] .stage-1080.has-corners .ticker-layer.visible ~ .sponsor-layer.pos-bottom-left,
-body[data-scene='ingame'] .stage-1080.has-corners .ticker-layer.visible ~ .sponsor-layer.pos-bottom-right {
-  bottom: 270px;
+  bottom: 274px;
 }
 
 /* ---------- 2. WAITING STANDARD & VIDEO-FRAME (76px grid) ---------- */
@@ -471,45 +765,65 @@ body[data-scene='waiting'] .sponsor-layer {
   width: 292px;
   height: 104px;
 }
-body[data-scene='waiting'] .sponsor-layer.pos-top-left {
-  top: 148px;
-  left: 76px;
-}
-body[data-scene='waiting'] .sponsor-layer.pos-top-right {
-  top: 148px;
-  right: 76px;
-}
+body[data-scene='waiting'] .sponsor-layer.pos-top-left { top: 144px; left: 76px; }
+body[data-scene='waiting'] .sponsor-layer.pos-top-right { top: 144px; right: 76px; }
 body[data-scene='waiting'] .sponsor-layer.pos-bottom-left {
-  bottom: 52px;
+  bottom: calc(var(--active-ticker-h, 0px) + 28px);
   left: 76px;
 }
 body[data-scene='waiting'] .sponsor-layer.pos-bottom-right {
-  bottom: 52px;
+  bottom: calc(var(--active-ticker-h, 0px) + 28px);
   right: 76px;
 }
 
-/* ---------- 2b. WAITING VIDEO-FOCUS: Exact 106px bottom bar alignment ---------- */
+/* ---------- 2b. WAITING VIDEO-FOCUS ---------- */
 body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .sponsor-layer.pos-bottom-left,
 body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .sponsor-layer.pos-bottom-right {
   width: 296px;
   height: 106px;
-  bottom: 52px;
+  bottom: calc(var(--active-ticker-h, 0px) + 28px);
   border-top: 1px solid var(--br-border);
   border-left: 3px solid var(--br-accent);
 }
-body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .sponsor-layer.pos-bottom-left {
-  left: 76px;
-}
-body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .sponsor-layer.pos-bottom-right {
-  right: 76px;
-}
+body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .sponsor-layer.pos-bottom-left { left: 76px; }
+body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .sponsor-layer.pos-bottom-right { right: 76px; }
 
-/* ---------- 2c. WAITING BROADCAST DOCK: Flush 146px height & bottom: 36px ---------- */
+/* ---------- 2c. WAITING BROADCAST DOCK — LOCKED BASELINE + AUTO 28px TICKER GAP ---------- */
 body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer {
   border-radius: 0;
   background: var(--br-surface);
   border: 1px solid var(--br-border);
   border-top: 2px solid var(--br-accent);
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock.dock-style-light-clean ~ .sponsor-layer {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(15, 23, 42, 0.14);
+  border-top: 2px solid var(--br-accent);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock.dock-style-light-clean ~ .sponsor-layer .sponsor-label {
+  color: #64748b;
+  border-bottom-color: rgba(15, 23, 42, 0.1);
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock.dock-style-light-clean ~ .sponsor-layer .sponsor-name-fallback {
+  color: #0f172a;
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock.dock-style-gold-esports ~ .sponsor-layer {
+  border-top-color: #eab308;
+  border-color: rgba(234, 179, 8, 0.3);
+}
+/* Auto-contrast Transparent Lower Third when Roster uses a White Canvas */
+.stage-1080.is-light-bg .lt-layer.lt-transparent .lt-tag {
+  color: #e11d48;
+  text-shadow: none;
+}
+.stage-1080.is-light-bg .lt-layer.lt-transparent .lt-title {
+  color: #0f172a;
+  text-shadow: none;
+}
+.stage-1080.is-light-bg .lt-layer.lt-transparent .lt-subtitle {
+  color: #475569;
+  text-shadow: none;
 }
 body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-right,
 body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-left {
@@ -519,12 +833,12 @@ body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.
   padding: 12px 20px 14px;
   justify-content: space-between;
 }
-body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-right {
-  right: 56px;
+body[data-scene='waiting'] .stage-1080.has-ticker .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-right,
+body[data-scene='waiting'] .stage-1080.has-ticker .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-left {
+  bottom: calc(var(--active-ticker-h, 50px) + 28px);
 }
-body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-left {
-  left: 56px;
-}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-right { right: 56px; }
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-left { left: 56px; }
 body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-right .sponsor-label,
 body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-left .sponsor-label {
   text-align: left;
@@ -536,19 +850,13 @@ body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.
   border-bottom: 1px solid var(--br-border-soft);
 }
 body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-top-left {
-  top: 36px;
-  left: 56px;
-  width: 280px;
-  height: 102px;
+  top: 36px; left: 56px; width: 280px; height: 102px;
 }
 body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-top-right {
-  top: 36px;
-  right: 56px;
-  width: 280px;
-  height: 102px;
+  top: 36px; right: 56px; width: 280px; height: 102px;
 }
 
-/* ---------- 3. ROSTER 5v5: Twin crisp 90deg top bar mirroring stage badge ---------- */
+/* ---------- 3. ROSTER 5v5 ---------- */
 body[data-scene='roster'] .sponsor-layer {
   bottom: auto;
   top: 44px;
@@ -566,84 +874,49 @@ body[data-scene='roster'] .sponsor-layer {
   border-left: 3px solid var(--br-accent);
   transform: translate3d(0, -14px, 0);
 }
-body[data-scene='roster'] .sponsor-layer.visible {
-  transform: translate3d(0, 0, 0);
-}
+body[data-scene='roster'] .sponsor-layer.visible { transform: translate3d(0, 0, 0); }
 body[data-scene='roster'] .sponsor-layer .sponsor-label {
-  margin-bottom: 0;
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  color: var(--br-muted);
-  text-align: left;
-  flex: 0 0 auto;
+  margin-bottom: 0; font-size: 10.5px; letter-spacing: 0.14em; color: var(--br-muted); text-align: left; flex: 0 0 auto;
 }
-body[data-scene='roster'] .sponsor-layer .sponsor-stage {
-  height: 34px;
-  flex: 0 1 auto;
-}
-body[data-scene='roster'] .sponsor-layer .sponsor-logo-img {
-  max-height: 32px;
-  max-width: 140px;
-}
-body[data-scene='roster'] .sponsor-layer .sponsor-name-fallback {
-  font-size: 24px;
-}
+body[data-scene='roster'] .sponsor-layer .sponsor-stage { height: 34px; flex: 0 1 auto; }
+body[data-scene='roster'] .sponsor-layer .sponsor-logo-img { max-height: 32px; max-width: 140px; }
+body[data-scene='roster'] .sponsor-layer .sponsor-name-fallback { font-size: 24px; }
 body[data-scene='roster'] .sponsor-layer.pos-top-right {
-  left: auto;
-  right: 84px;
-  border-left: 1px solid var(--br-border);
-  border-right: 3px solid var(--br-accent);
+  left: auto; right: 84px; border-left: 1px solid var(--br-border); border-right: 3px solid var(--br-accent);
 }
-body[data-scene='roster'] .stage-1080.has-stage-pill .sponsor-layer.pos-top-right {
-  top: 104px;
-}
+body[data-scene='roster'] .stage-1080.has-stage-pill .sponsor-layer.pos-top-right { top: 104px; }
 
-/* ---------- 4. WINNER: Matches minimalist 76px grid ---------- */
-body[data-scene='winner'] .sponsor-layer {
-  width: 292px;
-  height: 102px;
-}
-body[data-scene='winner'] .sponsor-layer.pos-top-left {
-  top: 148px;
-  left: 76px;
-}
-body[data-scene='winner'] .sponsor-layer.pos-top-right {
-  top: 148px;
-  right: 76px;
-}
+/* ---------- 4. WINNER ---------- */
+body[data-scene='winner'] .sponsor-layer { width: 292px; height: 102px; }
+body[data-scene='winner'] .sponsor-layer.pos-top-left { top: 144px; left: 76px; }
+body[data-scene='winner'] .sponsor-layer.pos-top-right { top: 144px; right: 76px; }
 body[data-scene='winner'] .sponsor-layer.pos-bottom-left {
-  bottom: 52px;
+  bottom: calc(var(--active-ticker-h, 0px) + 28px);
   left: 76px;
 }
 body[data-scene='winner'] .sponsor-layer.pos-bottom-right {
-  bottom: 52px;
+  bottom: calc(var(--active-ticker-h, 0px) + 28px);
   right: 76px;
 }
 
-/* ---------- 5. LOWER THIRD STANDALONE: Exact match with .lt-card ---------- */
+/* ---------- 5. LOWER THIRD STANDALONE ---------- */
 body[data-scene='lower-third'] .sponsor-layer {
   width: 280px;
   height: 102px;
   border-top: 1px solid var(--br-border);
   border-left: 3px solid var(--br-accent);
 }
-body[data-scene='lower-third'] .sponsor-layer.pos-top-left {
-  top: 36px;
-  left: 56px;
-}
-body[data-scene='lower-third'] .sponsor-layer.pos-top-right {
-  top: 36px;
-  right: 56px;
-}
+body[data-scene='lower-third'] .sponsor-layer.pos-top-left { top: 36px; left: 56px; }
+body[data-scene='lower-third'] .sponsor-layer.pos-top-right { top: 36px; right: 56px; }
 body[data-scene='lower-third'] .sponsor-layer.pos-bottom-left {
-  bottom: 58px;
+  bottom: calc(var(--active-ticker-h, 0px) + 32px);
   left: 56px;
 }
 body[data-scene='lower-third'] .sponsor-layer.pos-bottom-right {
-  bottom: 58px;
+  bottom: calc(var(--active-ticker-h, 0px) + 32px);
   right: 56px;
 }
 body[data-scene='lower-third'] .lt-layer.pos-bottom-left.visible ~ .sponsor-layer.pos-bottom-left,
 body[data-scene='lower-third'] .lt-layer.pos-bottom-right.visible ~ .sponsor-layer.pos-bottom-right {
-  bottom: 186px;
+  bottom: calc(var(--active-ticker-h, 0px) + 168px);
 }

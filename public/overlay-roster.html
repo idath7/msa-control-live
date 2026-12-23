@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS 5v5 Roster / Line-Up VS Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-min1" />
-  <link rel="stylesheet" href="/css/overlay-roster.css?v=20261223-min1" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-ux2" />
+  <link rel="stylesheet" href="/css/overlay-roster.css?v=20261223-ux2" />
 </head>
 <body data-scene="roster">
   <div class="stage-1080" id="stage">
@@ -48,6 +48,14 @@
           <span class="hud-streak s2"></span>
           <span class="hud-streak s3"></span>
           <span class="hud-streak s4"></span>
+        </div>
+
+        <!-- 5. Studio White + Subtle Motion -->
+        <div class="bg-fx-layer fx-light">
+          <div class="light-studio-grid"></div>
+          <div class="light-studio-orb left"></div>
+          <div class="light-studio-orb right"></div>
+          <div class="light-studio-sweep"></div>
         </div>
       </div>
 
@@ -102,7 +110,7 @@
       resolveTeamById,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-sp2';
+    } from '/js/overlay-common.js?v=20261223-ux2';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -216,22 +224,39 @@
 
       const canvas = document.getElementById('rosterCanvas');
       const bgStage = document.getElementById('rosterBgStage');
-      const cardTheme = ['gold', 'theme', 'team', 'blue-red'].includes(rosterCfg.cardTheme)
+      const cardTheme = ['gold', 'white', 'blue-red', 'team', 'theme', 'dark'].includes(rosterCfg.cardTheme)
         ? rosterCfg.cardTheme
         : 'gold';
       const photoFit = ['cover-top', 'cutout', 'cover-center'].includes(rosterCfg.photoFit)
         ? rosterCfg.photoFit
         : 'cover-top';
-      const bgAnim = ['esports-cyber', 'arena-sparks', 'versus-pulse', 'hex-matrix', 'static'].includes(
-        rosterCfg.bgAnimation
-      )
+      const bgAnim = [
+        'esports-cyber',
+        'arena-sparks',
+        'versus-pulse',
+        'hex-matrix',
+        'static',
+        'light-white',
+        'light-motion'
+      ].includes(rosterCfg.bgAnimation)
         ? rosterCfg.bgAnimation
         : 'esports-cyber';
 
+      const isLightBg = !rosterCfg.transparentBg && (bgAnim === 'light-white' || bgAnim === 'light-motion');
+
       canvas.classList.toggle('transparent-bg', Boolean(rosterCfg.transparentBg));
+      canvas.classList.toggle('is-light-bg', isLightBg);
+      stage.classList.toggle('is-light-bg', isLightBg);
       canvas.classList.toggle('hide-score', rosterCfg.showScore === false);
       canvas.classList.toggle('show-player-names', Boolean(rosterCfg.showPlayerNames));
-      canvas.classList.remove('card-theme-gold', 'card-theme-theme', 'card-theme-team', 'card-theme-blue-red');
+      canvas.classList.remove(
+        'card-theme-gold',
+        'card-theme-white',
+        'card-theme-theme',
+        'card-theme-team',
+        'card-theme-blue-red',
+        'card-theme-dark'
+      );
       canvas.classList.add(`card-theme-${cardTheme}`);
       canvas.classList.remove('fit-cover-top', 'fit-cutout', 'fit-cover-center');
       canvas.classList.add(`fit-${photoFit}`);

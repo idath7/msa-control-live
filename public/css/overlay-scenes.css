@@ -1021,15 +1021,22 @@
 .scene-canvas.layout-video-frame .queue-item-meta { font-size: 11px; }
 .scene-canvas.layout-video-frame .queue-item-teams { font-size: 21px; }
 
-/* Focus Video-Big Bottom Bar */
+/* Focus Video-Big Bottom Bar (with automatic Ticker clearance!) */
+.scene-canvas.layout-video-focus .waiting-video-shell {
+  transition: top 0.42s var(--sc-ease-out), transform 0.52s var(--sc-ease-out) 0.12s, opacity 0.36s ease 0.12s;
+}
+.stage-1080.has-ticker .scene-canvas.layout-video-focus .waiting-video-shell {
+  top: 138px;
+}
 .scene-canvas.layout-video-focus .waiting-main {
   position: absolute;
   left: 76px;
   right: 76px;
-  bottom: 52px;
+  bottom: calc(var(--active-ticker-h, 0px) + 28px);
   height: 106px;
   display: block;
   padding: 0;
+  transition: bottom 0.42s var(--sc-ease-out), left 0.3s ease, right 0.3s ease;
 }
 .scene-canvas.layout-video-focus .waiting-hero {
   width: 100%;
@@ -1394,9 +1401,25 @@
 .scene-canvas.layout-broadcast-dock .scene-top-bar,
 .scene-canvas.layout-broadcast-dock .waiting-main,
 .scene-canvas.layout-broadcast-dock .waiting-video-caption,
-.scene-canvas.layout-broadcast-dock .waiting-video-label,
 .scene-canvas.layout-broadcast-dock .vf-corner {
   display: none !important;
+}
+
+/* Show optional video label as crisp minimalist top-right pill in Broadcast Dock when filled! */
+.scene-canvas.layout-broadcast-dock .waiting-video-label {
+  position: absolute;
+  top: 28px;
+  left: auto;
+  right: 56px;
+  height: 30px;
+  z-index: 12;
+  background: rgba(10, 9, 15, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-right: 3px solid var(--sc-accent);
+  color: rgba(255, 255, 255, 0.92);
+}
+.scene-canvas.layout-broadcast-dock .waiting-video-label::before {
+  background: var(--sc-accent);
 }
 
 .scene-canvas.layout-broadcast-dock .waiting-video-shell {
@@ -1414,27 +1437,28 @@
   border: 0;
 }
 
-.scene-canvas.layout-broadcast-dock .waiting-video-frame.source-obs-slot {
+.scene-canvas.layout-broadcast-dock .waiting-video-frame.source-obs-slot,
+.scene-canvas.layout-broadcast-dock .waiting-video-frame.source-animated-bg {
   background: transparent;
 }
 
-/* Soft bottom scrim matching Draft Pick's .draft-lower-scrim */
+/* Soft bottom scrim matching Draft Pick's .draft-lower-scrim (auto-expands with Ticker!) */
 .scene-canvas.layout-broadcast-dock .dock-vignette {
   display: block;
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 340px;
+  height: calc(340px + var(--active-ticker-h, 0px));
   background: linear-gradient(
     to top,
-    rgba(6, 5, 10, 0.88) 0%,
-    rgba(6, 5, 10, 0.42) 55%,
+    rgba(6, 5, 10, 0.9) 0%,
+    rgba(6, 5, 10, 0.44) 55%,
     rgba(6, 5, 10, 0) 100%
   );
   pointer-events: none;
   z-index: 4;
-  transition: opacity 0.4s ease;
+  transition: opacity 0.4s ease, height 0.42s var(--sc-ease-out);
 }
 
 .scene-canvas.layout-broadcast-dock.is-hidden .dock-vignette { opacity: 0; }
@@ -1442,6 +1466,12 @@
 
 .scene-canvas.layout-broadcast-dock .broadcast-dock {
   --dock-accent: #e11d48;
+  --dock-card-bg: rgba(10, 9, 15, 0.95);
+  --dock-card-cell: #111018;
+  --dock-card-border: rgba(255, 255, 255, 0.13);
+  --dock-card-border-soft: rgba(255, 255, 255, 0.08);
+  --dock-card-text: #ffffff;
+  --dock-card-muted: rgba(255, 255, 255, 0.58);
   display: flex;
   position: absolute;
   left: 56px;
@@ -1453,7 +1483,17 @@
   font-family: 'Chakra Petch', 'Plus Jakarta Sans', sans-serif;
   transform: translate3d(0, 0, 0);
   opacity: 1;
-  transition: transform 0.52s var(--sc-ease-out), opacity 0.36s ease, left 0.3s ease, right 0.3s ease;
+  transition:
+    transform 0.52s var(--sc-ease-out),
+    opacity 0.36s ease,
+    bottom 0.42s var(--sc-ease-out),
+    left 0.3s ease,
+    right 0.3s ease;
+}
+
+/* AUTOMATIC 28px BREATHING GAP ABOVE ACTIVE TICKER! */
+.stage-1080.has-ticker .scene-canvas.layout-broadcast-dock .broadcast-dock {
+  bottom: calc(var(--active-ticker-h, 50px) + 28px);
 }
 
 .stage-1080.dock-has-sponsor-right .scene-canvas.layout-broadcast-dock .broadcast-dock {
@@ -1470,8 +1510,46 @@
   left: 392px;
 }
 
+/* 4 Distinct Broadcast Dock Styles */
+.scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-gold-esports {
+  --dock-accent: #f59e0b;
+}
+.scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-gold-esports .dock-clock {
+  color: #fef3c7;
+}
+.scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-gold-esports .dock-ribbon.is-leading .dock-ribbon-score span {
+  color: #09080e;
+}
+.scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-gold-esports .dock-card-badge.is-live {
+  color: #09080e;
+}
+
 .scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-theme {
   --dock-accent: var(--ribbon-accent, #e5137e);
+}
+
+.scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-light-clean {
+  --dock-accent: #e11d48;
+  --dock-card-bg: rgba(255, 255, 255, 0.96);
+  --dock-card-cell: #f1f5f9;
+  --dock-card-border: rgba(15, 23, 42, 0.14);
+  --dock-card-border-soft: rgba(15, 23, 42, 0.09);
+  --dock-card-text: #09080e;
+  --dock-card-muted: rgba(15, 23, 42, 0.62);
+}
+.scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-light-clean .dock-card-badge {
+  background: rgba(15, 23, 42, 0.08);
+  color: #09080e;
+}
+.scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-light-clean .dock-card-badge.is-live {
+  background: var(--dock-accent);
+  color: #ffffff;
+}
+.scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-light-clean .dock-ribbon-score {
+  background: rgba(15, 23, 42, 0.06);
+}
+.scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-light-clean .dock-ribbon.is-leading .dock-ribbon-score span {
+  color: #ffffff;
 }
 
 .scene-canvas.layout-broadcast-dock.is-hidden .broadcast-dock {
@@ -1598,10 +1676,10 @@
   max-width: 520px;
   height: 146px;
   overflow: hidden;
-  background: var(--sc-surface);
-  border: 1px solid var(--sc-border);
-  border-top: 2px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+  background: var(--dock-card-bg);
+  border: 1px solid var(--dock-card-border);
+  border-top: 2px solid var(--dock-card-border);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36);
   transition: transform 0.48s var(--sc-ease-out), opacity 0.36s ease;
   transition-delay: calc(var(--card-idx, 0) * 55ms);
 }
@@ -1655,7 +1733,7 @@
   justify-content: space-between;
   gap: 10px;
   padding-bottom: 6px;
-  border-bottom: 1px solid var(--sc-border-soft);
+  border-bottom: 1px solid var(--dock-card-border-soft);
 }
 
 .dock-card-stage {
@@ -1664,7 +1742,7 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--sc-muted);
+  color: var(--dock-card-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1750,8 +1828,8 @@
   gap: 10px;
   height: 40px;
   padding-left: 8px;
-  background: #111018;
-  border: 1px solid var(--sc-border-soft);
+  background: var(--dock-card-cell);
+  border: 1px solid var(--dock-card-border-soft);
   position: relative;
   overflow: hidden;
 }
@@ -1798,7 +1876,7 @@
   line-height: 1;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: #ffffff;
+  color: var(--dock-card-text);
   white-space: nowrap;
   padding-right: 4px;
   transform-origin: left center;
@@ -1810,7 +1888,7 @@
   align-items: center;
   justify-content: center;
   background: rgba(255, 255, 255, 0.05);
-  border-left: 1px solid var(--sc-border-soft);
+  border-left: 1px solid var(--dock-card-border-soft);
 }
 
 .dock-ribbon.is-leading .dock-ribbon-score {
@@ -1822,8 +1900,12 @@
   font-size: 22px;
   font-weight: 700;
   line-height: 1;
-  color: #ffffff;
+  color: var(--dock-card-text);
   font-variant-numeric: tabular-nums;
+}
+
+.dock-ribbon.is-leading .dock-ribbon-score span {
+  color: #ffffff;
 }
 
 .dock-ribbon-vs-line { display: none; }
@@ -1866,7 +1948,7 @@
   font-style: normal;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #ffffff;
+  color: var(--dock-card-text);
   white-space: nowrap;
   line-height: 1;
 }
@@ -1877,8 +1959,8 @@
   justify-content: center;
   gap: 10px;
   padding: 6px 12px;
-  background: #111018;
-  border: 1px solid var(--sc-border-soft);
+  background: var(--dock-card-cell);
+  border: 1px solid var(--dock-card-border-soft);
 }
 
 .dock-score-num {
@@ -1886,7 +1968,7 @@
   font-size: 38px;
   font-weight: 700;
   line-height: 1;
-  color: #ffffff;
+  color: var(--dock-card-text);
   font-variant-numeric: tabular-nums;
 }
 .dock-score-num.is-leading { color: var(--dock-accent); }
@@ -1897,7 +1979,7 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: var(--sc-muted);
+  color: var(--dock-card-muted);
 }
 
 /* PROMO / SEGMENT CARD */
@@ -1918,7 +2000,7 @@
   font-style: normal;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: #ffffff;
+  color: var(--dock-card-text);
   line-height: 1;
   max-width: 100%;
   overflow: hidden;
@@ -1932,5 +2014,5 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--sc-muted);
+  color: var(--dock-card-muted);
 }

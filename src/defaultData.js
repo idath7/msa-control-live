@@ -326,7 +326,7 @@ function createDefaultState() {
       subheadline: 'PERTANDINGAN BERIKUTNYA',
       bgAnimation: 'aurora', // aurora | grid | particles | pulse | kenburns | static
       layoutMode: 'standard', // standard | video-frame | video-focus | broadcast-dock
-      videoSource: 'obs-slot', // obs-slot | chroma | upload
+      videoSource: 'obs-slot', // obs-slot | animated-bg | chroma | upload
       videoUrl: '',
       videoMeta: '',
       videoLabel: 'HIGHLIGHT / VIDEO FEED',
@@ -334,7 +334,7 @@ function createDefaultState() {
       videoFit: 'cover',
       dockLabel: 'COMING UP',
       dockTimezone: 'WIB',
-      dockStyle: 'gold-esports', // gold-esports | theme
+      dockStyle: 'pro-crimson', // pro-crimson | gold-esports | light-clean | theme
       dockNameMode: 'full', // full | short
       dockScrim: true, // true = smooth lower gradient scrim | false = pure transparent alpha around dock
       dockMaxCards: 3,
@@ -369,9 +369,9 @@ function createDefaultState() {
       showScore: true,
       showPlayerNames: false,
       showStageBadge: false,
-      cardTheme: 'gold', // gold | theme | team | blue-red
+      cardTheme: 'gold', // gold | white | blue-red | team | theme | dark
       photoFit: 'cover-top', // cover-top | cutout | cover-center
-      bgAnimation: 'esports-cyber', // esports-cyber | arena-sparks | versus-pulse | hex-matrix | static
+      bgAnimation: 'esports-cyber', // esports-cyber | arena-sparks | versus-pulse | hex-matrix | static | light-white | light-motion
       topCrestUrl: '',
       bottomBadgeUrl: '',
       transparentBg: false
@@ -383,7 +383,10 @@ function createDefaultState() {
       badge: 'INFO MATCH',
       title: 'MTS MIFUL RAMBIPUJI vs SMPN 1 PUGER (A)',
       subtitle: 'Babak 8 Besar • Format Best of 3 • MLBB Semarak Aliyah Season 5',
-      position: 'bottom-left',
+      position: 'auto', // auto | bottom-left | bottom-center | bottom-right | top-left | top-right
+      style: 'auto', // auto | editorial-dark | minimal-bar | light-clean | glass-frost
+      transparentBg: false,
+      animation: 'shutter', // shutter | slide | fade-rise | split-line | blur-fade
       autoHideSec: 0,
       shownAt: 0,
       presets: [
@@ -410,6 +413,7 @@ function createDefaultState() {
     ticker: {
       visible: false,
       speed: 70,
+      size: 'normal', // compact (42px) | normal (50px) | large (58px)
       label: 'LIVE INFO',
       includeLiveScore: true,
       items: [

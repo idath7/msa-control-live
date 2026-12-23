@@ -283,16 +283,32 @@ export class SharedBroadcastWidgets {
     const allowTicker = options.ticker !== false;
     const allowSponsor = options.sponsor !== false;
 
-    // 1. Lower Third
+    // 1. Lower Third (adaptive per-display, transparent option, 5 styles, 5 IN/OUT animations)
     const lt = state.lowerThird || {};
-    this.ltEl.className = `lt-layer pos-${lt.position || 'bottom-left'} ${allowLt && lt.visible ? 'visible' : ''}`;
+    const validLtPos = ['auto', 'bottom-left', 'bottom-center', 'bottom-right', 'top-left', 'top-right'];
+    const ltPos = validLtPos.includes(lt.position) ? lt.position : 'auto';
+    const validLtStyles = ['auto', 'editorial-dark', 'minimal-bar', 'light-clean', 'glass-frost'];
+    const ltStyle = validLtStyles.includes(lt.style) ? lt.style : 'auto';
+    const validLtAnims = ['shutter', 'slide', 'fade-rise', 'split-line', 'blur-fade'];
+    const ltAnim = validLtAnims.includes(lt.animation) ? lt.animation : 'shutter';
+    const ltVisible = allowLt && Boolean(lt.visible);
+    this.ltEl.className = [
+      'lt-layer',
+      `pos-${ltPos}`,
+      `lt-style-${ltStyle}`,
+      `lt-anim-${ltAnim}`,
+      lt.transparentBg ? 'lt-transparent' : '',
+      ltVisible ? 'visible' : ''
+    ]
+      .filter(Boolean)
+      .join(' ');
     this.ltEl.querySelector('[data-lt-badge]').textContent = lt.badge || 'INFO';
     this.ltEl.querySelector('[data-lt-title]').textContent = lt.title || '';
     const subEl = this.ltEl.querySelector('[data-lt-sub]');
     subEl.textContent = lt.subtitle || '';
     subEl.style.display = lt.subtitle ? 'block' : 'none';
 
-    // 2. Running Ticker
+    // 2. Running Ticker (readable broadcast sizes + auto-gap coordination on #stage)
     const tk = state.ticker || {};
     const items = [...(tk.items || []).filter(Boolean)];
     if (tk.includeLiveScore && state.live) {
@@ -300,11 +316,15 @@ export class SharedBroadcastWidgets {
         `LIVE SCORE: ${state.live.teamAName} (${state.live.scoreA}) VS (${state.live.scoreB}) ${state.live.teamBName} — HARI ${state.live.day} ${state.live.stagePrefix} ${state.live.stage}`
       );
     }
+    const tkSize = ['compact', 'normal', 'large'].includes(tk.size) ? tk.size : 'normal';
+    const tkHeightMap = { compact: 42, normal: 50, large: 58 };
     const tickerVisible = allowTicker && tk.visible && items.length > 0;
-    this.tickerEl.className = `ticker-layer ${tickerVisible ? 'visible' : ''}`;
+    this.tickerEl.className = `ticker-layer size-${tkSize} ${tickerVisible ? 'visible' : ''}`;
     this.tickerEl.querySelector('[data-tk-label]').textContent = tk.label || 'LIVE INFO';
+    this.rootEl.classList.toggle('has-ticker', tickerVisible);
+    this.rootEl.style.setProperty('--active-ticker-h', tickerVisible ? `${tkHeightMap[tkSize]}px` : '0px');
 
-    const tickerKey = JSON.stringify({ items, speed: tk.speed });
+    const tickerKey = JSON.stringify({ items, speed: tk.speed, size: tkSize });
     if (tickerKey !== this.lastTickerKey) {
       this.lastTickerKey = tickerKey;
       const track = this.tickerEl.querySelector('[data-tk-track]');
@@ -312,7 +332,8 @@ export class SharedBroadcastWidgets {
         .map((txt) => `<span class="ticker-item">${escapeHtml(txt)}</span><span class="ticker-sep"></span>`)
         .join('');
       track.innerHTML = unitHtml + unitHtml;
-      const approxWidth = Math.max(900, items.join('   ').length * 13 + items.length * 110);
+      const charPx = tkSize === 'large' ? 15 : tkSize === 'compact' ? 12 : 13.5;
+      const approxWidth = Math.max(1000, items.join('   ').length * charPx + items.length * 120);
       const speed = Math.max(25, Math.min(200, Number(tk.speed) || 70));
       const duration = Math.max(10, Math.round(approxWidth / speed));
       track.style.setProperty('--ticker-duration', `${duration}s`);

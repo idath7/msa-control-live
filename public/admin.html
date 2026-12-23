@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA OBS Live Broadcast Desk</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-min1" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-ux2" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -161,7 +161,7 @@
             </div>
           </div>
 
-          <!-- UNIFIED 3x3 SHOW / HIDE ON-AIR MATRIX -->
+          <!-- CLEAN ON-AIR LIVE LAYERS (5 CORE LAYERS ONLY; SEPARATE SCENES COLLAPSED) -->
           <div class="card monitor-onair-card">
             <div class="card-head compact-head">
               <div class="card-title">👁️ Kontrol On-Air</div>
@@ -170,33 +170,13 @@
                 <button type="button" class="btn btn-xs btn-danger" id="btnHideAllOverlays" title="Sembunyikan semua overlay sekaligus (Alt+X)">Hide All</button>
               </div>
             </div>
-            <div class="vis-grid">
-              <button type="button" class="vis-btn" id="visBtnScoreboard" data-vis-toggle="showScoreboard">
-                <span class="vis-left"><span class="vis-dot"></span>Scoreboard</span>
+            <div class="vis-grid vis-grid-core">
+              <button type="button" class="vis-btn vis-btn-wide" id="visBtnScoreboard" data-vis-toggle="showScoreboard">
+                <span class="vis-left"><span class="vis-dot"></span>Scoreboard In-Game</span>
                 <span class="vis-state">TAMPIL</span>
               </button>
               <button type="button" class="vis-btn" id="visBtnCaster" data-vis-toggle="showCasterBar">
                 <span class="vis-left"><span class="vis-dot"></span>Bar Caster</span>
-                <span class="vis-state">TAMPIL</span>
-              </button>
-              <button type="button" class="vis-btn" id="visBtnCorners" data-vis-toggle="showCorners">
-                <span class="vis-left"><span class="vis-dot"></span>Kotak Sudut</span>
-                <span class="vis-state">HIDE</span>
-              </button>
-              <button type="button" class="vis-btn" id="visBtnWaiting" data-vis-toggle="waiting">
-                <span class="vis-left"><span class="vis-dot"></span>Waiting</span>
-                <span class="vis-state">TAMPIL</span>
-              </button>
-              <button type="button" class="vis-btn" id="visBtnDraft" data-vis-toggle="draft">
-                <span class="vis-left"><span class="vis-dot"></span>Draft Pick</span>
-                <span class="vis-state">TAMPIL</span>
-              </button>
-              <button type="button" class="vis-btn" id="visBtnRoster" data-vis-toggle="roster">
-                <span class="vis-left"><span class="vis-dot"></span>Roster 5v5</span>
-                <span class="vis-state">TAMPIL</span>
-              </button>
-              <button type="button" class="vis-btn" id="visBtnWinner" data-vis-toggle="winner">
-                <span class="vis-left"><span class="vis-dot"></span>Winner</span>
                 <span class="vis-state">TAMPIL</span>
               </button>
               <button type="button" class="vis-btn" id="visBtnLowerThird" data-vis-toggle="lowerThird">
@@ -212,6 +192,34 @@
                 <span class="vis-state">HIDE</span>
               </button>
             </div>
+            <details class="onair-more" id="onairMoreAccordion">
+              <summary class="onair-more-summary">
+                <span>Visibilitas Scene Terpisah &amp; Kotak Sudut</span>
+                <span class="accordion-caret" aria-hidden="true">▾</span>
+              </summary>
+              <div class="vis-grid vis-grid-secondary">
+                <button type="button" class="vis-btn" id="visBtnWaiting" data-vis-toggle="waiting">
+                  <span class="vis-left"><span class="vis-dot"></span>Waiting</span>
+                  <span class="vis-state">TAMPIL</span>
+                </button>
+                <button type="button" class="vis-btn" id="visBtnDraft" data-vis-toggle="draft">
+                  <span class="vis-left"><span class="vis-dot"></span>Draft Pick</span>
+                  <span class="vis-state">TAMPIL</span>
+                </button>
+                <button type="button" class="vis-btn" id="visBtnRoster" data-vis-toggle="roster">
+                  <span class="vis-left"><span class="vis-dot"></span>Roster 5v5</span>
+                  <span class="vis-state">TAMPIL</span>
+                </button>
+                <button type="button" class="vis-btn" id="visBtnWinner" data-vis-toggle="winner">
+                  <span class="vis-left"><span class="vis-dot"></span>Winner</span>
+                  <span class="vis-state">TAMPIL</span>
+                </button>
+                <button type="button" class="vis-btn vis-btn-wide" id="visBtnCorners" data-vis-toggle="showCorners">
+                  <span class="vis-left"><span class="vis-dot"></span>Kotak Sudut Kamera</span>
+                  <span class="vis-state">HIDE</span>
+                </button>
+              </div>
+            </details>
             <div class="onair-shortcuts-line">
               <button type="button" class="mini-link-btn" data-goto-tab="graphics" data-goto-subtab="draft">⚔️ Kontrol Draft →</button>
               <button type="button" class="mini-link-btn" data-goto-tab="graphics" data-goto-subtab="lowerthird">📣 Lower Third →</button>
@@ -489,6 +497,40 @@
                   </div>
                 </div>
                 <div class="stack" style="gap:12px;">
+                  <!-- 1-CLICK WAITING QUICK TEMPLATES -->
+                  <div class="wait-preset-box">
+                    <div class="wait-preset-head">
+                      <span>⚡ Template Pintasan Waiting (1 Klik Langsung Siap Tayang)</span>
+                      <span class="muted" style="font-size:11px;">Otomatis atur layout, gaya, teks &amp; durasi</span>
+                    </div>
+                    <div class="wait-preset-grid" id="waitPresetBar">
+                      <button type="button" class="wait-preset-btn" data-wait-preset="opening">
+                        <strong>🎬 Opening / Pre-Show</strong>
+                        <span>Dock Emas + Promo • 10m</span>
+                      </button>
+                      <button type="button" class="wait-preset-btn" data-wait-preset="break">
+                        <strong>⏳ Break Antar Match</strong>
+                        <span>Dock Crimson + Animasi • 5m</span>
+                      </button>
+                      <button type="button" class="wait-preset-btn" data-wait-preset="split-video">
+                        <strong>📺 Split Video + Jadwal</strong>
+                        <span>Frame 16:9 + Antrian • 5m</span>
+                      </button>
+                      <button type="button" class="wait-preset-btn" data-wait-preset="focus-video">
+                        <strong>🎥 Fokus Video + Bar</strong>
+                        <span>Video Besar + Bar Bawah • 5m</span>
+                      </button>
+                      <button type="button" class="wait-preset-btn" data-wait-preset="tech-pause">
+                        <strong>⏸️ Technical Pause</strong>
+                        <span>Layar Penuh Pulse • 3m</span>
+                      </button>
+                      <button type="button" class="wait-preset-btn" data-wait-preset="clean-clock">
+                        <strong>🧼 Clean Countdown</strong>
+                        <span>Dock Putih Alpha • 5m</span>
+                      </button>
+                    </div>
+                  </div>
+
                   <div class="form-grid-2">
                     <div class="field">
                       <label>Judul Besar (Headline)</label>
@@ -556,16 +598,17 @@
                   <div id="waitVideoConfigBox" class="inset-panel stack" style="display:none; gap:10px;">
                     <div class="form-grid-2">
                       <div class="field">
-                        <label>Isi Frame Video 16:9</label>
+                        <label>Isi Frame Video 16:9 / Area Belakang</label>
                         <select class="select" id="waitVideoSource">
-                          <option value="obs-slot">Alpha Channel Transparan (Rekomendasi OBS — Tanpa Green Screen)</option>
+                          <option value="obs-slot">Alpha Channel Transparan (Video OBS di Bawah — Tanpa Green Screen)</option>
+                          <option value="animated-bg">Background Animasi Bawaan (Aurora / Grid / Partikel — Tanpa Video)</option>
                           <option value="upload">Putar Video Langsung (MP4 / WebM Alpha Channel)</option>
                           <option value="chroma">Chroma Green (#00FF00 — Opsional)</option>
                         </select>
                       </div>
                       <div class="field">
-                        <label>Label Header Frame</label>
-                        <input type="text" class="input" id="waitVideoLabel" placeholder="HIGHLIGHT / VIDEO FEED" />
+                        <label>Label Header / Badge Live Feed</label>
+                        <input type="text" class="input" id="waitVideoLabel" placeholder="HIGHLIGHT / VIDEO FEED (kosongkan = sembunyi)" />
                       </div>
                     </div>
 
@@ -622,7 +665,9 @@
                       <div class="field">
                         <label>Gaya Warna Bar</label>
                         <select class="select" id="waitDockStyle">
-                          <option value="gold-esports">Emas Broadcast</option>
+                          <option value="pro-crimson">Pro Obsidian &amp; Crimson (Minimalis)</option>
+                          <option value="gold-esports">Championship Gold &amp; Obsidian</option>
+                          <option value="light-clean">Putih Bersih Minimalis (Light)</option>
                           <option value="theme">Ikuti Warna Tema Turnamen</option>
                         </select>
                       </div>
@@ -1274,10 +1319,12 @@ Content-Type: application/json
                     <div class="field">
                       <label>Warna Kartu Pemain</label>
                       <select class="select" id="rosterCardTheme">
-                        <option value="gold">Kuning Emas (MSA)</option>
-                        <option value="theme">Warna Tema Profil</option>
+                        <option value="gold">Kuning Emas Cerah (Default MSA)</option>
+                        <option value="white">Putih Bersih Minimalis</option>
+                        <option value="blue-red">Biru vs Merah Cerah</option>
                         <option value="team">Warna Identitas Tim</option>
-                        <option value="blue-red">Biru vs Merah</option>
+                        <option value="theme">Warna Tema Profil</option>
+                        <option value="dark">Obsidian Gelap</option>
                       </select>
                     </div>
                     <div class="field">
@@ -1289,13 +1336,15 @@ Content-Type: application/json
                       </select>
                     </div>
                     <div class="field">
-                      <label>Animasi Background Gaming</label>
+                      <label>Tema &amp; Animasi Background</label>
                       <select class="select" id="rosterBgAnimation">
-                        <option value="esports-cyber">Cyber Grid + Laser Sweep</option>
-                        <option value="arena-sparks">Arena Spotlight + Sparks</option>
-                        <option value="versus-pulse">Versus Shockwave (Biru/Pink)</option>
-                        <option value="hex-matrix">Tech Hex + Neon Streaks</option>
-                        <option value="static">Gelap Statis</option>
+                        <option value="esports-cyber">Cyber Grid + Laser Sweep (Gelap)</option>
+                        <option value="arena-sparks">Arena Spotlight + Sparks (Gelap)</option>
+                        <option value="versus-pulse">Versus Shockwave Biru/Merah (Gelap)</option>
+                        <option value="hex-matrix">Tech Hex + Streaks (Gelap)</option>
+                        <option value="static">Obsidian Gelap Statis</option>
+                        <option value="light-white">Putih Bersih Minimalis (Terang)</option>
+                        <option value="light-motion">Putih Studio + Motion Halus (Terang)</option>
                       </select>
                     </div>
                   </div>
@@ -1426,11 +1475,14 @@ Content-Type: application/json
                       <input type="text" class="input" id="ltBadge" placeholder="PENGUMUMAN" />
                     </div>
                     <div class="field">
-                      <label>Posisi</label>
+                      <label>Posisi di Display</label>
                       <select class="select" id="ltPosition">
+                        <option value="auto">Otomatis Ideal per Display (Rekomendasi)</option>
                         <option value="bottom-left">Kiri Bawah</option>
                         <option value="bottom-center">Tengah Bawah</option>
                         <option value="bottom-right">Kanan Bawah</option>
+                        <option value="top-left">Kiri Atas</option>
+                        <option value="top-right">Kanan Atas</option>
                       </select>
                     </div>
                     <div class="field">
@@ -1441,6 +1493,36 @@ Content-Type: application/json
                         <option value="12">12 Detik</option>
                         <option value="20">20 Detik</option>
                       </select>
+                    </div>
+                  </div>
+
+                  <div class="form-grid-3" style="align-items:end;">
+                    <div class="field">
+                      <label>Gaya Tampilan</label>
+                      <select class="select" id="ltStyle">
+                        <option value="auto">Adaptif per Display (Rekomendasi)</option>
+                        <option value="editorial-dark">Obsidian Editorial</option>
+                        <option value="minimal-bar">Minimalist Split Bar</option>
+                        <option value="light-clean">Putih Bersih (Light)</option>
+                        <option value="glass-frost">Frosted Glass Halus</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Animasi Masuk / Keluar</label>
+                      <select class="select" id="ltAnimation">
+                        <option value="shutter">Shutter Reveal (Default Pro)</option>
+                        <option value="slide">Slide Directional</option>
+                        <option value="fade-rise">Fade Rise Elegan</option>
+                        <option value="split-line">Split Accent Line</option>
+                        <option value="blur-fade">Soft Cinema Blur</option>
+                      </select>
+                    </div>
+                    <div class="toggle-row" style="min-height:38px;">
+                      <div>
+                        <div class="toggle-label" style="font-size:12px;">BG Transparan</div>
+                        <div class="toggle-sub">Teks + garis aksen saja</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="ltTransparentBg" /><span class="slider"></span></label>
                     </div>
                   </div>
                   <div class="field">
@@ -1473,10 +1555,18 @@ Content-Type: application/json
                     <label class="switch"><input type="checkbox" id="tickerVisibleToggle" /><span class="slider"></span></label>
                   </div>
                   <div class="stack" style="gap:10px;">
-                    <div class="form-grid-2">
+                    <div class="form-grid-3">
                       <div class="field">
                         <label>Label Tag Kiri</label>
                         <input type="text" class="input" id="tickerLabel" placeholder="LIVE INFO" />
+                      </div>
+                      <div class="field">
+                        <label>Ukuran Bar Ticker</label>
+                        <select class="select" id="tickerSize">
+                          <option value="normal">Standar Broadcast (50px)</option>
+                          <option value="compact">Compact (42px)</option>
+                          <option value="large">Besar / Jelas (58px)</option>
+                        </select>
                       </div>
                       <div class="field">
                         <label>Kecepatan (<span id="tickerSpeedVal">70</span> px/s)</label>
@@ -2148,6 +2238,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-min1"></script>
+  <script type="module" src="/js/admin.js?v=20261223-ux2"></script>
 </body>
 </html>

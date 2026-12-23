@@ -1,9 +1,148 @@
 import { renderQrSvg } from '/js/qrcode.js';
-import { escapeHtml, formatCountdown } from '/js/overlay-common.js';
+import { escapeHtml, formatCountdown } from '/js/overlay-common.js?v=20261223-ux2';
 import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-mpl3';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-min1';
+const EXPECTED_SERVER_VERSION = '20261223-ux2';
+const LAST_VIEW_STORAGE_KEY = 'msa_obs_last_view_v1';
+
+const WAITING_QUICK_PRESETS = {
+  opening: {
+    label: 'Opening / Pre-Show',
+    timerSec: 600,
+    patch: {
+      visible: true,
+      layoutMode: 'broadcast-dock',
+      videoSource: 'obs-slot',
+      bgAnimation: 'aurora',
+      headline: 'SEGERA DIMULAI',
+      subheadline: 'OPENING CEREMONY',
+      videoLabel: 'PRE-SHOW FEED',
+      dockLabel: 'COMING UP',
+      dockStyle: 'gold-esports',
+      dockScrim: true,
+      dockPromoEnabled: true,
+      dockPromoTitle: 'OPENING / PRE-SHOW',
+      dockPromoSubtitle: 'LIVE TURNAMENT',
+      showNextMatch: true,
+      showQueue: true,
+      transparentBg: false
+    }
+  },
+  break: {
+    label: 'Break Antar Match',
+    timerSec: 300,
+    patch: {
+      visible: true,
+      layoutMode: 'broadcast-dock',
+      videoSource: 'animated-bg',
+      bgAnimation: 'aurora',
+      headline: 'ISTIRAHAT / BREAK',
+      subheadline: 'PERTANDINGAN BERIKUTNYA',
+      videoLabel: '',
+      dockLabel: 'NEXT MATCH',
+      dockStyle: 'pro-crimson',
+      dockScrim: true,
+      dockPromoEnabled: false,
+      showNextMatch: true,
+      showQueue: true,
+      transparentBg: false
+    }
+  },
+  'split-video': {
+    label: 'Split Video + Jadwal',
+    timerSec: 300,
+    patch: {
+      visible: true,
+      layoutMode: 'video-frame',
+      videoSource: 'obs-slot',
+      bgAnimation: 'grid',
+      headline: 'SEGERA DIMULAI',
+      subheadline: 'HIGHLIGHT & JADWAL',
+      videoLabel: 'HIGHLIGHT / REPLAY',
+      showNextMatch: true,
+      showQueue: true,
+      transparentBg: false
+    }
+  },
+  'focus-video': {
+    label: 'Fokus Video + Bar Bawah',
+    timerSec: 300,
+    patch: {
+      visible: true,
+      layoutMode: 'video-focus',
+      videoSource: 'obs-slot',
+      bgAnimation: 'aurora',
+      headline: 'PERTANDINGAN BERIKUTNYA',
+      subheadline: 'LIVE ARENA FEED',
+      videoLabel: 'LIVE ARENA FEED',
+      showNextMatch: true,
+      showQueue: false,
+      transparentBg: false
+    }
+  },
+  'tech-pause': {
+    label: 'Technical Pause',
+    timerSec: 180,
+    patch: {
+      visible: true,
+      layoutMode: 'standard',
+      videoSource: 'obs-slot',
+      bgAnimation: 'pulse',
+      headline: 'TECHNICAL PAUSE',
+      subheadline: 'MOHON TUNGGU SEBENTAR',
+      dockLabel: 'TECHNICAL PAUSE',
+      showNextMatch: false,
+      showQueue: false,
+      transparentBg: false
+    }
+  },
+  'clean-clock': {
+    label: 'Clean Countdown Alpha',
+    timerSec: 300,
+    patch: {
+      visible: true,
+      layoutMode: 'broadcast-dock',
+      videoSource: 'obs-slot',
+      headline: 'SEGERA KEMBALI',
+      subheadline: 'STARTING SOON',
+      videoLabel: '',
+      dockLabel: 'STARTING SOON',
+      dockStyle: 'light-clean',
+      dockScrim: false,
+      dockPromoEnabled: false,
+      showNextMatch: false,
+      showQueue: false,
+      transparentBg: true
+    }
+  }
+};
+
+function loadLastView() {
+  try {
+    const raw = localStorage.getItem(LAST_VIEW_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveLastView(patch) {
+  try {
+    const cur = loadLastView();
+    const next = {
+      ...cur,
+      ...patch,
+      subtabs: { ...(cur.subtabs || {}), ...(patch.subtabs || {}) },
+      accordions: { ...(cur.accordions || {}), ...(patch.accordions || {}) }
+    };
+    localStorage.setItem(LAST_VIEW_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage quota / privacy errors
+  }
+}
 
 let appState = null;
 let networkInfo = null;
@@ -682,7 +821,7 @@ function renderGraphicsTab() {
   setInputSafe('waitVideoMuted', w.videoMuted !== false);
   setInputSafe('waitDockLabel', w.dockLabel ?? 'COMING UP');
   setInputSafe('waitDockTimezone', w.dockTimezone ?? 'WIB');
-  setInputSafe('waitDockStyle', w.dockStyle || 'gold-esports');
+  setInputSafe('waitDockStyle', w.dockStyle || 'pro-crimson');
   setInputSafe('waitDockNameMode', w.dockNameMode === 'short' ? 'short' : 'full');
   setInputSafe('waitDockScrim', w.dockScrim !== false);
   setInputSafe('waitDockMaxCards', String(w.dockMaxCards || 3));
@@ -702,9 +841,11 @@ function renderGraphicsTab() {
   document.getElementById('waitVideoUploadGroup').style.display = vSource === 'upload' ? 'flex' : 'none';
   const tipEl = document.getElementById('waitVideoObsTip');
   if (tipEl) {
-    tipEl.style.display = vSource === 'obs-slot' ? 'block' : vSource === 'chroma' ? 'block' : 'none';
+    tipEl.style.display = vSource === 'upload' ? 'none' : 'block';
     tipEl.innerHTML =
-      vSource === 'chroma'
+      vSource === 'animated-bg'
+        ? '💡 <b>Background Animasi Bawaan aktif</b> di belakang Dock/Frame — pilih variasi animasi (Aurora / Grid / Partikel / Pulse) di dropdown <b>Animasi Background</b> di atas.'
+        : vSource === 'chroma'
         ? '💡 Area video berisi hijau solid (<code>#00FF00</code>) untuk filter Chroma Key. Jika ingin <b>tanpa green screen</b>, pilih <b>Alpha Channel Transparan</b>.'
         : layoutMode === 'broadcast-dock'
         ? '💡 <b>Alpha Channel (RGBA) aktif otomatis</b> — tidak butuh green screen atau filter Chroma Key! Di OBS, cukup taruh <b>Media Source / Video Venue / Kamera</b> tepat di bawah Browser Source <code>/overlay/waiting</code>.'
@@ -762,7 +903,10 @@ function renderGraphicsTab() {
   setInputSafe('ltBadge', lt.badge);
   setInputSafe('ltTitle', lt.title);
   setInputSafe('ltSubtitle', lt.subtitle);
-  setInputSafe('ltPosition', lt.position || 'bottom-left');
+  setInputSafe('ltPosition', lt.position || 'auto');
+  setInputSafe('ltStyle', lt.style || 'auto');
+  setInputSafe('ltAnimation', lt.animation || 'shutter');
+  setInputSafe('ltTransparentBg', Boolean(lt.transparentBg));
   setInputSafe('ltAutoHide', String(lt.autoHideSec || 0));
 
   const ltBtn = document.getElementById('btnToggleLtMain');
@@ -790,6 +934,7 @@ function renderGraphicsTab() {
   // Ticker
   setInputSafe('tickerVisibleToggle', Boolean(tk.visible));
   setInputSafe('tickerLabel', tk.label);
+  setInputSafe('tickerSize', tk.size || 'normal');
   setInputSafe('tickerSpeed', tk.speed || 70);
   document.getElementById('tickerSpeedVal').textContent = String(tk.speed || 70);
   setInputSafe('tickerIncludeScore', tk.includeLiveScore !== false);
@@ -1811,8 +1956,13 @@ function bindEvents() {
   function setPreviewScene(targetPath, { remember = false } = {}) {
     if (!targetPath) return;
     if (remember) {
-      if (currentTab === 'live') lastLivePreviewPath = targetPath;
-      else if (currentTab === 'graphics') lastGraphicsPreviewPath = targetPath;
+      if (currentTab === 'live') {
+        lastLivePreviewPath = targetPath;
+        saveLastView({ livePreview: targetPath });
+      } else if (currentTab === 'graphics') {
+        lastGraphicsPreviewPath = targetPath;
+        saveLastView({ graphicsPreview: targetPath });
+      }
     }
     document.querySelectorAll('[data-preview]').forEach((b) => {
       b.classList.toggle('active-pill', b.dataset.preview === targetPath);
@@ -1833,7 +1983,7 @@ function bindEvents() {
     monitorDock.classList.remove('is-drawer-open');
   }
 
-  function switchSubtab(group, subtabName, { syncPreview = true } = {}) {
+  function switchSubtab(group, subtabName, { syncPreview = true, persist = true } = {}) {
     const bar = document.querySelector(`[data-subtab-group="${group}"]`);
     if (!bar) return;
     let activeBtn = null;
@@ -1845,13 +1995,14 @@ function bindEvents() {
     document.querySelectorAll(`[data-subtab-pane^="${group}:"]`).forEach((pane) => {
       pane.classList.toggle('active', pane.dataset.subtabPane === `${group}:${subtabName}`);
     });
-    try {
-      sessionStorage.setItem(`obs_subtab_${group}`, subtabName);
-    } catch {
-      // ignore storage errors
+    if (persist) {
+      saveLastView({ subtabs: { [group]: subtabName } });
     }
     if (group === 'graphics' && activeBtn?.dataset.syncPreview) {
       lastGraphicsPreviewPath = activeBtn.dataset.syncPreview;
+      if (persist) {
+        saveLastView({ graphicsPreview: lastGraphicsPreviewPath });
+      }
       if (syncPreview && currentTab === 'graphics') {
         setPreviewScene(lastGraphicsPreviewPath);
       }
@@ -1879,33 +2030,25 @@ function bindEvents() {
     }, 180);
   };
 
-  // Restore saved sub-tabs
-  ['graphics', 'matches', 'setup'].forEach((group) => {
-    try {
-      const saved = sessionStorage.getItem(`obs_subtab_${group}`);
-      if (saved && document.querySelector(`[data-subtab-pane="${group}:${saved}"]`)) {
-        switchSubtab(group, saved, { syncPreview: false });
-      }
-    } catch {
-      // ignore
-    }
-  });
-
   // Bind internal sub-tab switchers
   document.querySelectorAll('[data-subtab-group]').forEach((bar) => {
     const group = bar.dataset.subtabGroup;
     bar.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-subtab]');
-      if (btn) switchSubtab(group, btn.dataset.subtab, { syncPreview: true });
+      if (btn) switchSubtab(group, btn.dataset.subtab, { syncPreview: true, persist: true });
     });
   });
 
   // Navigation tabs (Left Rail / Mobile Bottom Bar)
-  function switchTab(tabName) {
+  function switchTab(tabName, { persist = true } = {}) {
+    if (!document.getElementById(`tab-${tabName}`)) return;
     currentTab = tabName;
     studioShell.dataset.activeTab = tabName;
     document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabName}`));
+    if (persist) {
+      saveLastView({ tab: tabName });
+    }
     if (tabName === 'live' || tabName === 'graphics') {
       closePreviewDrawer();
       setPreviewScene(tabName === 'graphics' ? lastGraphicsPreviewPath : lastLivePreviewPath);
@@ -2002,6 +2145,43 @@ function bindEvents() {
     }
   });
 
+  // SESSION LAST VIEW RESTORATION (runs AFTER preview load/message & ResizeObserver listeners are active)
+  const savedView = loadLastView();
+  ['graphics', 'matches', 'setup'].forEach((group) => {
+    const sub = savedView.subtabs?.[group];
+    if (sub && document.querySelector(`[data-subtab-pane="${group}:${sub}"]`)) {
+      switchSubtab(group, sub, { syncPreview: false, persist: false });
+    }
+  });
+  if (savedView.livePreview && PREVIEW_SCENE_LABELS[savedView.livePreview]) {
+    lastLivePreviewPath = savedView.livePreview;
+  }
+  if (savedView.graphicsPreview && PREVIEW_SCENE_LABELS[savedView.graphicsPreview]) {
+    lastGraphicsPreviewPath = savedView.graphicsPreview;
+  }
+  const checkerToggle = document.getElementById('previewCheckerToggle');
+  if (typeof savedView.checker === 'boolean' && checkerToggle && previewBox) {
+    checkerToggle.checked = savedView.checker;
+    previewBox.classList.toggle('checker', savedView.checker);
+  }
+  ['onairMoreAccordion', 'ingameAdvancedAccordion', 'draftAdvancedAccordion', 'hudOcrAccordion', 'hudApiAccordion'].forEach(
+    (accId) => {
+      const det = document.getElementById(accId);
+      if (!det) return;
+      if (typeof savedView.accordions?.[accId] === 'boolean') {
+        det.open = savedView.accordions[accId];
+      }
+      det.addEventListener('toggle', () => {
+        saveLastView({ accordions: { [accId]: det.open } });
+      });
+    }
+  );
+  if (savedView.tab && document.getElementById(`tab-${savedView.tab}`)) {
+    switchTab(savedView.tab, { persist: false });
+  } else {
+    setPreviewScene(lastLivePreviewPath);
+  }
+
   document.querySelectorAll('[data-preview]').forEach((btn) => {
     btn.addEventListener('click', () => {
       setPreviewScene(btn.dataset.preview, { remember: true });
@@ -2009,6 +2189,7 @@ function bindEvents() {
   });
   document.getElementById('previewCheckerToggle').addEventListener('change', (e) => {
     previewBox.classList.toggle('checker', e.target.checked);
+    saveLastView({ checker: e.target.checked });
   });
 
   // Master switcher (ensures target scene is marked visible so switching never hits a blank hidden scene)
@@ -2402,11 +2583,29 @@ function bindEvents() {
     toast('Caster ditambahkan!');
   });
 
-  // Graphics tab: Waiting
+  // Graphics tab: Waiting (+ 1-Click Quick Templates)
+  document.getElementById('waitPresetBar').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-wait-preset]');
+    if (!btn) return;
+    const preset = WAITING_QUICK_PRESETS[btn.dataset.waitPreset];
+    if (!preset) return;
+    await api('/api/waiting', 'PATCH', preset.patch);
+    if (preset.timerSec) {
+      await api('/api/waiting/timer', 'POST', { action: 'set', seconds: preset.timerSec });
+    }
+    toast(`Template Waiting "${preset.label}" diterapkan!`);
+  });
   document.getElementById('btnToggleWaitingMain').onclick = () => {
     if (appState) api('/api/visibility', 'POST', { waiting: !(appState.waiting?.visible !== false) });
   };
-  document.getElementById('waitHeadline').addEventListener('change', (e) => api('/api/waiting', 'PATCH', { headline: e.target.value }));
+  document.getElementById('waitHeadline').addEventListener('change', (e) => {
+    const val = e.target.value;
+    const patch = { headline: val };
+    if (appState?.waiting?.layoutMode === 'broadcast-dock') {
+      patch.dockLabel = val;
+    }
+    api('/api/waiting', 'PATCH', patch);
+  });
   document.getElementById('waitSubheadline').addEventListener('change', (e) => api('/api/waiting', 'PATCH', { subheadline: e.target.value }));
   document.getElementById('waitBgAnimation').addEventListener('change', (e) => {
     api('/api/waiting', 'PATCH', { bgAnimation: e.target.value });
@@ -2479,7 +2678,19 @@ function bindEvents() {
   };
   document.getElementById('waitHeadlineChips').addEventListener('click', (e) => {
     const ch = e.target.closest('[data-wait-hl]');
-    if (ch) api('/api/waiting', 'PATCH', { headline: ch.dataset.waitHl });
+    if (!ch) return;
+    const hl = ch.dataset.waitHl;
+    const patch = { headline: hl };
+    if (appState?.waiting?.layoutMode === 'broadcast-dock') {
+      const dockMap = {
+        'SEGERA DIMULAI': 'COMING UP',
+        'ISTIRAHAT / BREAK': 'BREAK TIME',
+        'PERSIAPAN MATCH': 'NEXT MATCH',
+        'TECHNICAL PAUSE': 'TECHNICAL PAUSE'
+      };
+      patch.dockLabel = dockMap[hl] || hl;
+    }
+    api('/api/waiting', 'PATCH', patch);
   });
   document.getElementById('btnSetCustomTimer').onclick = () => {
     const mins = Math.max(1, Number(document.getElementById('waitCustomMinutes').value) || 5);
@@ -3378,7 +3589,25 @@ function bindEvents() {
     title: document.getElementById('ltTitle').value.trim(),
     subtitle: document.getElementById('ltSubtitle').value.trim(),
     position: document.getElementById('ltPosition').value,
+    style: document.getElementById('ltStyle').value,
+    animation: document.getElementById('ltAnimation').value,
+    transparentBg: document.getElementById('ltTransparentBg').checked,
     autoHideSec: Number(document.getElementById('ltAutoHide').value) || 0
+  });
+  document.getElementById('ltPosition').addEventListener('change', (e) => {
+    api('/api/lower-third', 'PATCH', { position: e.target.value });
+  });
+  document.getElementById('ltStyle').addEventListener('change', (e) => {
+    api('/api/lower-third', 'PATCH', { style: e.target.value });
+  });
+  document.getElementById('ltAnimation').addEventListener('change', (e) => {
+    api('/api/lower-third', 'PATCH', { animation: e.target.value });
+  });
+  document.getElementById('ltTransparentBg').addEventListener('change', (e) => {
+    api('/api/lower-third', 'PATCH', { transparentBg: e.target.checked });
+  });
+  document.getElementById('ltAutoHide').addEventListener('change', (e) => {
+    api('/api/lower-third', 'PATCH', { autoHideSec: Number(e.target.value) || 0 });
   });
   document.getElementById('btnToggleLtMain').onclick = () => {
     api('/api/lower-third', 'PATCH', { ...getLtDraft(), visible: !appState.lowerThird.visible });
@@ -3394,6 +3623,9 @@ function bindEvents() {
 
   // Graphics tab: Ticker
   document.getElementById('tickerVisibleToggle').addEventListener('change', (e) => api('/api/ticker', 'PATCH', { visible: e.target.checked }));
+  document.getElementById('tickerSize').addEventListener('change', (e) => {
+    api('/api/ticker', 'PATCH', { size: e.target.value });
+  });
   document.getElementById('tickerIncludeScore').addEventListener('change', (e) => api('/api/ticker', 'PATCH', { includeLiveScore: e.target.checked }));
   document.getElementById('tickerSpeed').addEventListener('input', (e) => {
     document.getElementById('tickerSpeedVal').textContent = e.target.value;
@@ -3406,6 +3638,7 @@ function bindEvents() {
       .filter(Boolean);
     await api('/api/ticker', 'PATCH', {
       label: document.getElementById('tickerLabel').value.trim() || 'LIVE INFO',
+      size: document.getElementById('tickerSize').value || 'normal',
       speed: Number(document.getElementById('tickerSpeed').value) || 70,
       items
     });

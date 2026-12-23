@@ -101,10 +101,14 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-min1');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-ux2');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-min1');
+    assert.strictEqual(initState.serverVersion, '20261223-ux2');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
+    assert.strictEqual(initState.lowerThird.position, 'auto');
+    assert.strictEqual(initState.lowerThird.transparentBg, false);
+    assert.strictEqual(initState.lowerThird.animation, 'shutter');
+    assert.strictEqual(initState.ticker.size, 'normal');
     assert.strictEqual(initState.activeProfile.id, 'msa-s5');
     assert.strictEqual(initState.live.teamAName, 'MTS MIFUL RAMBIPUJI');
     assert.strictEqual(initState.live.teamBName, 'SMPN 1 PUGER (A)');
@@ -434,21 +438,49 @@ async function main() {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          cardTheme: 'gold',
+          cardTheme: 'white',
           photoFit: 'cutout',
-          bgAnimation: 'arena-sparks',
-          transparentBg: true,
+          bgAnimation: 'light-white',
+          transparentBg: false,
           showScore: true,
           showPlayerNames: true
         })
       })
     ).json();
-    assert.strictEqual(st.roster.cardTheme, 'gold');
+    assert.strictEqual(st.roster.cardTheme, 'white');
     assert.strictEqual(st.roster.photoFit, 'cutout');
-    assert.strictEqual(st.roster.bgAnimation, 'arena-sparks');
-    assert.strictEqual(st.roster.transparentBg, true);
+    assert.strictEqual(st.roster.bgAnimation, 'light-white');
+    assert.strictEqual(st.roster.transparentBg, false);
     assert.strictEqual(st.roster.showPlayerNames, true);
-    console.log('[Verify] PASS: 5v5 Roster photo upload, team roster & overlay config');
+
+    // Lower Third adaptive options (auto pos, transparentBg, style, animation) & Ticker size
+    st = await (
+      await fetch(`${base}/api/lower-third`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          position: 'auto',
+          style: 'minimal-bar',
+          transparentBg: true,
+          animation: 'split-line',
+          visible: true
+        })
+      })
+    ).json();
+    assert.strictEqual(st.lowerThird.position, 'auto');
+    assert.strictEqual(st.lowerThird.style, 'minimal-bar');
+    assert.strictEqual(st.lowerThird.transparentBg, true);
+    assert.strictEqual(st.lowerThird.animation, 'split-line');
+
+    st = await (
+      await fetch(`${base}/api/ticker`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ size: 'large', visible: true })
+      })
+    ).json();
+    assert.strictEqual(st.ticker.size, 'large');
+    console.log('[Verify] PASS: 5v5 Roster light/white themes, Lower Third adaptive/transparent/animations & Ticker size');
 
     // 5f-2. Strict Draft Pick / Banning Phase State Machine & External MLBB Hero API
     const heroCatalog = await (await fetch(`${base}/api/heroes`)).json();
