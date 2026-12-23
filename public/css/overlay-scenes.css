@@ -1359,10 +1359,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ws-digit.win {
-  color: var(--br-accent, #ffffff);
-}
-
 .ws-dash {
   font-size: 26px;
   color: rgba(255, 255, 255, 0.28);
@@ -1594,9 +1590,6 @@
 .scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-gold-esports .dock-clock {
   color: #fef3c7;
 }
-.scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-gold-esports .dock-ribbon.is-leading .dock-ribbon-score span {
-  color: #09080e;
-}
 .scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-gold-esports .dock-card-badge.is-live {
   color: #09080e;
 }
@@ -1624,9 +1617,6 @@
 }
 .scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-light-clean .dock-ribbon-score {
   background: rgba(15, 23, 42, 0.06);
-}
-.scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-light-clean .dock-ribbon.is-leading .dock-ribbon-score span {
-  color: #ffffff;
 }
 
 .scene-canvas.layout-broadcast-dock.is-hidden .broadcast-dock {
@@ -2028,10 +2018,6 @@
   border-left: 1px solid var(--dock-card-border-soft);
 }
 
-.dock-ribbon.is-leading .dock-ribbon-score {
-  background: var(--br-accent-fill, var(--dock-accent));
-}
-
 .dock-ribbon-score span {
   font-family: 'Chakra Petch', sans-serif;
   font-size: 22px;
@@ -2039,10 +2025,6 @@
   line-height: 1;
   color: var(--dock-card-text);
   font-variant-numeric: tabular-nums;
-}
-
-.dock-ribbon.is-leading .dock-ribbon-score span {
-  color: var(--br-on-accent, #ffffff);
 }
 
 .dock-ribbon-vs-line { display: none; }
@@ -2106,7 +2088,6 @@
   color: var(--dock-card-text);
   font-variant-numeric: tabular-nums;
 }
-.dock-score-num.is-leading { color: var(--dock-accent); }
 
 .dock-score-vs {
   font-family: 'Chakra Petch', sans-serif;

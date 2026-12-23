@@ -868,11 +868,6 @@
   border-right: 1px solid var(--rs-border);
 }
 
-.roster-score-digit.is-leading {
-  background: var(--br-accent-fill, var(--rs-accent));
-  color: var(--br-on-accent, #ffffff);
-}
-
 .roster-canvas.hide-score .roster-score-digit {
   display: none;
 }
