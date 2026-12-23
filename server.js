@@ -30,7 +30,7 @@ const {
   tickIngameHud
 } = require('./src/ingameHudEngine');
 
-const SERVER_VERSION = '20261223-promo1';
+const SERVER_VERSION = '20261223-schedule1';
 
 const PORT = Number(process.env.PORT) || 3456;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -517,10 +517,37 @@ function parseMatchupLine(rawLine) {
   return { teamA, teamB, scheduledTime };
 }
 
-function addMinutesToTime(hhmm, addMin) {
-  const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(hhmm || '').trim());
+const ALLOWED_TIMEZONES = new Set(['WIB', 'WITA', 'WIT', 'SGT', 'UTC', 'GMT+7', 'GMT+8', 'GMT+9', '']);
+
+function normalizeTimeHHMM(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const m = /(\d{1,2})[:.](\d{2})/.exec(s);
   if (!m) return '';
-  const total = (Number(m[1]) * 60 + Number(m[2]) + addMin) % (24 * 60);
+  const hh = Number(m[1]);
+  const mm = Number(m[2]);
+  if (!Number.isInteger(hh) || !Number.isInteger(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) return '';
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+function normalizeDateISO(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return '';
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return '';
+  return `${m[1]}-${m[2]}-${m[3]}`;
+}
+
+function addMinutesToTime(hhmm, addMin) {
+  const clean = normalizeTimeHHMM(hhmm);
+  if (!clean) return '';
+  const [h, m] = clean.split(':').map(Number);
+  const total = ((h * 60 + m + addMin) % (24 * 60) + 24 * 60) % (24 * 60);
   const hh = String(Math.floor(total / 60)).padStart(2, '0');
   const mm = String(total % 60).padStart(2, '0');
   return `${hh}:${mm}`;
@@ -884,6 +911,16 @@ async function handleApi(req, res, parsedUrl) {
       const { timer, ...rest } = body;
       if (rest.dockMaxCards !== undefined) {
         rest.dockMaxCards = Math.max(1, Math.min(4, Math.round(Number(rest.dockMaxCards) || 3)));
+      }
+      if (rest.dockTimezone !== undefined) {
+        const tz = String(rest.dockTimezone || '').trim().toUpperCase();
+        rest.dockTimezone = ALLOWED_TIMEZONES.has(tz) ? tz : 'WIB';
+      }
+      if (rest.dockPromoDate !== undefined) {
+        rest.dockPromoDate = normalizeDateISO(rest.dockPromoDate);
+      }
+      if (rest.dockPromoTime !== undefined) {
+        rest.dockPromoTime = normalizeTimeHHMM(rest.dockPromoTime);
       }
       Object.assign(s.waiting, rest);
       if (timer && typeof timer === 'object') {
@@ -1366,7 +1403,8 @@ async function handleApi(req, res, parsedUrl) {
     const bestOf = [1, 3, 5].includes(Number(body.bestOf)) ? Number(body.bestOf) : 3;
     const day = Number(body.day) || store.getState().live.day || 1;
     const stage = String(body.stage || store.getState().live.stage || '8 BESAR').trim();
-    const startTime = String(body.startTime || '').trim();
+    const scheduledDate = normalizeDateISO(body.scheduledDate);
+    const startTime = normalizeTimeHHMM(body.startTime);
     const intervalMin = Math.max(5, Math.min(360, Number(body.intervalMin) || 60));
     const loadFirst = Boolean(body.loadFirst);
     const palette = ['#0ea5e9', '#ef4444', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6'];
@@ -1398,7 +1436,7 @@ async function handleApi(req, res, parsedUrl) {
       parsedPairs.forEach((pair, idx) => {
         const tA = findOrCreateTeam(pair.teamA);
         const tB = findOrCreateTeam(pair.teamB);
-        const autoTime = pair.scheduledTime || (startTime ? addMinutesToTime(startTime, idx * intervalMin) : '');
+        const autoTime = normalizeTimeHHMM(pair.scheduledTime) || (startTime ? addMinutesToTime(startTime, idx * intervalMin) : '');
         const matchId = makeId('match');
         if (idx === 0) firstMatchId = matchId;
         s.matches.push({
@@ -1410,6 +1448,7 @@ async function handleApi(req, res, parsedUrl) {
           bestOf,
           stage,
           day,
+          scheduledDate,
           scheduledTime: autoTime,
           status: 'upcoming',
           winnerId: '',
@@ -1436,20 +1475,37 @@ async function handleApi(req, res, parsedUrl) {
 
   if (pathname === '/api/matches' && method === 'POST') {
     const state = store.mutate((s) => {
+      const bestOf = [1, 3, 5].includes(Number(body.bestOf)) ? Number(body.bestOf) : 3;
+      const maxWins = Math.ceil(bestOf / 2);
       s.matches.push({
         id: makeId('match'),
         teamAId: String(body.teamAId || (s.teams[0] ? s.teams[0].id : '')),
         teamBId: String(body.teamBId || (s.teams[1] ? s.teams[1].id : '')),
-        scoreA: Number(body.scoreA) || 0,
-        scoreB: Number(body.scoreB) || 0,
-        bestOf: Number(body.bestOf) || 3,
+        scoreA: Math.max(0, Math.min(maxWins, Number(body.scoreA) || 0)),
+        scoreB: Math.max(0, Math.min(maxWins, Number(body.scoreB) || 0)),
+        bestOf,
         stage: String(body.stage || s.live.stage || '8 BESAR').trim(),
-        day: Number(body.day) || s.live.day || 1,
-        scheduledTime: String(body.scheduledTime || '').trim(),
-        status: body.status || 'upcoming',
+        day: Math.max(1, Number(body.day) || s.live.day || 1),
+        scheduledDate: normalizeDateISO(body.scheduledDate),
+        scheduledTime: normalizeTimeHHMM(body.scheduledTime),
+        status: ['upcoming', 'live', 'finished'].includes(body.status) ? body.status : 'upcoming',
         winnerId: '',
         notes: String(body.notes || '').trim()
       });
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/matches/sort' && method === 'POST') {
+    const state = store.mutate((s) => {
+      const sortKey = (m) => {
+        const d = normalizeDateISO(m.scheduledDate) || '9999-99-99';
+        const t = normalizeTimeHHMM(m.scheduledTime) || '99:99';
+        const dayPad = String(Number(m.day) || 999).padStart(4, '0');
+        return `${d} ${dayPad} ${t}`;
+      };
+      s.matches.sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
     });
     sendJson(res, 200, state);
     return;
@@ -1480,12 +1536,32 @@ async function handleApi(req, res, parsedUrl) {
   }
 
   if (pathname.startsWith('/api/matches/') && method === 'PATCH') {
-    const id = pathname.split('/').pop();
+    const id = decodeURIComponent(pathname.split('/').pop() || '');
     const state = store.mutate((s) => {
       const m = s.matches.find((x) => x.id === id);
       if (!m) throw new Error('Match tidak ditemukan');
-      Object.assign(m, body);
-      if (s.live.currentMatchId === id) {
+      const patch = { ...body };
+      if (patch.bestOf !== undefined) {
+        patch.bestOf = [1, 3, 5].includes(Number(patch.bestOf)) ? Number(patch.bestOf) : m.bestOf || 3;
+      }
+      const maxWins = Math.ceil((patch.bestOf || m.bestOf || 3) / 2);
+      if (patch.scoreA !== undefined) patch.scoreA = Math.max(0, Math.min(maxWins, Number(patch.scoreA) || 0));
+      if (patch.scoreB !== undefined) patch.scoreB = Math.max(0, Math.min(maxWins, Number(patch.scoreB) || 0));
+      if (patch.day !== undefined) patch.day = Math.max(1, Number(patch.day) || 1);
+      if (patch.stage !== undefined) patch.stage = String(patch.stage || '').trim();
+      if (patch.notes !== undefined) patch.notes = String(patch.notes || '').trim();
+      if (patch.scheduledDate !== undefined) patch.scheduledDate = normalizeDateISO(patch.scheduledDate);
+      if (patch.scheduledTime !== undefined) patch.scheduledTime = normalizeTimeHHMM(patch.scheduledTime);
+      if (patch.status !== undefined) {
+        patch.status = ['upcoming', 'live', 'finished'].includes(patch.status) ? patch.status : m.status;
+      }
+      Object.assign(m, patch);
+      if (m.status === 'finished') {
+        m.winnerId = m.scoreA > m.scoreB ? m.teamAId : m.scoreB > m.scoreA ? m.teamBId : m.winnerId || '';
+      } else {
+        m.winnerId = '';
+      }
+      if (s.live.currentMatchId === id && m.status === 'live') {
         loadMatchIntoLive(s, id);
       }
     });
@@ -1704,7 +1780,8 @@ async function handleApi(req, res, parsedUrl) {
           bestOf: Number(rm.bestOf) || 3,
           stage: String(rm.stage || 'BABAK').trim(),
           day: Number(rm.day) || 1,
-          scheduledTime: String(rm.scheduledTime || '').trim(),
+          scheduledDate: normalizeDateISO(rm.scheduledDate || prevMatch?.scheduledDate || ''),
+          scheduledTime: normalizeTimeHHMM(rm.scheduledTime),
           status: rm.status || 'upcoming',
           winnerId,
           notes: String(rm.notes || '').trim()

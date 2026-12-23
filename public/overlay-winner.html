@@ -86,9 +86,10 @@
       getCenterBadgeSvg,
       renderTeamLogoHtml,
       resolveTeamById,
+      formatScheduleDisplay,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-cinema1';
+    } from '/js/overlay-common.js?v=20261223-schedule1';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -232,8 +233,13 @@
       if (winner.showNextTeaser !== false && nextUpcoming) {
         const nA = resolveTeamById(state, nextUpcoming.teamAId);
         const nB = resolveTeamById(state, nextUpcoming.teamBId);
+        const nextTimeStr = formatScheduleDisplay({
+          date: nextUpcoming.scheduledDate,
+          time: nextUpcoming.scheduledTime,
+          tz: state.waiting?.dockTimezone || ''
+        });
         document.getElementById('nextTeaserText').textContent = `${nA?.name || 'TBA'} VS ${nB?.name || 'TBA'}${
-          nextUpcoming.scheduledTime ? ` (${nextUpcoming.scheduledTime})` : ''
+          nextTimeStr ? ` (${nextTimeStr})` : ''
         }`;
         teaserEl.classList.add('visible');
       } else {

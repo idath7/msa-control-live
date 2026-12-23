@@ -2,13 +2,16 @@ import { renderQrSvg } from '/js/qrcode.js';
 import {
   escapeHtml,
   formatCountdown,
+  extractTimeHHMM,
+  formatScheduleDateShort,
+  formatScheduleDisplay,
   BROADCAST_THEME_PRESETS,
   buildAccentFillCss
-} from '/js/overlay-common.js?v=20261223-cinema1';
+} from '/js/overlay-common.js?v=20261223-schedule1';
 import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-cinema1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-promo1';
+const EXPECTED_SERVER_VERSION = '20261223-schedule1';
 
 // Exact layers that actually render on each overlay (prevents irrelevant / confusing buttons)
 const ONAIR_CONTEXTS = {
@@ -701,6 +704,7 @@ function renderLiveTab() {
   if (updatePreviewHiddenHintFn) updatePreviewHiddenHintFn();
 
   // Quick upcoming queue in sidebar
+  const quickTz = (appState.waiting?.dockTimezone || '').trim();
   const upcoming = (appState.matches || []).filter((m) => m.status === 'live' || m.status === 'upcoming').slice(0, 4);
   const qEl = document.getElementById('quickQueueList');
   if (upcoming.length === 0) {
@@ -711,12 +715,13 @@ function renderLiveTab() {
         const a = teamById(m.teamAId);
         const b = teamById(m.teamBId);
         const isLive = m.status === 'live';
+        const schedStr = formatScheduleDisplay({ date: m.scheduledDate, time: m.scheduledTime, tz: quickTz, dayFallback: m.day });
         return `
         <div class="list-row ${isLive ? 'is-live' : ''}">
           <div>
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
               <span class="badge ${isLive ? 'badge-live' : 'badge-upcoming'}">${isLive ? 'LIVE' : 'UPCOMING'}</span>
-              <span class="muted">${escapeHtml(m.scheduledTime || `Hari ${m.day}`)} • BO${m.bestOf} • ${escapeHtml(m.stage)}</span>
+              <span class="muted">${escapeHtml(schedStr)} • BO${m.bestOf} • ${escapeHtml(m.stage)}</span>
             </div>
             <div style="font-weight:800; font-size:13.5px;">${escapeHtml(a?.name || 'TBA')} <span style="color:var(--primary);">vs</span> ${escapeHtml(b?.name || 'TBA')}</div>
           </div>
@@ -826,16 +831,19 @@ function renderBulkMatchPreview() {
     return `<span class="vs-tag vs-tag-new">BARU</span>`;
   };
 
+  const bulkDateVal = document.getElementById('bulkMatchDate')?.value || '';
+  const bulkDateShort = formatScheduleDateShort(bulkDateVal);
   tbody.innerHTML = pairs
     .map((p, i) => {
       const jam = p.scheduledTime || (startTime ? addMinutesClient(startTime, i * intervalMin) : '—');
+      const cellTime = bulkDateShort && jam !== '—' ? `${bulkDateShort} ${jam}` : jam;
       return `
       <tr>
         <td style="text-align:center; color:var(--text-muted);">${i + 1}</td>
         <td class="vs-cell-left">${escapeHtml(p.teamA)}${tagFor(p.teamA)}</td>
         <td class="vs-cell-mid">VS</td>
         <td class="vs-cell-right">${tagFor(p.teamB)}${escapeHtml(p.teamB)}</td>
-        <td style="text-align:center; color:var(--text-muted);">${escapeHtml(jam)}</td>
+        <td style="text-align:center; color:var(--text-muted); white-space:nowrap;">${escapeHtml(cellTime)}</td>
       </tr>`;
     })
     .join('');
@@ -872,18 +880,25 @@ function renderMatchesTab() {
     return;
   }
 
+  const dockTz = (appState.waiting?.dockTimezone || '').trim();
   container.innerHTML = list
     .map((m) => {
       const a = teamById(m.teamAId);
       const b = teamById(m.teamBId);
       const badgeCls =
         m.status === 'live' ? 'badge-live' : m.status === 'finished' ? 'badge-finished' : 'badge-upcoming';
+      const schedLabel = formatScheduleDisplay({
+        date: m.scheduledDate,
+        time: m.scheduledTime,
+        tz: dockTz,
+        withYear: true
+      });
       return `
       <div class="list-row ${m.status === 'live' ? 'is-live' : ''}">
         <div style="flex:1; min-width:220px;">
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:5px;">
             <span class="badge ${badgeCls}">${escapeHtml(m.status)}</span>
-            <span class="muted">Hari ${m.day || 1} • ${escapeHtml(m.stage || '')} • BO${m.bestOf || 3}${m.scheduledTime ? ` • ${escapeHtml(m.scheduledTime)}` : ''}</span>
+            <span class="muted">Hari ${m.day || 1} • ${escapeHtml(m.stage || '')} • BO${m.bestOf || 3}${schedLabel ? ` • ${escapeHtml(schedLabel)}` : ''}</span>
           </div>
           <div style="font-size:15px; font-weight:800;">
             ${escapeHtml(a?.name || 'TBA')}
@@ -894,6 +909,7 @@ function renderMatchesTab() {
         </div>
         <div class="btn-row">
           <button class="btn btn-sm btn-primary" data-load-match="${escapeHtml(m.id)}">▶ Load Live</button>
+          <button class="btn btn-sm" data-edit-match="${escapeHtml(m.id)}" title="Edit jadwal, tanggal, jam, tim, status &amp; skor">✏️ Edit</button>
           <button class="btn btn-sm" data-move-match="${escapeHtml(m.id)}" data-dir="-1" title="Naikkan urutan">↑</button>
           <button class="btn btn-sm" data-move-match="${escapeHtml(m.id)}" data-dir="1" title="Turunkan urutan">↓</button>
           <button class="btn btn-sm btn-danger" data-del-match="${escapeHtml(m.id)}" title="Hapus">🗑</button>
@@ -1013,7 +1029,8 @@ function renderGraphicsTab() {
     ch.classList.toggle('selected', curPromoLabel.trim().toUpperCase() === ch.dataset.promoLabel.toUpperCase());
   });
   setInputSafe('waitDockPromoTitle', w.dockPromoTitle ?? 'SHOWMATCH / OPENING');
-  setInputSafe('waitDockPromoTime', w.dockPromoTime ?? '13:00 WIB');
+  setInputSafe('waitDockPromoDate', w.dockPromoDate || '');
+  setInputSafe('waitDockPromoTime', extractTimeHHMM(w.dockPromoTime));
   setInputSafe('waitDockPromoSubtitle', w.dockPromoSubtitle ?? 'BEST OF 3');
   setInputSafe('waitShowNextMatch', w.showNextMatch !== false);
   setInputSafe('waitShowQueue', w.showQueue !== false);
@@ -2944,6 +2961,11 @@ function bindEvents() {
       });
       return;
     }
+    const editMatchBtn = e.target.closest('[data-edit-match]');
+    if (editMatchBtn) {
+      openMatchEditModal(editMatchBtn.dataset.editMatch);
+      return;
+    }
     const delMatchBtn = e.target.closest('[data-del-match]');
     if (delMatchBtn) {
       if (await obsConfirm({ title: 'Hapus Pertandingan', message: 'Hapus match ini dari jadwal antrian OBS?', confirmLabel: 'Hapus', danger: true })) {
@@ -3063,6 +3085,7 @@ function bindEvents() {
     bulkMatchesText.value = '';
     renderBulkMatchPreview();
   };
+  document.getElementById('bulkMatchDate').addEventListener('change', renderBulkMatchPreview);
   document.getElementById('btnBulkImportMatches').onclick = async () => {
     const text = bulkMatchesText.value.trim();
     if (!text) {
@@ -3074,6 +3097,7 @@ function bindEvents() {
       bestOf: Number(document.getElementById('bulkMatchBo').value) || 3,
       day: Number(document.getElementById('bulkMatchDay').value) || appState.live?.day || 1,
       stage: document.getElementById('bulkMatchStage').value.trim() || appState.live?.stage || '8 BESAR',
+      scheduledDate: document.getElementById('bulkMatchDate').value || '',
       startTime: document.getElementById('bulkMatchStartTime').value.trim(),
       intervalMin: Number(document.getElementById('bulkMatchInterval').value) || 60,
       loadFirst: document.getElementById('bulkMatchLoadFirst').checked
@@ -3085,7 +3109,73 @@ function bindEvents() {
     toast(`${sum.matchesCreated || 0} match ditambahkan (${sum.teamsCreated || 0} tim baru, ${sum.teamsReused || 0} tim sudah ada)!`);
   };
 
-  // Matches tab: Add match & filter & CSV export
+  // Matches tab: Sort, Edit modal, Add match & filter & CSV export
+  const matchEditModal = document.getElementById('matchEditModal');
+  const closeMatchEditModal = () => matchEditModal?.classList.remove('open');
+  function openMatchEditModal(matchId) {
+    const m = (appState?.matches || []).find((x) => x.id === matchId);
+    if (!m || !matchEditModal) return;
+    document.getElementById('editMatchId').value = m.id;
+    setSelectOptionsSafe('editMatchTeamA', renderTeamSelectOptions(m.teamAId, false));
+    setSelectOptionsSafe('editMatchTeamB', renderTeamSelectOptions(m.teamBId, false));
+    setInputSafe('editMatchStatus', m.status || 'upcoming');
+    setInputSafe('editMatchBo', String(m.bestOf || 3));
+    setInputSafe('editMatchDay', Number(m.day) || 1);
+    setInputSafe('editMatchDate', m.scheduledDate || '');
+    setInputSafe('editMatchTime', extractTimeHHMM(m.scheduledTime));
+    setInputSafe('editMatchStage', m.stage || '');
+    setInputSafe('editMatchScoreA', Number(m.scoreA) || 0);
+    setInputSafe('editMatchScoreB', Number(m.scoreB) || 0);
+    setInputSafe('editMatchNotes', m.notes || '');
+    matchEditModal.classList.add('open');
+  }
+  document.getElementById('btnCloseMatchEditModal').onclick = closeMatchEditModal;
+  document.getElementById('btnCancelMatchEditModal').onclick = closeMatchEditModal;
+  matchEditModal.addEventListener('click', (e) => {
+    if (e.target === matchEditModal) closeMatchEditModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && matchEditModal.classList.contains('open')) closeMatchEditModal();
+  });
+  document.getElementById('editMatchForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editMatchId').value;
+    if (!id) return;
+    await api(`/api/matches/${encodeURIComponent(id)}`, 'PATCH', {
+      teamAId: document.getElementById('editMatchTeamA').value,
+      teamBId: document.getElementById('editMatchTeamB').value,
+      status: document.getElementById('editMatchStatus').value,
+      bestOf: Number(document.getElementById('editMatchBo').value) || 3,
+      day: Number(document.getElementById('editMatchDay').value) || 1,
+      scheduledDate: document.getElementById('editMatchDate').value || '',
+      scheduledTime: document.getElementById('editMatchTime').value.trim(),
+      stage: document.getElementById('editMatchStage').value.trim(),
+      scoreA: Number(document.getElementById('editMatchScoreA').value) || 0,
+      scoreB: Number(document.getElementById('editMatchScoreB').value) || 0,
+      notes: document.getElementById('editMatchNotes').value.trim()
+    });
+    closeMatchEditModal();
+    toast('Jadwal pertandingan diperbarui!');
+  });
+  document.getElementById('btnDeleteMatchFromModal').onclick = async () => {
+    const id = document.getElementById('editMatchId').value;
+    if (!id) return;
+    const ok = await obsConfirm({
+      title: 'Hapus Pertandingan',
+      message: 'Hapus match ini dari jadwal antrian OBS?',
+      confirmLabel: 'Hapus',
+      danger: true
+    });
+    if (!ok) return;
+    await api(`/api/matches/${encodeURIComponent(id)}`, 'DELETE');
+    closeMatchEditModal();
+    toast('Match dihapus dari jadwal');
+  };
+  document.getElementById('btnSortMatchesBySchedule').onclick = async () => {
+    await api('/api/matches/sort', 'POST');
+    toast('Jadwal diurutkan kronologis berdasarkan tanggal, hari & jam!');
+  };
+
   document.getElementById('matchFilterSelect').addEventListener('change', renderMatchesTab);
   document.getElementById('addMatchForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -3094,6 +3184,7 @@ function bindEvents() {
       teamBId: document.getElementById('newMatchTeamB').value,
       bestOf: Number(document.getElementById('newMatchBo').value),
       day: Number(document.getElementById('newMatchDay').value) || 1,
+      scheduledDate: document.getElementById('newMatchDate').value || '',
       scheduledTime: document.getElementById('newMatchTime').value.trim(),
       stage: document.getElementById('newMatchStage').value.trim() || appState.live.stage,
       notes: document.getElementById('newMatchNotes').value.trim()
@@ -3103,11 +3194,12 @@ function bindEvents() {
   });
 
   document.getElementById('btnExportMatchesCsv').onclick = () => {
-    const rows = [['Status', 'Hari', 'Babak', 'Jam', 'Format', 'Tim Kiri', 'Skor Kiri', 'Skor Kanan', 'Tim Kanan', 'Catatan']];
+    const tz = (appState.waiting?.dockTimezone || '').trim();
+    const rows = [['Status', 'Hari', 'Tanggal', 'Jam', 'Zona Waktu', 'Babak', 'Format', 'Tim Kiri', 'Skor Kiri', 'Skor Kanan', 'Tim Kanan', 'Catatan']];
     for (const m of appState.matches || []) {
       const a = teamById(m.teamAId)?.name || 'TBA';
       const b = teamById(m.teamBId)?.name || 'TBA';
-      rows.push([m.status, m.day, m.stage, m.scheduledTime, `BO${m.bestOf}`, a, m.scoreA, m.scoreB, b, m.notes]);
+      rows.push([m.status, m.day, m.scheduledDate || '', m.scheduledTime || '', tz, m.stage, `BO${m.bestOf}`, a, m.scoreA, m.scoreB, b, m.notes]);
     }
     const csv = rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -3229,6 +3321,9 @@ function bindEvents() {
   });
   document.getElementById('waitDockPromoTitle').addEventListener('change', (e) => {
     api('/api/waiting', 'PATCH', { dockPromoTitle: e.target.value.trim() });
+  });
+  document.getElementById('waitDockPromoDate').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { dockPromoDate: e.target.value || '' });
   });
   document.getElementById('waitDockPromoTime').addEventListener('change', (e) => {
     api('/api/waiting', 'PATCH', { dockPromoTime: e.target.value.trim() });

@@ -1000,6 +1000,50 @@ export function formatCountdown(totalSec) {
   return `${pad(mins)}:${pad(secs)}`;
 }
 
+const ID_MONTHS_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'];
+
+export function extractTimeHHMM(raw) {
+  const s = String(raw || '').trim();
+  const m = /(\d{1,2})[:.](\d{2})/.exec(s);
+  if (!m) return '';
+  const hh = Number(m[1]);
+  const mm = Number(m[2]);
+  if (!Number.isInteger(hh) || !Number.isInteger(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) return '';
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+export function formatScheduleDateShort(isoDate, { withYear = false } = {}) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || '').trim());
+  if (!m) return '';
+  const year = Number(m[1]);
+  const monthIdx = Number(m[2]) - 1;
+  const day = Number(m[3]);
+  const dt = new Date(Date.UTC(year, monthIdx, day));
+  if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== monthIdx || dt.getUTCDate() !== day) return '';
+  const mon = ID_MONTHS_SHORT[monthIdx];
+  return withYear ? `${day} ${mon} ${year}` : `${day} ${mon}`;
+}
+
+export function formatScheduleDisplay({ date = '', time = '', tz = '', dayFallback = null, withYear = false } = {}) {
+  const datePart = formatScheduleDateShort(date, { withYear });
+  const rawTime = String(time || '').trim();
+  const hhmm = extractTimeHHMM(rawTime);
+  const tzClean = String(tz || '').trim();
+  let timePart = '';
+  if (hhmm) {
+    timePart = tzClean ? `${hhmm} ${tzClean}` : hhmm;
+  } else if (rawTime) {
+    timePart = rawTime;
+  }
+  if (datePart && timePart) return `${datePart} • ${timePart}`;
+  if (timePart) return timePart;
+  if (datePart) return datePart;
+  if (dayFallback !== null && dayFallback !== undefined && dayFallback !== '') {
+    return `HARI ${dayFallback}`;
+  }
+  return '';
+}
+
 /* Shared widget renderer for Lower Third + Ticker + Sponsor */
 export class SharedBroadcastWidgets {
   constructor(rootEl) {

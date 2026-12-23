@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-promo1');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-schedule1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-promo1');
+    assert.strictEqual(initState.serverVersion, '20261223-schedule1');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -988,6 +988,70 @@ async function main() {
     assert.ok(!deletedCasterState.casters.some((c) => c.id === addedCaster.id), 'Deleted caster must be removed');
     assert.strictEqual(deletedCasterState.live.casterText, 'Budi Pro', 'Deleting active caster must remove it from live.casterText');
     console.log('[Verify] PASS: Caster preset CRUD (add, dup-guard, rename+sync, delete+cleanup)');
+
+    // Verify structured date/time/timezone validation, match Edit modal API & chronological sort
+    const tzCheckRes = await fetch(`${base}/api/waiting`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dockTimezone: 'WITA', dockPromoDate: '2026-12-28', dockPromoTime: '9.05 WIB' })
+    });
+    assert.strictEqual(tzCheckRes.status, 200);
+    const tzState = await tzCheckRes.json();
+    assert.strictEqual(tzState.waiting.dockTimezone, 'WITA');
+    assert.strictEqual(tzState.waiting.dockPromoDate, '2026-12-28');
+    assert.strictEqual(tzState.waiting.dockPromoTime, '09:05');
+
+    const badTzRes = await fetch(`${base}/api/waiting`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dockTimezone: 'INVALID', dockPromoDate: '2026-02-30', dockPromoTime: '99:99' })
+    });
+    const badTzState = await badTzRes.json();
+    assert.strictEqual(badTzState.waiting.dockTimezone, 'WIB');
+    assert.strictEqual(badTzState.waiting.dockPromoDate, '');
+    assert.strictEqual(badTzState.waiting.dockPromoTime, '');
+
+    const mLateRes = await fetch(`${base}/api/matches`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        teamAId: initState.teams[0].id,
+        teamBId: initState.teams[1].id,
+        bestOf: 3,
+        day: 10,
+        scheduledDate: '2026-12-30',
+        scheduledTime: '18.30',
+        stage: 'FINAL'
+      })
+    });
+    const mLateState = await mLateRes.json();
+    const mLate = mLateState.matches[mLateState.matches.length - 1];
+    assert.strictEqual(mLate.scheduledDate, '2026-12-30');
+    assert.strictEqual(mLate.scheduledTime, '18:30');
+
+    const mEarlyPatchRes = await fetch(`${base}/api/matches/${encodeURIComponent(mLate.id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        scheduledDate: '2026-12-01',
+        scheduledTime: '08:15',
+        status: 'upcoming',
+        stage: 'OPENING MATCH'
+      })
+    });
+    const mEarlyState = await mEarlyPatchRes.json();
+    const mEarly = mEarlyState.matches.find((x) => x.id === mLate.id);
+    assert.strictEqual(mEarly.scheduledDate, '2026-12-01');
+    assert.strictEqual(mEarly.scheduledTime, '08:15');
+    assert.strictEqual(mEarly.stage, 'OPENING MATCH');
+    assert.strictEqual(mEarly.status, 'upcoming');
+
+    const sortRes = await fetch(`${base}/api/matches/sort`, { method: 'POST' });
+    const sortState = await sortRes.json();
+    assert.strictEqual(sortState.matches[0].id, mLate.id, 'Earliest dated match must sort first');
+    await fetch(`${base}/api/matches/${encodeURIComponent(mLate.id)}`, { method: 'DELETE' });
+    await fetch(`${base}/api/waiting`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dockTimezone: 'WIB', dockPromoDate: '', dockPromoTime: '13:00' }) });
+    console.log('[Verify] PASS: Structured date/time/timezone validation, Match Edit API & chronological sort');
 
     console.log('[Verify] PASS: Bulk teams, countdown timer, and event profiles');
 

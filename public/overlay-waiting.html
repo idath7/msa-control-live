@@ -150,9 +150,10 @@
       renderTeamLogoHtml,
       resolveTeamById,
       formatCountdown,
+      formatScheduleDisplay,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-cinema1';
+    } from '/js/overlay-common.js?v=20261223-schedule1';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -411,6 +412,7 @@
       document.getElementById('queuePanel').style.display = showQueue ? 'flex' : 'none';
       document.getElementById('waitingMain').classList.toggle('single-col', layoutMode === 'standard' && !showQueue);
 
+      const dockTz = (waiting.dockTimezone || '').trim();
       const queueCap = layoutMode === 'video-frame' ? 3 : 4;
       const relevantMatches = (state.matches || [])
         .filter((m) => m.status === 'live' || m.status === 'upcoming')
@@ -425,10 +427,16 @@
             const tA = resolveTeamById(state, m.teamAId);
             const tB = resolveTeamById(state, m.teamBId);
             const isLive = m.status === 'live';
+            const metaTime = formatScheduleDisplay({
+              date: m.scheduledDate,
+              time: m.scheduledTime,
+              tz: dockTz,
+              dayFallback: m.day || live.day
+            });
             return `
             <div class="queue-item ${isLive ? 'is-live' : ''}">
               <div class="queue-item-meta">
-                <span>${escapeHtml(m.scheduledTime || `HARI ${m.day || live.day}`)} • BO${m.bestOf || 3} • ${escapeHtml(m.stage || '')}</span>
+                <span>${escapeHtml(metaTime)} • BO${m.bestOf || 3} • ${escapeHtml(m.stage || '')}</span>
                 <span class="queue-status-badge">${isLive ? 'ON DECK / LIVE' : 'UPCOMING'}</span>
               </div>
               <div class="queue-item-teams">
@@ -466,7 +474,6 @@
       }
 
       const maxDockCards = Math.max(1, Math.min(4, Number(waiting.dockMaxCards) || 3));
-      const dockTz = (waiting.dockTimezone || '').trim();
       const cardsHtml = [];
       const promoSlotCount = waiting.dockPromoEnabled ? 1 : 0;
       const showDockNext = waiting.showNextMatch !== false;
@@ -510,7 +517,11 @@
 
       if (waiting.dockPromoEnabled) {
         const promoLabel = typeof waiting.dockPromoLabel === 'string' ? waiting.dockPromoLabel.trim() : 'SEGMEN KHUSUS';
-        const promoTime = String(waiting.dockPromoTime || '').trim();
+        const promoTime = formatScheduleDisplay({
+          date: waiting.dockPromoDate,
+          time: waiting.dockPromoTime,
+          tz: dockTz
+        });
         const headHtml = promoLabel || promoTime
           ? `<div class="dock-card-head">
                 <span class="dock-card-stage">${escapeHtml(promoLabel)}</span>
@@ -662,9 +673,12 @@
         const shortA = (tA?.shortName || nameA.slice(0, 6)).toUpperCase();
         const shortB = (tB?.shortName || nameB.slice(0, 6)).toUpperCase();
         const isFinal = m.status === 'finished';
-        const timeText = m.scheduledTime
-          ? `${m.scheduledTime}${dockTz ? ` ${dockTz}` : ''}`
-          : `HARI ${m.day || live.day}`;
+        const timeText = formatScheduleDisplay({
+          date: m.scheduledDate,
+          time: m.scheduledTime,
+          tz: dockTz,
+          dayFallback: m.day || live.day
+        });
         cardsHtml.push(
           buildDockMatchCard({
             stage: m.stage || live.stage || 'MATCH',
