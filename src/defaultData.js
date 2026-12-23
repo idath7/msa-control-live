@@ -209,7 +209,11 @@ function createDefaultState() {
   return {
     version: 1,
     activeProfileId: 'msa-s5',
-    scheduleMode: 'free', // 'database' (lock teams/BO to bracket/schedule) | 'free' (allow full local edit)
+    scheduleMode: 'free', // 'database' (isolated Portal DB only) | 'free' (isolated local editable workspace)
+    modeSnapshots: {
+      free: { teams: [], matches: [], liveMatch: null },
+      database: { teams: [], matches: [], liveMatch: null }
+    },
     profiles: [
       {
         id: 'msa-s5',

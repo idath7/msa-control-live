@@ -18,7 +18,7 @@ import {
 } from '/js/ui-widgets.js?v=20261223-idsched1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-mode1';
+const EXPECTED_SERVER_VERSION = '20261223-iso1';
 
 // Exact layers that actually render on each overlay (prevents irrelevant / confusing buttons)
 const ONAIR_CONTEXTS = {
@@ -570,9 +570,17 @@ function renderAll() {
 }
 
 function renderTeamSelectOptions(selectedId, includeManual = true) {
+  const isDbMode = appState?.scheduleMode === 'database';
+  const teams = appState?.teams || [];
   const opts = [];
-  if (includeManual) opts.push(`<option value="">— Manual / Tanpa Database —</option>`);
-  for (const t of appState.teams || []) {
+  if (isDbMode && teams.length === 0) {
+    opts.push(`<option value="">— Belum ada tim Portal (Pull Data dulu) —</option>`);
+    return opts.join('');
+  }
+  if (includeManual && !isDbMode) {
+    opts.push(`<option value="">— Teks bebas (Mode Bebas) —</option>`);
+  }
+  for (const t of teams) {
     const tagPart = t.shortName && t.shortName.toUpperCase() !== String(t.name || '').toUpperCase()
       ? ` [${escapeHtml(t.shortName)}]`
       : '';
@@ -592,12 +600,33 @@ function renderLiveTab() {
   const tk = appState.ticker || {};
   const sp = appState.sponsors || {};
 
-  // Team selectors & avatars
-  setSelectOptionsSafe('liveTeamASelect', renderTeamSelectOptions(live.teamAId, true));
-  setSelectOptionsSafe('liveTeamBSelect', renderTeamSelectOptions(live.teamBId, true));
+  // Team selectors & avatars (strictly isolated in Mode Database)
+  const isDbMode = appState.scheduleMode === 'database';
+  const dbTeamsCount = (appState.teams || []).length;
+  setSelectOptionsSafe('liveTeamASelect', renderTeamSelectOptions(live.teamAId, !isDbMode));
+  setSelectOptionsSafe('liveTeamBSelect', renderTeamSelectOptions(live.teamBId, !isDbMode));
 
   setInputSafe('liveTeamANameInput', live.teamAName);
   setInputSafe('liveTeamBNameInput', live.teamBName);
+  const nameAEl = document.getElementById('liveTeamANameInput');
+  const nameBEl = document.getElementById('liveTeamBNameInput');
+  if (nameAEl) {
+    nameAEl.disabled = isDbMode;
+    nameAEl.title = isDbMode ? 'Mode Database: nama tim dikunci — pilih tim resmi dari dropdown Portal.' : '';
+  }
+  if (nameBEl) {
+    nameBEl.disabled = isDbMode;
+    nameBEl.title = isDbMode ? 'Mode Database: nama tim dikunci — pilih tim resmi dari dropdown Portal.' : '';
+  }
+  const liveModeBadge = document.getElementById('liveDataModeBadge');
+  if (liveModeBadge) {
+    liveModeBadge.textContent = isDbMode ? '🔒 Mode Database' : '✎ Mode Bebas';
+    liveModeBadge.className = `badge ${isDbMode ? 'badge-portal' : 'badge-free'}`;
+  }
+  const liveDbWarn = document.getElementById('liveDbEmptyWarn');
+  if (liveDbWarn) {
+    liveDbWarn.style.display = isDbMode && dbTeamsCount === 0 ? 'block' : 'none';
+  }
 
   const tA = teamById(live.teamAId);
   const tB = teamById(live.teamBId);
@@ -861,10 +890,59 @@ function renderBulkMatchPreview() {
 }
 
 function renderMatchesTab() {
+  const isDbMode = appState.scheduleMode === 'database';
+  const counts = appState.modeCounts || {};
+  const ps = appState.portalSync || {};
+  const dbTeamsCnt = Number(counts.databaseTeams ?? (isDbMode ? (appState.teams || []).length : 0));
+  const dbMatchesCnt = Number(counts.databaseMatches ?? (isDbMode ? (appState.matches || []).length : 0));
+  const freeTeamsCnt = Number(counts.freeTeams ?? (isDbMode ? 0 : (appState.teams || []).length));
+  const freeMatchesCnt = Number(counts.freeMatches ?? (isDbMode ? 0 : (appState.matches || []).length));
+
+  // Mode Bar & Workspace Isolation Toggle (always updated even when match list is empty)
+  const modeBarEl = document.getElementById('scheduleModeBar');
+  const modeDescEl = document.getElementById('scheduleModeDesc');
+  const btnDb = document.getElementById('btnScheduleModeDatabase');
+  const btnFree = document.getElementById('btnScheduleModeFree');
+  if (modeBarEl) {
+    modeBarEl.classList.toggle('is-database', isDbMode);
+    modeBarEl.classList.toggle('is-free', !isDbMode);
+  }
+  if (btnDb) btnDb.classList.toggle('is-active', isDbMode);
+  if (btnFree) btnFree.classList.toggle('is-active', !isDbMode);
+  if (modeDescEl) {
+    modeDescEl.innerHTML = isDbMode
+      ? `<b>Mode Database Aktif (Terisolasi):</b> Menampilkan <b>${dbTeamsCnt} tim • ${dbMatchesCnt} match</b> resmi Portal. Tim lokal (${freeTeamsCnt} tim • ${freeMatchesCnt} match) tidak dicampurkan &amp; tetap aman di Mode Bebas.`
+      : `<b>Mode Bebas Aktif (Terisolasi):</b> Menampilkan <b>${freeTeamsCnt} tim • ${freeMatchesCnt} match</b> lokal. Data Portal (${dbTeamsCnt} tim • ${dbMatchesCnt} match) tersimpan terpisah di Mode Database.`;
+  }
+  const modeBadgeEl = document.getElementById('matchesModeBadge');
+  if (modeBadgeEl) {
+    modeBadgeEl.textContent = isDbMode ? '🔒 Mode Database' : '✎ Mode Bebas';
+    modeBadgeEl.className = `badge ${isDbMode ? 'badge-portal' : 'badge-free'}`;
+    modeBadgeEl.title = isDbMode
+      ? 'Workspace terisolasi khusus data resmi Portal Turnamen.'
+      : 'Workspace lokal bebas edit tim, waktu, format & skor.';
+  }
+
+  // Strictly swap right panel: Database info card vs Local add/import forms
+  const dbInfoCard = document.getElementById('matchesDbInfoCard');
+  const editorCol = document.getElementById('matchesEditorCol');
+  if (dbInfoCard) dbInfoCard.style.display = isDbMode ? '' : 'none';
+  if (editorCol) editorCol.style.display = isDbMode ? 'none' : '';
+  const dbTournEl = document.getElementById('dbCardTournament');
+  const dbCountsEl = document.getElementById('dbCardCounts');
+  const dbFreeEl = document.getElementById('dbCardFreeCounts');
+  const dbPullEl = document.getElementById('dbCardLastPull');
+  if (dbTournEl) dbTournEl.textContent = ps.lastTournamentName || ps.slug || 'Belum terhubung';
+  if (dbCountsEl) dbCountsEl.textContent = `${dbTeamsCnt} tim • ${dbMatchesCnt} match`;
+  if (dbFreeEl) dbFreeEl.textContent = `${freeTeamsCnt} tim • ${freeMatchesCnt} match`;
+  if (dbPullEl) dbPullEl.textContent = ps.lastPullAt ? new Date(ps.lastPullAt).toLocaleString('id-ID') : 'Belum pernah';
+
   // Sync default day/stage for bulk import when user isn't editing them
-  setInputSafe('bulkMatchDay', appState.live?.day ?? 1);
-  setInputSafe('bulkMatchStage', appState.live?.stage ?? '8 BESAR');
-  renderBulkMatchPreview();
+  if (!isDbMode) {
+    setInputSafe('bulkMatchDay', appState.live?.day ?? 1);
+    setInputSafe('bulkMatchStage', appState.live?.stage ?? '8 BESAR');
+    renderBulkMatchPreview();
+  }
 
   // Populate new match selects without losing user selection if valid
   const selA = document.getElementById('newMatchTeamA');
@@ -884,35 +962,15 @@ function renderMatchesTab() {
 
   const container = document.getElementById('matchQueueFullList');
   if (list.length === 0) {
-    container.innerHTML = `<div class="muted" style="text-align:center; padding:28px;">Belum ada pertandingan pada filter ini.</div>`;
+    if (isDbMode && (appState.matches || []).length === 0) {
+      container.innerHTML = `<div class="muted" style="text-align:center; padding:28px; line-height:1.6;"><b>Mode Database masih kosong.</b><br/>Tidak ada data lokal yang dicampurkan. Klik <b>🔄 Pull Data Portal</b> di panel kanan untuk menarik jadwal resmi, atau pindah ke <b>Mode Bebas</b>.</div>`;
+    } else {
+      container.innerHTML = `<div class="muted" style="text-align:center; padding:28px;">Belum ada pertandingan pada filter ini.</div>`;
+    }
     return;
   }
 
   const dockTz = (appState.waiting?.dockTimezone || '').trim();
-  const isDbMode = appState.scheduleMode === 'database';
-  const modeBarEl = document.getElementById('scheduleModeBar');
-  const modeDescEl = document.getElementById('scheduleModeDesc');
-  const btnDb = document.getElementById('btnScheduleModeDatabase');
-  const btnFree = document.getElementById('btnScheduleModeFree');
-  if (modeBarEl) {
-    modeBarEl.classList.toggle('is-database', isDbMode);
-    modeBarEl.classList.toggle('is-free', !isDbMode);
-  }
-  if (btnDb) btnDb.classList.toggle('is-active', isDbMode);
-  if (btnFree) btnFree.classList.toggle('is-active', !isDbMode);
-  if (modeDescEl) {
-    modeDescEl.innerHTML = isDbMode
-      ? '<b>Mode Database Aktif:</b> Tim &amp; format BO dikunci agar sinkron dengan bagan — Edit Jadwal hanya ubah tanggal, jam (24 jam), hari, babak &amp; catatan.'
-      : '<b>Mode Bebas Aktif:</b> Bebas edit tim, format BO, status, skor, tanggal &amp; jam (24 jam).';
-  }
-  const modeBadgeEl = document.getElementById('matchesModeBadge');
-  if (modeBadgeEl) {
-    modeBadgeEl.textContent = isDbMode ? '🔒 Mode Database' : '✎ Mode Bebas';
-    modeBadgeEl.className = `badge ${isDbMode ? 'badge-portal' : 'badge-free'}`;
-    modeBadgeEl.title = isDbMode
-      ? 'Tim & format BO terkunci agar sinkron dengan bagan.'
-      : 'Seluruh match bebas diedit tim, waktu, format & skornya.';
-  }
   container.innerHTML = list
     .map((m) => {
       const a = teamById(m.teamAId);
@@ -946,7 +1004,7 @@ function renderMatchesTab() {
           <button class="btn btn-sm" data-edit-match="${escapeHtml(m.id)}" title="${isDbMode ? 'Mode Database: edit tanggal &amp; jam saja (tim dikunci)' : 'Mode Bebas: edit jadwal, waktu, tim &amp; skor'}">${isDbMode ? '🕒 Jadwal' : '✏️ Edit'}</button>
           <button class="btn btn-sm" data-move-match="${escapeHtml(m.id)}" data-dir="-1" title="Naikkan urutan">↑</button>
           <button class="btn btn-sm" data-move-match="${escapeHtml(m.id)}" data-dir="1" title="Turunkan urutan">↓</button>
-          <button class="btn btn-sm btn-danger" data-del-match="${escapeHtml(m.id)}" title="Hapus">🗑</button>
+          ${isDbMode ? '' : `<button class="btn btn-sm btn-danger" data-del-match="${escapeHtml(m.id)}" title="Hapus">🗑</button>`}
         </div>
       </div>`;
     })
@@ -959,24 +1017,45 @@ function countRosterPhotos(team) {
 }
 
 function renderTeamsTab() {
+  const isDbMode = appState.scheduleMode === 'database';
   const teams = appState.teams || [];
   document.getElementById('teamCountLabel').textContent = String(teams.length);
 
-  document.getElementById('teamCardsGrid').innerHTML = teams
-    .map((t) => {
-      const photoCount = countRosterPhotos(t);
-      return `
+  const dbLockedCard = document.getElementById('teamsDbLockedCard');
+  const teamAddCard = document.getElementById('teamAddCard');
+  const teamBulkCard = document.getElementById('teamBulkCard');
+  if (dbLockedCard) dbLockedCard.style.display = isDbMode ? '' : 'none';
+  if (teamAddCard) teamAddCard.style.display = isDbMode ? 'none' : '';
+  if (teamBulkCard) teamBulkCard.style.display = isDbMode ? 'none' : '';
+
+  const gridEl = document.getElementById('teamCardsGrid');
+  if (teams.length === 0) {
+    gridEl.innerHTML = isDbMode
+      ? `<div class="muted" style="grid-column:1/-1; text-align:center; padding:28px; line-height:1.6;"><b>Mode Database masih kosong.</b><br/>Tim lokal tidak dicampurkan di sini. Klik <b>🔄 Pull Data Portal</b> di atas untuk menarik daftar tim resmi, atau pindah ke <b>Mode Bebas</b> di tab Jadwal.</div>`
+      : `<div class="muted" style="grid-column:1/-1; text-align:center; padding:28px;">Belum ada tim lokal. Tambahkan tim di atas atau import massal.</div>`;
+  } else {
+    gridEl.innerHTML = teams
+      .map((t) => {
+        const photoCount = countRosterPhotos(t);
+        const actionsRight = isDbMode
+          ? `<span class="badge badge-portal" title="Nama & tag tim dikunci — hanya bisa diubah di Portal Turnamen">🔒 TERKUNCI</span>`
+          : `<button class="btn btn-sm" data-rename-team="${escapeHtml(t.id)}">✏️ Edit</button>
+             <button class="btn btn-sm btn-danger" data-del-team="${escapeHtml(t.id)}">🗑</button>`;
+        return `
     <div class="team-card">
       <div class="team-card-top">
         <div class="mini-team-avatar" style="border-color:${escapeHtml(t.color || '#f59e0b')};">
           ${renderAvatarHtml(t.logoUrl, t.shortName)}
         </div>
         <div style="flex:1; min-width:0;">
-          <div style="font-weight:800; font-size:14px; word-break:break-word;">${escapeHtml(t.name)}</div>
+          <div style="font-weight:800; font-size:14px; word-break:break-word; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span>${escapeHtml(t.name)}</span>
+            ${t.externalId ? '<span class="badge badge-portal" style="font-size:9px; padding:1px 5px;">PORTAL</span>' : ''}
+          </div>
           <div class="muted">Tag: ${escapeHtml(t.shortName || '-')} • Roster: ${photoCount}/5 foto</div>
         </div>
       </div>
-      <div class="btn-row" style="justify-content:space-between;">
+      <div class="btn-row" style="justify-content:space-between; align-items:center;">
         <div class="btn-row">
           <button type="button" class="btn btn-sm ${photoCount > 0 ? 'btn-green' : 'btn-primary'}" data-edit-roster="${escapeHtml(t.id)}">👥 Roster (${photoCount}/5)</button>
           <label class="btn btn-sm" style="cursor:pointer;">
@@ -985,13 +1064,13 @@ function renderTeamsTab() {
           </label>
         </div>
         <div class="btn-row">
-          <button class="btn btn-sm" data-rename-team="${escapeHtml(t.id)}">✏️ Edit</button>
-          <button class="btn btn-sm btn-danger" data-del-team="${escapeHtml(t.id)}">🗑</button>
+          ${actionsRight}
         </div>
       </div>
     </div>`;
-    })
-    .join('');
+      })
+      .join('');
+  }
 
   const casterDbList = appState.casters || [];
   document.getElementById('casterDbList').innerHTML = casterDbList.length
@@ -3143,22 +3222,14 @@ function bindEvents() {
     toast(`${sum.matchesCreated || 0} match ditambahkan (${sum.teamsCreated || 0} tim baru, ${sum.teamsReused || 0} tim sudah ada)!`);
   };
 
-  // Schedule Mode switch (Mode Database vs Mode Bebas)
+  // Schedule Mode switch (strictly isolated workspaces: Mode Database vs Mode Bebas)
   async function setScheduleMode(targetMode) {
     if (!appState || appState.scheduleMode === targetMode) return;
-    if (targetMode === 'free' && (appState.matches || []).some((m) => Boolean(m.externalId))) {
-      const ok = await obsConfirm({
-        title: 'Beralih ke Mode Bebas?',
-        message: 'Ada match yang terhubung ke Bagan Portal. Jika Anda mengubah tim/format BO di Mode Bebas, match tersebut otomatis dilepas dari sinkron Portal agar tidak merusak bagan resmi.',
-        confirmLabel: 'Ya, Buka Mode Bebas'
-      });
-      if (!ok) return;
-    }
     await api('/api/schedule-mode', 'PATCH', { mode: targetMode });
     toast(
       targetMode === 'database'
-        ? 'Mode Database aktif — tim & BO dikunci (hanya edit waktu/tanggal)'
-        : 'Mode Bebas aktif — seluruh data match dapat diedit bebas'
+        ? 'Mode Database aktif — hanya menampilkan data resmi Portal (data lokal tetap aman di Mode Bebas)'
+        : 'Mode Bebas aktif — data lokal dipulihkan & terpisah dari Portal Turnamen'
     );
   }
   document.getElementById('scheduleModeSwitch')?.addEventListener('click', (e) => {
@@ -3186,10 +3257,10 @@ function bindEvents() {
     banner.className = `match-mode-banner ${isDbMode ? 'is-portal' : 'is-free'}`;
     if (isDbMode) {
       banner.innerHTML =
-        '🔒 <b>Mode Database Aktif</b> — Tim &amp; format BO dikunci supaya tidak bentrok dengan bagan. Ganti tim lewat <b>Bagan Portal</b>, atau <button type="button" class="mini-link-btn" id="btnSwitchToFreeInModal">pindah ke Mode Bebas →</button>';
+        '🔒 <b>Mode Database Aktif (Terisolasi)</b> — Tim &amp; format BO dikunci agar sinkron dengan bagan Portal. Ganti tim lewat <b>Bagan Portal</b>, atau <button type="button" class="mini-link-btn" id="btnSwitchToFreeInModal">pindah ke workspace Mode Bebas →</button>';
       banner.querySelector('#btnSwitchToFreeInModal')?.addEventListener('click', async () => {
+        closeMatchEditModal();
         await setScheduleMode('free');
-        if (appState?.scheduleMode === 'free') openMatchEditModal(matchId);
       });
     } else if (isPortalMatch) {
       banner.innerHTML =
@@ -3223,6 +3294,8 @@ function bindEvents() {
       el.disabled = isDbMode;
       if (el.tagName === 'SELECT') syncCustomSelects(el);
     });
+    const delBtn = document.getElementById('btnDeleteMatchFromModal');
+    if (delBtn) delBtn.style.display = isDbMode ? 'none' : '';
     matchEditModal.dataset.isDbMode = isDbMode ? '1' : '0';
     matchEditModal.classList.add('open');
   }
@@ -4947,6 +5020,25 @@ function bindEvents() {
   document.getElementById('portalAutoPush').addEventListener('change', (e) => {
     api('/api/portal/config', 'PATCH', { autoPushScore: e.target.checked });
   });
+  async function quickPullFromWorkspace() {
+    const ps = appState?.portalSync || {};
+    if (!ps.baseUrl || !ps.slug) {
+      document.querySelector('[data-goto-tab="setup"][data-goto-subtab="portal-sync"]')?.click();
+      toast('Lengkapi URL Server & Slug Turnamen Portal terlebih dahulu.', true);
+      return;
+    }
+    toast('Menarik data resmi tim, roster 5v5 & jadwal dari Portal...');
+    const res = await api('/api/portal/pull', 'POST', {
+      baseUrl: ps.baseUrl,
+      slug: ps.slug,
+      apiKey: ps.apiKey || '',
+      replaceMatches: true
+    });
+    const s = res.syncSummary || {};
+    toast(`Sinkron berhasil: ${s.teamsSynced || 0} tim & ${s.matchesSynced || 0} match resmi (Mode Database)!`);
+  }
+  document.getElementById('btnQuickPortalPullMatches')?.addEventListener('click', quickPullFromWorkspace);
+  document.getElementById('btnQuickPortalPullTeams')?.addEventListener('click', quickPullFromWorkspace);
   document.getElementById('btnPortalPull').onclick = async () => {
     const draft = getPortalDraft();
     toast('Menarik data tim, roster 5v5 & jadwal dari Portal...');

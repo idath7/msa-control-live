@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-mode1');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-iso1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-mode1');
+    assert.strictEqual(initState.serverVersion, '20261223-iso1');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -894,16 +894,34 @@ async function main() {
       assert.strictEqual(pulledTeamA.roster[0].name, 'KIBO');
       assert.strictEqual(pulledTeamA.roster[0].photoUrl, 'http://portal.local/uploads/players/p1.webp');
 
-      // Mode Database lock test: Portal pull auto-switches to scheduleMode='database'
+      // Strict Mode Database isolation checks: ZERO non-Portal teams/matches leaked in!
       assert.strictEqual(pullRes.scheduleMode, 'database', 'Portal pull must auto-enable Mode Database');
+      assert.strictEqual(pullRes.teams.length, 2, 'Mode Database must contain ONLY the 2 Portal teams (zero local mixing)');
+      assert.ok(pullRes.teams.every((t) => Boolean(t.externalId)), 'Every team in Mode Database must have externalId');
+      assert.strictEqual(pullRes.matches.length, 1, 'Mode Database must contain ONLY the 1 Portal match (zero local mixing)');
+      assert.ok(pullRes.matches.every((m) => Boolean(m.externalId)), 'Every match in Mode Database must have externalId');
+      assert.ok(pullRes.modeCounts.freeTeams >= 1, 'Previous Mode Bebas teams must be preserved safely in snapshot');
+
+      // Adding/deleting local teams & matches must be rejected in Mode Database
+      const blockAddTeam = await fetch(`${base}/api/teams`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'ILLEGAL LOCAL TEAM' }) });
+      assert.strictEqual(blockAddTeam.status, 400, 'Mode Database must reject adding local team');
+      const blockAddMatch = await fetch(`${base}/api/matches`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ teamAId: pullRes.teams[0].id, teamBId: pullRes.teams[1].id }) });
+      assert.strictEqual(blockAddMatch.status, 400, 'Mode Database must reject adding local match');
+      const blockRenameTeam = await fetch(`${base}/api/teams/${encodeURIComponent(pullRes.teams[0].id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'HACKED NAME' }) });
+      assert.strictEqual(blockRenameTeam.status, 400, 'Mode Database must reject renaming Portal team');
+      const blockDelMatch = await fetch(`${base}/api/matches/${encodeURIComponent(pullRes.matches[0].id)}`, { method: 'DELETE' });
+      assert.strictEqual(blockDelMatch.status, 400, 'Mode Database must reject deleting Portal match');
+      const blockManualLive = await fetch(`${base}/api/live`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ teamAName: 'MANUAL HACK' }) });
+      assert.strictEqual(blockManualLive.status, 400, 'Mode Database must reject manual freeform team name on live desk');
+
       const portalMatch = pullRes.matches.find((m) => m.externalId === 'ext-match-1');
       assert.ok(portalMatch, 'Expected Portal-synced match ext-match-1');
       const altTeam = pullRes.teams.find((t) => t.id !== portalMatch.teamAId && t.id !== portalMatch.teamBId);
-      assert.ok(altTeam, 'Expected alternate team for lock test');
+      assert.ok(!altTeam, 'Only 2 Portal teams should exist in Mode Database');
       const blockTeamRes = await fetch(`${base}/api/matches/${encodeURIComponent(portalMatch.id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ teamAId: altTeam.id })
+        body: JSON.stringify({ teamAId: portalMatch.teamBId })
       });
       assert.strictEqual(blockTeamRes.status, 400, 'Mode Database must reject changing teamAId');
       const blockBoRes = await fetch(`${base}/api/matches/${encodeURIComponent(portalMatch.id)}`, {
@@ -922,7 +940,7 @@ async function main() {
       assert.strictEqual(updatedPM.scheduledDate, '2026-12-29');
       assert.strictEqual(updatedPM.scheduledTime, '19:45');
       assert.strictEqual(updatedPM.teamAId, portalMatch.teamAId);
-      console.log('[Verify] PASS: Mode Database locks teams/BO & allows date/time reschedule');
+      console.log('[Verify] PASS: Strict Mode Database isolation (zero local mixing, locks add/rename/delete/team/BO)');
 
       await fetch(`${base}/api/live/score`, {
         method: 'POST',
@@ -942,7 +960,7 @@ async function main() {
       assert.strictEqual(pushedPayload.winnerExternalId, 'ext-team-a');
       assert.strictEqual(pushedPayload.mvpName, 'KIBO');
 
-      // Switch back to Mode Bebas & verify manual team change works + safely detaches externalId
+      // Switch back to Mode Bebas & verify complete workspace swap (zero Portal leak, full local restore)
       const toFreeRes = await fetch(`${base}/api/schedule-mode`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -951,16 +969,16 @@ async function main() {
       assert.strictEqual(toFreeRes.status, 200);
       const freeState = await toFreeRes.json();
       assert.strictEqual(freeState.scheduleMode, 'free');
-      const detachRes = await fetch(`${base}/api/matches/${encodeURIComponent(portalMatch.id)}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ teamAId: altTeam.id })
-      });
-      assert.strictEqual(detachRes.status, 200, 'Mode Bebas must allow changing teams');
-      const detached = (await detachRes.json()).matches.find((m) => m.id === portalMatch.id);
-      assert.strictEqual(detached.teamAId, altTeam.id);
-      assert.strictEqual(detached.externalId, '', 'Manual team override in Mode Bebas must unlink Portal externalId');
-      console.log('[Verify] PASS: Mode Bebas switch allows team override & safely detaches Portal externalId');
+      assert.ok(freeState.matches.every((m) => !m.externalId), 'Portal match must NOT leak into Mode Bebas workspace');
+      assert.strictEqual(freeState.modeCounts.databaseTeams, 2, 'Portal teams must remain preserved in database snapshot');
+      assert.strictEqual(freeState.modeCounts.databaseMatches, 1, 'Portal match must remain preserved in database snapshot');
+      assert.ok(freeState.teams.length >= 2, 'Local Mode Bebas teams must be restored intact');
+      // Round-trip back to Database to verify instant restore, then return to Free for remaining tests
+      const backDb = await (await fetch(`${base}/api/schedule-mode`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'database' }) })).json();
+      assert.strictEqual(backDb.teams.length, 2);
+      assert.strictEqual(backDb.matches.length, 1);
+      await fetch(`${base}/api/schedule-mode`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'free' }) });
+      console.log('[Verify] PASS: Complete bidirectional Mode Database <-> Mode Bebas workspace isolation');
     } finally {
       mockPortal.close();
     }

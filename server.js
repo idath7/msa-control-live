@@ -7,7 +7,16 @@ const os = require('os');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { URL } = require('url');
-const { StateStore, DATA_DIR, UPLOADS_DIR } = require('./src/store');
+const {
+  StateStore,
+  DATA_DIR,
+  UPLOADS_DIR,
+  snapshotLiveMatch,
+  applyEmptyLiveMatch,
+  ensureModeSnapshots,
+  partitionDatabaseOnly,
+  switchScheduleModeWorkspace
+} = require('./src/store');
 const { processTemplateUpload } = require('./src/templateConverter');
 const { HeroCatalogService } = require('./src/heroApi');
 const {
@@ -30,7 +39,7 @@ const {
   tickIngameHud
 } = require('./src/ingameHudEngine');
 
-const SERVER_VERSION = '20261223-mode1';
+const SERVER_VERSION = '20261223-iso1';
 
 const PORT = Number(process.env.PORT) || 3456;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -795,6 +804,17 @@ async function handleApi(req, res, parsedUrl) {
   // Update live match state
   if (pathname === '/api/live' && method === 'PATCH') {
     const state = store.mutate((s) => {
+      if (s.scheduleMode === 'database') {
+        if (body.teamAId !== undefined && (!body.teamAId || !s.teams.some((t) => t.id === body.teamAId))) {
+          throw new Error('Mode Database aktif: hanya tim resmi Portal Database yang dapat dipilih.');
+        }
+        if (body.teamBId !== undefined && (!body.teamBId || !s.teams.some((t) => t.id === body.teamBId))) {
+          throw new Error('Mode Database aktif: hanya tim resmi Portal Database yang dapat dipilih.');
+        }
+        if (body.teamAName !== undefined || body.teamBName !== undefined) {
+          throw new Error('Mode Database aktif: nama tim mengikuti database Portal dan tidak dapat diketik manual.');
+        }
+      }
       const prevA = s.live.scoreA;
       const prevB = s.live.scoreB;
       Object.assign(s.live, body);
@@ -1242,8 +1262,11 @@ async function handleApi(req, res, parsedUrl) {
     return;
   }
 
-  // Teams CRUD + Bulk Import
+  // Teams CRUD + Bulk Import (strictly locked in Mode Database)
   if (pathname === '/api/teams' && method === 'POST') {
+    if (store.getState().scheduleMode === 'database') {
+      throw new Error('Mode Database aktif: tidak dapat menambah tim lokal di luar database Portal. Pindah ke Mode Bebas untuk tim bebas.');
+    }
     const name = String(body.name || '').trim();
     if (!name) throw new Error('Nama tim wajib diisi');
     const state = store.mutate((s) => {
@@ -1260,6 +1283,9 @@ async function handleApi(req, res, parsedUrl) {
   }
 
   if (pathname === '/api/teams/bulk' && method === 'POST') {
+    if (store.getState().scheduleMode === 'database') {
+      throw new Error('Mode Database aktif: tidak dapat import tim lokal di luar database Portal. Pindah ke Mode Bebas untuk tim bebas.');
+    }
     const lines = String(body.text || '')
       .split(/\r?\n/)
       .map((l) => l.trim())
@@ -1290,10 +1316,19 @@ async function handleApi(req, res, parsedUrl) {
     const state = store.mutate((s) => {
       const team = s.teams.find((t) => t.id === id);
       if (!team) throw new Error('Tim tidak ditemukan');
-      if (body.name !== undefined) team.name = String(body.name).trim();
-      if (body.shortName !== undefined) team.shortName = String(body.shortName).trim();
+      if (s.scheduleMode === 'database') {
+        if (body.name !== undefined && String(body.name).trim() !== team.name) {
+          throw new Error('Mode Database aktif: nama tim resmi dikunci. Ubah di Portal Turnamen lalu klik Pull Data.');
+        }
+        if (body.shortName !== undefined && String(body.shortName).trim().toUpperCase() !== String(team.shortName || '').toUpperCase()) {
+          throw new Error('Mode Database aktif: tag/singkatan tim resmi dikunci. Ubah di Portal Turnamen lalu klik Pull Data.');
+        }
+      } else {
+        if (body.name !== undefined) team.name = String(body.name).trim();
+        if (body.shortName !== undefined) team.shortName = String(body.shortName).trim();
+        if (body.color !== undefined) team.color = String(body.color);
+      }
       if (body.logoUrl !== undefined) team.logoUrl = String(body.logoUrl);
-      if (body.color !== undefined) team.color = String(body.color);
       if (Array.isArray(body.roster)) {
         team.roster = Array.from({ length: 5 }, (_, idx) => {
           const slot = body.roster[idx] && typeof body.roster[idx] === 'object' ? body.roster[idx] : {};
@@ -1310,6 +1345,9 @@ async function handleApi(req, res, parsedUrl) {
   }
 
   if (pathname.startsWith('/api/teams/') && method === 'DELETE') {
+    if (store.getState().scheduleMode === 'database') {
+      throw new Error('Mode Database aktif: tidak dapat menghapus tim resmi dari OBS. Hapus dari Portal Turnamen lalu Pull Data.');
+    }
     const id = pathname.split('/').pop();
     const state = store.mutate((s) => {
       s.teams = s.teams.filter((t) => t.id !== id);
@@ -1383,8 +1421,11 @@ async function handleApi(req, res, parsedUrl) {
     return;
   }
 
-  // Matches CRUD + Bulk VS Import + Load + Reorder
+  // Matches CRUD + Bulk VS Import + Load + Reorder (strictly isolated in Mode Database)
   if (pathname === '/api/matches/bulk' && method === 'POST') {
+    if (store.getState().scheduleMode === 'database') {
+      throw new Error('Mode Database aktif: tidak dapat import jadwal lokal di luar database Portal. Pindah ke Mode Bebas terlebih dahulu.');
+    }
     const rawLines = String(body.text || '').split(/\r?\n/);
     const parsedPairs = [];
     let skippedLines = 0;
@@ -1474,6 +1515,9 @@ async function handleApi(req, res, parsedUrl) {
   }
 
   if (pathname === '/api/matches' && method === 'POST') {
+    if (store.getState().scheduleMode === 'database') {
+      throw new Error('Mode Database aktif: tidak dapat menambah match lokal di luar database Portal. Pindah ke Mode Bebas terlebih dahulu.');
+    }
     const state = store.mutate((s) => {
       const bestOf = [1, 3, 5].includes(Number(body.bestOf)) ? Number(body.bestOf) : 3;
       const maxWins = Math.ceil(bestOf / 2);
@@ -1535,12 +1579,12 @@ async function handleApi(req, res, parsedUrl) {
     return;
   }
 
-  // Schedule Mode switch: 'database' (lock teams/BO to bracket) | 'free' (full local edit)
+  // Schedule Mode switch: isolated workspace swap ('database' <-> 'free')
   if (pathname === '/api/schedule-mode' && method === 'PATCH') {
     const mode = body.mode === 'database' ? 'database' : body.mode === 'free' ? 'free' : '';
     if (!mode) throw new Error('Mode jadwal tidak valid. Pilih "database" atau "free".');
     const state = store.mutate((s) => {
-      s.scheduleMode = mode;
+      switchScheduleModeWorkspace(s, mode);
     });
     sendJson(res, 200, state);
     return;
@@ -1606,6 +1650,9 @@ async function handleApi(req, res, parsedUrl) {
   }
 
   if (pathname.startsWith('/api/matches/') && method === 'DELETE') {
+    if (store.getState().scheduleMode === 'database') {
+      throw new Error('Mode Database aktif: tidak dapat menghapus match resmi dari OBS. Kelola di Portal Turnamen lalu Pull Data.');
+    }
     const id = pathname.split('/').pop();
     const state = store.mutate((s) => {
       s.matches = s.matches.filter((m) => m.id !== id);
@@ -1742,6 +1789,22 @@ async function handleApi(req, res, parsedUrl) {
     let matchesSynced = 0;
 
     const state = store.mutate((s) => {
+      const snaps = ensureModeSnapshots(s);
+      // Park current Mode Bebas data safely before entering strict Mode Database workspace
+      if (s.scheduleMode !== 'database') {
+        snaps.free = {
+          teams: structuredClone(Array.isArray(s.teams) ? s.teams : []),
+          matches: structuredClone(Array.isArray(s.matches) ? s.matches : []),
+          liveMatch: snapshotLiveMatch(s.live)
+        };
+      }
+      const prevDbTeams = Array.isArray(s.scheduleMode === 'database' ? s.teams : snaps.database.teams)
+        ? (s.scheduleMode === 'database' ? s.teams : snaps.database.teams)
+        : [];
+      const prevDbMatches = Array.isArray(s.scheduleMode === 'database' ? s.matches : snaps.database.matches)
+        ? (s.scheduleMode === 'database' ? s.matches : snaps.database.matches)
+        : [];
+
       s.portalSync = {
         ...(s.portalSync || {}),
         enabled: true,
@@ -1753,59 +1816,45 @@ async function handleApi(req, res, parsedUrl) {
         lastError: ''
       };
 
+      // Build STRICT Portal-only teams (zero mixing with local Mode Bebas teams)
       const extToLocalTeamId = new Map();
+      const nextDbTeams = [];
       for (const rt of remoteTeams) {
+        if (!rt.externalId) continue;
         const normName = normalizeTeamName(rt.name);
-        let existing = s.teams.find(
-          (t) => (rt.externalId && t.externalId === rt.externalId) || normalizeTeamName(t.name) === normName
-        );
+        const prev = prevDbTeams.find((t) => t.externalId === rt.externalId);
         const roster5 = Array.from({ length: 5 }, (_, idx) => {
           const slot = Array.isArray(rt.roster) && rt.roster[idx] ? rt.roster[idx] : {};
+          const prevSlot = prev && Array.isArray(prev.roster) && prev.roster[idx] ? prev.roster[idx] : {};
           return {
-            name: String(slot.name || '').trim(),
-            role: String(slot.role || '').trim(),
-            photoUrl: String(slot.photoUrl || '')
+            name: String(slot.name || '').trim() || String(prevSlot.name || '').trim(),
+            role: String(slot.role || '').trim() || String(prevSlot.role || '').trim(),
+            photoUrl: String(slot.photoUrl || '') || String(prevSlot.photoUrl || '')
           };
         });
-
-        if (existing) {
-          existing.externalId = rt.externalId || existing.externalId || '';
-          existing.name = normName || existing.name;
-          existing.shortName = String(rt.shortName || existing.shortName).toUpperCase();
-          if (rt.logoUrl) existing.logoUrl = rt.logoUrl;
-          if (rt.color) existing.color = rt.color;
-          // Update roster slots (preserve local photo if portal slot has no photo)
-          existing.roster = roster5.map((slot, idx) => {
-            const prev = Array.isArray(existing.roster) && existing.roster[idx] ? existing.roster[idx] : {};
-            return {
-              name: slot.name || prev.name || '',
-              role: slot.role || prev.role || '',
-              photoUrl: slot.photoUrl || prev.photoUrl || ''
-            };
-          });
-        } else {
-          existing = {
-            id: makeId('team'),
-            externalId: rt.externalId || '',
-            name: normName,
-            shortName: String(rt.shortName || generateShortTag(normName)).toUpperCase(),
-            logoUrl: String(rt.logoUrl || ''),
-            color: String(rt.color || '#f59e0b'),
-            roster: roster5
-          };
-          s.teams.push(existing);
-        }
-        if (rt.externalId) extToLocalTeamId.set(rt.externalId, existing.id);
+        const teamObj = {
+          id: prev ? prev.id : makeId('team'),
+          externalId: rt.externalId,
+          name: normName,
+          shortName: String(rt.shortName || generateShortTag(normName)).toUpperCase(),
+          logoUrl: String(rt.logoUrl || '') || String(prev?.logoUrl || ''),
+          color: String(rt.color || prev?.color || '#f59e0b'),
+          roster: roster5
+        };
+        nextDbTeams.push(teamObj);
+        extToLocalTeamId.set(rt.externalId, teamObj.id);
         teamsSynced += 1;
       }
 
+      // Build STRICT Portal-only matches (zero mixing with local Mode Bebas matches)
       const mappedMatches = [];
       for (const rm of remoteMatches) {
+        if (!rm.externalId) continue;
         const teamAId = extToLocalTeamId.get(rm.teamAExternalId) || '';
         const teamBId = extToLocalTeamId.get(rm.teamBExternalId) || '';
         if (!teamAId || !teamBId) continue;
         const winnerId = rm.winnerExternalId ? extToLocalTeamId.get(rm.winnerExternalId) || '' : '';
-        const prevMatch = s.matches.find((m) => m.externalId && m.externalId === rm.externalId);
+        const prevMatch = prevDbMatches.find((m) => m.externalId === rm.externalId);
         mappedMatches.push({
           id: prevMatch ? prevMatch.id : makeId('match'),
           externalId: rm.externalId,
@@ -1825,26 +1874,16 @@ async function handleApi(req, res, parsedUrl) {
         matchesSynced += 1;
       }
 
-      if (replaceMatches) {
-        s.matches = mappedMatches;
-      } else {
-        for (const mm of mappedMatches) {
-          const idx = s.matches.findIndex((m) => m.externalId === mm.externalId);
-          if (idx >= 0) s.matches[idx] = mm;
-          else s.matches.push(mm);
-        }
-      }
-      if (mappedMatches.length > 0) {
-        s.scheduleMode = 'database';
-      }
+      s.scheduleMode = 'database';
+      s.teams = nextDbTeams;
+      s.matches = mappedMatches;
 
-      // If current live match matches a synced externalId or has no valid match, load first active/upcoming match
       const curExists = s.matches.some((m) => m.id === s.live.currentMatchId);
       if (!curExists) {
         const pick = s.matches.find((m) => m.status === 'live') || s.matches.find((m) => m.status === 'upcoming') || s.matches[0];
         if (pick) loadMatchIntoLive(s, pick.id);
+        else applyEmptyLiveMatch(s.live);
       } else {
-        // Refresh live team logos/names from newly pulled data
         const cur = s.matches.find((m) => m.id === s.live.currentMatchId);
         if (cur) {
           const tA = s.teams.find((t) => t.id === cur.teamAId);
@@ -1859,6 +1898,13 @@ async function handleApi(req, res, parsedUrl) {
           }
         }
       }
+
+      const { dbTeams, dbMatches } = partitionDatabaseOnly(s.teams, s.matches);
+      snaps.database = {
+        teams: structuredClone(dbTeams),
+        matches: structuredClone(dbMatches),
+        liveMatch: snapshotLiveMatch(s.live)
+      };
     });
 
     sendJson(res, 200, {

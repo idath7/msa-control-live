@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA Control Desk — Broadcast Console</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-mode1" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-iso1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -260,11 +260,15 @@
                 <div class="desk-mode-info">
                   <span class="desk-mode-label">Mode In-Game:</span>
                   <span class="desk-mode-chip" id="ingameModeChip">Scoreboard Klasik</span>
+                  <span class="badge badge-free" id="liveDataModeBadge" title="Klik Tab Jadwal untuk berpindah Mode Database / Mode Bebas">Mode Bebas</span>
                 </div>
                 <div class="btn-row">
                   <button type="button" class="btn btn-xs" id="btnDisableCustomTplQuick" style="display:none;">Pakai HUD MLBB Pro</button>
                   <button type="button" class="mini-link-btn" data-goto-tab="graphics" data-goto-subtab="ingame-hud">Atur HUD →</button>
                 </div>
+              </div>
+              <div class="desk-conflict-warn" id="liveDbEmptyWarn" style="display:none; background:rgba(14,165,233,0.12); border-color:rgba(56,189,248,0.42); color:#bae6fd;">
+                <span><b>Mode Database Aktif — Belum Ada Data Portal.</b> Tidak ada tim lokal yang dicampurkan. Hubungkan &amp; <b>Pull Data</b> dari Portal Turnamen, atau pindah ke <b>Mode Bebas</b> di tab Jadwal.</span>
               </div>
               <div class="desk-conflict-warn" id="ingameModeConflict" style="display:none;">
                 <span>Custom Template PNG sedang aktif sehingga menutup <b>HUD MLBB Pro</b>. Matikan Custom Template bila ingin menampilkan Kill, Gold, Turret, &amp; Clock.</span>
@@ -1718,7 +1722,7 @@ Content-Type: application/json
             </div>
             <button type="button" class="btn btn-xs" data-goto-tab="setup" data-goto-subtab="portal-sync">☁️ Portal Sync →</button>
           </div>
-          <div class="grid-matches-full">
+            <div class="grid-matches-full" id="matchesGridWrap">
             <div class="card">
               <div class="card-head">
                 <div class="card-title" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -1738,7 +1742,28 @@ Content-Type: application/json
               <div class="item-list" id="matchQueueFullList"></div>
             </div>
 
-            <div class="stack">
+            <div class="card db-only-card" id="matchesDbInfoCard" style="display:none;">
+              <div class="card-head compact-head">
+                <div class="card-title">🔒 Sumber Tunggal: Database Portal</div>
+              </div>
+              <div class="stack" style="gap:10px;">
+                <p class="muted" style="font-size:12.5px; line-height:1.5;">
+                  <b>Mode Database</b> sepenuhnya terisolasi dari <b>Mode Bebas</b>. Tim, pertandingan, &amp; format BO hanya berasal dari <b>Portal Turnamen</b> (data lokal tidak dicampurkan dan tetap aman tersimpan di Mode Bebas).
+                </p>
+                <div class="inset-panel stack" style="gap:4px; font-size:12px;" id="matchesDbSummaryBox">
+                  <div><b>Turnamen:</b> <span id="dbCardTournament">—</span></div>
+                  <div><b>Data Resmi Aktif:</b> <span id="dbCardCounts">0 tim • 0 match</span></div>
+                  <div><b>Data Lokal Tersimpan (Mode Bebas):</b> <span id="dbCardFreeCounts">0 tim • 0 match</span></div>
+                  <div><b>Pull Terakhir:</b> <span id="dbCardLastPull">Belum pernah</span></div>
+                </div>
+                <div class="btn-row" style="gap:8px;">
+                  <button type="button" class="btn btn-primary" id="btnQuickPortalPullMatches">🔄 Pull Data Portal</button>
+                  <button type="button" class="btn" data-goto-tab="setup" data-goto-subtab="portal-sync">⚙️ Atur Koneksi Portal →</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="stack" id="matchesEditorCol">
               <div class="subtab-bar" role="tablist" data-subtab-group="matches">
                 <button type="button" class="subtab-btn active" data-subtab="matches-bulk">⚡ Import Tabel VS</button>
                 <button type="button" class="subtab-btn" data-subtab="matches-single">➕ Tambah Satuan</button>
@@ -1877,9 +1902,26 @@ Content-Type: application/json
              ======================================================= -->
         <section class="tab-panel" id="tab-teams">
           <div class="stack">
-            <div class="grid-3-equal">
+            <div class="grid-3-equal" id="teamsTopGrid">
+              <!-- LOCKED INFO CARD (shown ONLY in Mode Database; replaces Add/Bulk local forms) -->
+              <div class="card db-only-card" id="teamsDbLockedCard" style="display:none; grid-column: span 2;">
+                <div class="card-head compact-head">
+                  <div class="card-title">🔒 Data Tim Resmi (Mode Database)</div>
+                  <button type="button" class="btn btn-xs btn-primary" id="btnQuickPortalPullTeams">🔄 Pull Data Portal</button>
+                </div>
+                <div class="stack" style="gap:10px;">
+                  <p class="muted" style="font-size:12.5px; line-height:1.5;">
+                    Penambahan, import massal, perubahan nama/tag, dan penghapusan tim dinonaktifkan di <b>Mode Database</b> agar hanya tim resmi <b>Portal Turnamen</b> yang tampil. Anda tetap bisa melengkapi <b>foto pemain Roster 5v5</b> / <b>logo lokal</b> jika slot di Portal kosong.
+                  </p>
+                  <div class="btn-row" style="gap:8px;">
+                    <button type="button" class="btn btn-sm" data-goto-tab="matches">Kelola Mode di Jadwal →</button>
+                    <button type="button" class="btn btn-sm" data-goto-tab="setup" data-goto-subtab="portal-sync">⚙️ Koneksi Portal →</button>
+                  </div>
+                </div>
+              </div>
+
               <!-- ADD SINGLE TEAM -->
-              <div class="card">
+              <div class="card" id="teamAddCard">
                 <div class="card-head compact-head">
                   <div class="card-title">➕ Tambah Tim</div>
                 </div>
@@ -1909,7 +1951,7 @@ Content-Type: application/json
               </div>
 
               <!-- BULK IMPORT TEAMS -->
-              <div class="card">
+              <div class="card" id="teamBulkCard">
                 <div class="card-head compact-head">
                   <div class="card-title">⚡ Import Massal</div>
                   <button type="button" class="btn btn-xs btn-primary" data-goto-tab="matches">Import VS →</button>
@@ -2582,6 +2624,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-mode1"></script>
+  <script type="module" src="/js/admin.js?v=20261223-iso1"></script>
 </body>
 </html>
