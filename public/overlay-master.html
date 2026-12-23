@@ -45,12 +45,12 @@
       will-change: transform;
     }
     .stinger-blade.accent {
-      background: linear-gradient(90deg, #0ea5e9 0%, #e11d48 100%);
+      background: var(--br-accent-fill, linear-gradient(90deg, #0ea5e9 0%, #e11d48 100%));
     }
     .stinger-blade.obsidian {
-      background: #08070d;
-      border-left: 8px solid #e11d48;
-      border-right: 8px solid #38bdf8;
+      background: var(--br-bg, #08070d);
+      border-left: 8px solid var(--br-accent, #e11d48);
+      border-right: 8px solid var(--br-accent-2, #38bdf8);
     }
     .master-stinger.is-playing .stinger-blade.accent {
       animation: stingerSweepAccent 0.78s cubic-bezier(0.76, 0, 0.24, 1) forwards;
@@ -82,7 +82,7 @@
   </div>
 
   <script type="module">
-    import { connectOverlayState } from '/js/overlay-common.js?v=20261223-motion1';
+    import { applyTheme, connectOverlayState } from '/js/overlay-common.js?v=20261223-theme1';
 
     const views = {
       ingame: document.getElementById('view-ingame'),
@@ -113,6 +113,7 @@
 
     function pushToChildren(state, allowStinger = false) {
       if (!state) return;
+      applyTheme(state.activeProfile);
       const target = state.live?.masterView || 'ingame';
       if (allowStinger && lastMasterView && lastMasterView !== target && !prefersReducedMotion) {
         clearTimeout(swapTimer);

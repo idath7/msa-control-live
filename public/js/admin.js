@@ -1,9 +1,14 @@
 import { renderQrSvg } from '/js/qrcode.js';
-import { escapeHtml, formatCountdown } from '/js/overlay-common.js?v=20261223-motion1';
-import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-motion1';
+import {
+  escapeHtml,
+  formatCountdown,
+  BROADCAST_THEME_PRESETS,
+  buildAccentFillCss
+} from '/js/overlay-common.js?v=20261223-theme1';
+import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-theme1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-motion1';
+const EXPECTED_SERVER_VERSION = '20261223-theme1';
 const LAST_VIEW_STORAGE_KEY = 'msa_obs_last_view_v1';
 
 const WAITING_QUICK_PRESETS = {
@@ -182,6 +187,23 @@ const DEFAULT_CUSTOM_SLOTS = {
   stage: { visible: true, x: 1768, y: 66, w: 118, h: 52, fontSize: 24, color: '#f6b731', align: 'center', italic: true, shadow: true, prefix: 'BABAK ' },
   caster: { visible: true, x: 1622, y: 128, w: 286, h: 28, fontSize: 16, color: '#ffffff', align: 'left', italic: false, shadow: true, prefix: '' }
 };
+
+const BROADCAST_ACCENT_FIELDS = [
+  { key: 'brAccent', label: 'Aksen Utama' },
+  { key: 'brAccent2', label: 'Gradasi 2', requiresMode: 'gradient' },
+  { key: 'brAccent3', label: 'Gradasi 3', requiresMode: 'gradient-3' }
+];
+const BROADCAST_SIDE_FIELDS = [
+  { key: 'brSideA', label: 'Sisi Tim A (Biru)' },
+  { key: 'brSideB', label: 'Sisi Tim B (Merah)' }
+];
+const BROADCAST_SURFACE_FIELDS = [
+  { key: 'brBg', label: 'Background 1' },
+  { key: 'brBg2', label: 'Background 2' },
+  { key: 'brSurface', label: 'Panel / Kartu' },
+  { key: 'brText', label: 'Teks Utama' },
+  { key: 'brMuted', label: 'Teks Sekunder' }
+];
 
 const THEME_COLOR_FIELDS = [
   { key: 'wingTop', label: 'Wing Atas' },
@@ -1737,6 +1759,83 @@ function renderTemplateTab() {
   updateTemplateStageScale();
 }
 
+function hexToRgbAdmin(hex, fallback = [10, 9, 15]) {
+  const clean = String(hex || '').trim().replace('#', '');
+  if (/^[0-9a-f]{6}$/i.test(clean)) {
+    return [
+      parseInt(clean.slice(0, 2), 16),
+      parseInt(clean.slice(2, 4), 16),
+      parseInt(clean.slice(4, 6), 16)
+    ];
+  }
+  return fallback;
+}
+
+function hslToHex(h, s, l) {
+  const normH = ((h % 360) + 360) % 360;
+  const sat = s / 100;
+  const lig = l / 100;
+  const a = sat * Math.min(lig, 1 - lig);
+  const f = (n) => {
+    const k = (n + normH / 30) % 12;
+    const col = lig - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+    return Math.round(255 * col).toString(16).padStart(2, '0');
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+
+function renderThemeLivePreview(t) {
+  const bar = document.getElementById('themeLivePreviewBar');
+  if (!bar || !t) return;
+  const mode = ['solid', 'gradient-2', 'gradient-3'].includes(t.accentMode) ? t.accentMode : 'gradient-2';
+  const angle = Number(t.gradientAngle ?? 120);
+  const op = Math.max(55, Math.min(100, Number(t.brSurfaceOpacity ?? 94))) / 100;
+  const [sr, sg, sb] = hexToRgbAdmin(t.brSurface || '#0a090f');
+  const [a1r, a1g, a1b] = hexToRgbAdmin(t.brAccent || '#e11d48', [225, 29, 72]);
+  const [a2r, a2g, a2b] = hexToRgbAdmin(t.brAccent2 || t.brAccent || '#fb7185', [251, 113, 133]);
+  const lum = (c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  const aLum = 0.2126 * lum(a1r) + 0.7152 * lum(a1g) + 0.0722 * lum(a1b);
+  const sLum = 0.2126 * lum(sr) + 0.7152 * lum(sg) + 0.0722 * lum(sb);
+  const onAccent = aLum > 0.5 ? '#09080e' : '#ffffff';
+  const border = sLum > 0.56 ? 'rgba(15,23,42,0.16)' : 'rgba(255,255,255,0.15)';
+  const accentFill = buildAccentFillCss({ ...t, accentMode: mode, gradientAngle: angle });
+  const bg1 = t.brBg || '#08070d';
+  const bg2 = t.brBg2 || bg1;
+  bar.style.background = t.bgGradientEnabled !== false
+    ? `radial-gradient(circle at 14% 25%, rgba(${a1r},${a1g},${a1b},0.28) 0%, transparent 52%), radial-gradient(circle at 86% 75%, rgba(${a2r},${a2g},${a2b},0.24) 0%, transparent 52%), linear-gradient(${angle}deg, ${bg1} 0%, ${bg2} 100%)`
+    : bg1;
+  bar.style.setProperty('--tlp-accent-fill', accentFill);
+  bar.style.setProperty('--tlp-on-accent', onAccent);
+  bar.style.setProperty('--tlp-surface', `rgba(${sr},${sg},${sb},${op.toFixed(2)})`);
+  bar.style.setProperty('--tlp-border', border);
+  bar.style.setProperty('--tlp-text', t.brText || '#ffffff');
+  bar.style.setProperty('--tlp-muted', t.brMuted || '#a1a1aa');
+  bar.style.setProperty('--tlp-side-a', t.brSideA || '#38bdf8');
+  bar.style.setProperty('--tlp-side-b', t.brSideB || '#f43f5e');
+}
+
+function renderColorPickersInto(containerId, fields, themeObj) {
+  const el = document.getElementById(containerId);
+  if (!el || el.contains(document.activeElement)) return;
+  const mode = themeObj.accentMode || 'gradient-2';
+  el.innerHTML = fields.map((f) => {
+    const val = String(themeObj[f.key] || '#ffffff');
+    const isDimmed = (f.requiresMode === 'gradient' && mode === 'solid')
+      || (f.requiresMode === 'gradient-3' && mode !== 'gradient-3');
+    return `
+      <label class="color-item ${isDimmed ? 'is-dimmed' : ''}">
+        <span>${escapeHtml(f.label)}</span>
+        <span class="color-item-right">
+          <span class="color-item-hex">${escapeHtml(val.toUpperCase())}</span>
+          <input type="color" data-theme-key="${f.key}" value="${escapeHtml(val)}" />
+        </span>
+      </label>`;
+  }).join('');
+}
+
 function renderProfileEditor() {
   const p = appState.activeProfile;
   if (!p) return;
@@ -1748,14 +1847,67 @@ function renderProfileEditor() {
   setInputSafe('profCenterTitle', p.centerTitle);
   setInputSafe('profCenterSub', p.centerSubtitle);
 
+  const t = p.theme || {};
+  const mode = ['solid', 'gradient-2', 'gradient-3'].includes(t.accentMode) ? t.accentMode : 'gradient-2';
+  const presetGrid = document.getElementById('themePresetsGrid');
+  if (presetGrid) {
+    presetGrid.innerHTML = BROADCAST_THEME_PRESETS.map((pr) => {
+      const active = t.presetId === pr.id;
+      const accentBg = buildAccentFillCss(pr, 90);
+      const modeTag = pr.id === 'studio-light'
+        ? 'TERANG'
+        : pr.accentMode === 'gradient-3'
+        ? '3 WARNA'
+        : pr.accentMode === 'gradient-2'
+        ? '2 WARNA'
+        : 'SOLID';
+      return `
+        <button type="button" class="theme-preset-card ${active ? 'is-active' : ''}" data-preset-id="${escapeHtml(pr.id)}">
+          <div class="tp-swatch" style="background:linear-gradient(125deg, ${escapeHtml(pr.brBg)} 0%, ${escapeHtml(pr.brBg2)} 100%);">
+            <div class="tp-swatch-dots">
+              <span style="background:${escapeHtml(pr.brSideA)};"></span>
+              <span style="background:${escapeHtml(pr.brSideB)};"></span>
+            </div>
+            <div class="tp-swatch-accent" style="background:${escapeHtml(accentBg)};"></div>
+          </div>
+          <div class="tp-meta">
+            <span class="tp-name">${escapeHtml(pr.name)}</span>
+            <span class="tp-badge">${modeTag}</span>
+          </div>
+          <div class="tp-desc">${escapeHtml(pr.desc)}</div>
+        </button>`;
+    }).join('');
+  }
+
+  document.querySelectorAll('#themeModeGroup [data-theme-mode]').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.themeMode === mode);
+  });
+  const angle = Number(t.gradientAngle ?? 120);
+  setInputSafe('themeGradAngle', String(angle));
+  const angleVal = document.getElementById('themeGradAngleVal');
+  if (angleVal) angleVal.textContent = `${angle}°`;
+
+  const op = Number(t.brSurfaceOpacity ?? 94);
+  setInputSafe('themeSurfaceOpacity', String(op));
+  const opVal = document.getElementById('themeSurfaceOpacityVal');
+  if (opVal) opVal.textContent = `${op}%`;
+
+  const bgGradToggle = document.getElementById('themeBgGradToggle');
+  if (bgGradToggle) bgGradToggle.checked = t.bgGradientEnabled !== false;
+
+  renderColorPickersInto('themeAccentColorsGrid', BROADCAST_ACCENT_FIELDS, t);
+  renderColorPickersInto('themeSideColorsGrid', BROADCAST_SIDE_FIELDS, t);
+  renderColorPickersInto('themeSurfaceColorsGrid', BROADCAST_SURFACE_FIELDS, t);
+  renderThemeLivePreview(t);
+
   const colorGrid = document.getElementById('profileColorsGrid');
   // Avoid rebuilding if user is actively dragging a color picker
-  if (!colorGrid.contains(document.activeElement)) {
+  if (colorGrid && !colorGrid.contains(document.activeElement)) {
     colorGrid.innerHTML = THEME_COLOR_FIELDS.map(
       (f) => `
       <label class="color-item">
         <span>${escapeHtml(f.label)}</span>
-        <input type="color" data-theme-key="${f.key}" value="${escapeHtml(p.theme?.[f.key] || '#ffffff')}" />
+        <input type="color" data-theme-key="${f.key}" value="${escapeHtml(t[f.key] || '#ffffff')}" />
       </label>`
     ).join('');
   }
@@ -3768,7 +3920,7 @@ function bindEvents() {
 
   document.getElementById('btnSaveProfile').onclick = async () => {
     const theme = {};
-    document.querySelectorAll('#profileColorsGrid [data-theme-key]').forEach((inp) => {
+    document.querySelectorAll('#themeStudioPanel [data-theme-key]').forEach((inp) => {
       theme[inp.dataset.themeKey] = inp.value;
     });
     await api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', {
@@ -3784,13 +3936,130 @@ function bindEvents() {
     toast('Profil turnamen disimpan & langsung tampil di OBS!');
   };
 
-  // Realtime theme color preview on color change
-  document.getElementById('profileColorsGrid').addEventListener('change', (e) => {
+  // Realtime Theme Studio interactions (presets, solid/2-color/3-color gradient, angle, opacity, random harmony)
+  let themeSliderTimer = null;
+  const patchThemeDebounced = (partial) => {
+    const cur = appState?.activeProfile?.theme || {};
+    renderThemeLivePreview({ ...cur, ...partial });
+    clearTimeout(themeSliderTimer);
+    themeSliderTimer = setTimeout(() => {
+      api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', { theme: partial });
+    }, 120);
+  };
+
+  document.getElementById('themePresetsGrid')?.addEventListener('click', async (e) => {
+    const card = e.target.closest('[data-preset-id]');
+    if (!card) return;
+    const pr = BROADCAST_THEME_PRESETS.find((x) => x.id === card.dataset.presetId);
+    if (!pr) return;
+    const { id, name, desc, ...tokens } = pr;
+    await api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', {
+      theme: { presetId: id, ...tokens, ribbonAccent: tokens.brAccent }
+    });
+    toast(`Tema "${name}" aktif di semua 6 overlay!`);
+  });
+
+  document.getElementById('themeModeGroup')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-theme-mode]');
+    if (!btn) return;
+    api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', {
+      theme: { accentMode: btn.dataset.themeMode, presetId: 'custom' }
+    });
+  });
+
+  document.getElementById('themeGradAngle')?.addEventListener('input', (e) => {
+    const angle = Number(e.target.value) || 0;
+    const valEl = document.getElementById('themeGradAngleVal');
+    if (valEl) valEl.textContent = `${angle}°`;
+    patchThemeDebounced({ gradientAngle: angle });
+  });
+
+  document.querySelectorAll('[data-angle-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const angle = Number(btn.dataset.anglePreset) || 120;
+      setInputSafe('themeGradAngle', String(angle));
+      const valEl = document.getElementById('themeGradAngleVal');
+      if (valEl) valEl.textContent = `${angle}°`;
+      api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', {
+        theme: { gradientAngle: angle }
+      });
+    });
+  });
+
+  document.getElementById('themeSurfaceOpacity')?.addEventListener('input', (e) => {
+    const op = Number(e.target.value) || 94;
+    const valEl = document.getElementById('themeSurfaceOpacityVal');
+    if (valEl) valEl.textContent = `${op}%`;
+    patchThemeDebounced({ brSurfaceOpacity: op });
+  });
+
+  document.getElementById('themeBgGradToggle')?.addEventListener('change', (e) => {
+    api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', {
+      theme: { bgGradientEnabled: Boolean(e.target.checked) }
+    });
+  });
+
+  document.getElementById('btnRandomHarmonyTheme')?.addEventListener('click', async () => {
+    const baseH = Math.floor(Math.random() * 360);
+    const mode = Math.random() > 0.45 ? 'gradient-3' : 'gradient-2';
+    const spread = mode === 'gradient-3' ? 48 : 42;
+    const angle = [90, 115, 125, 135, 150][Math.floor(Math.random() * 5)];
+    const brAccent = hslToHex(baseH, 86, 56);
+    const brAccent2 = hslToHex(baseH + spread, 88, 60);
+    const brAccent3 = hslToHex(baseH + spread * 2, 85, 62);
+    const brBg = hslToHex(baseH + 10, 42, 6);
+    const brBg2 = hslToHex(baseH + spread, 48, 12);
+    const brSurface = hslToHex(baseH + 8, 38, 8);
+    await api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', {
+      theme: {
+        presetId: 'custom',
+        accentMode: mode,
+        gradientAngle: angle,
+        brAccent,
+        brAccent2,
+        brAccent3,
+        brSideA: hslToHex(baseH + 185, 86, 58),
+        brSideB: brAccent,
+        brBg,
+        brBg2,
+        brSurface,
+        brSurfaceOpacity: 93,
+        brText: '#ffffff',
+        brMuted: '#a8b0c0',
+        bgGradientEnabled: true,
+        ribbonAccent: brAccent
+      }
+    });
+    toast(`Harmoni gradasi ${mode === 'gradient-3' ? '3 warna' : '2 warna'} baru diterapkan!`);
+  });
+
+  document.getElementById('btnResetBroadcastTheme')?.addEventListener('click', async () => {
+    const def = BROADCAST_THEME_PRESETS[0];
+    const { id, name, desc, ...tokens } = def;
+    await api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', {
+      theme: { presetId: id, ...tokens, ribbonAccent: tokens.brAccent }
+    });
+    toast(`Tema direset ke "${name}"`);
+  });
+
+  // Realtime theme color preview on any color picker in Theme Studio (modern + legacy)
+  document.getElementById('themeStudioPanel')?.addEventListener('input', (e) => {
     const inp = e.target.closest('[data-theme-key]');
     if (!inp) return;
-    api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', {
-      theme: { [inp.dataset.themeKey]: inp.value }
-    });
+    const hexEl = inp.parentElement?.querySelector('.color-item-hex');
+    if (hexEl) hexEl.textContent = inp.value.toUpperCase();
+    const partial = { [inp.dataset.themeKey]: inp.value };
+    if (inp.dataset.themeKey.startsWith('br')) partial.presetId = 'custom';
+    patchThemeDebounced(partial);
+  });
+  document.getElementById('themeStudioPanel')?.addEventListener('change', (e) => {
+    const inp = e.target.closest('[data-theme-key]');
+    if (!inp) return;
+    const partial = { [inp.dataset.themeKey]: inp.value };
+    if (inp.dataset.themeKey.startsWith('br')) partial.presetId = 'custom';
+    if (inp.dataset.themeKey === 'brAccent') partial.ribbonAccent = inp.value;
+    clearTimeout(themeSliderTimer);
+    api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', { theme: partial });
   });
 
   document.getElementById('profCenterLogoFile').addEventListener('change', async (e) => {

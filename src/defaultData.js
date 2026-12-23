@@ -167,6 +167,44 @@ function createDefaultCustomTemplate() {
   };
 }
 
+function createDefaultBroadcastTheme(overrides = {}) {
+  return {
+    presetId: 'crimson-obsidian',
+    accentMode: 'gradient-2', // 'solid' | 'gradient-2' | 'gradient-3'
+    gradientAngle: 120,
+    brAccent: '#e11d48',
+    brAccent2: '#fb7185',
+    brAccent3: '#38bdf8',
+    brSideA: '#38bdf8',
+    brSideB: '#f43f5e',
+    brBg: '#08070d',
+    brBg2: '#180c1c',
+    brSurface: '#0a090f',
+    brSurfaceOpacity: 94,
+    brText: '#ffffff',
+    brMuted: '#a1a1aa',
+    bgGradientEnabled: true,
+    // Legacy Classic In-Game tokens (preserved for full backwards compatibility)
+    wingTop: '#f3767b',
+    wingBottom: '#382985',
+    wingBorder: '#f7a600',
+    ribbonBg: '#ffffff',
+    ribbonText: '#0f5a02',
+    ribbonAccent: '#e5137e',
+    pipInactive: '#4c3489',
+    pipActive: '#ffb800',
+    stageBg: '#6c0e67',
+    stageDayColor: '#ffffff',
+    stageLabelColor: '#f6b731',
+    eventTextColor: '#143536',
+    casterBg: '#7d8285',
+    casterText: '#ffffff',
+    bgPrimary: '#130926',
+    bgSecondary: '#2d1254',
+    ...overrides
+  };
+}
+
 function createDefaultState() {
   return {
     version: 1,
@@ -184,24 +222,7 @@ function createDefaultState() {
         centerLogoUrl: '',
         defaultTeamLogoUrl: '',
         customTemplate: createDefaultCustomTemplate(),
-        theme: {
-          wingTop: '#f3767b',
-          wingBottom: '#382985',
-          wingBorder: '#f7a600',
-          ribbonBg: '#ffffff',
-          ribbonText: '#0f5a02',
-          ribbonAccent: '#e5137e',
-          pipInactive: '#4c3489',
-          pipActive: '#ffb800',
-          stageBg: '#6c0e67',
-          stageDayColor: '#ffffff',
-          stageLabelColor: '#f6b731',
-          eventTextColor: '#143536',
-          casterBg: '#7d8285',
-          casterText: '#ffffff',
-          bgPrimary: '#130926',
-          bgSecondary: '#2d1254'
-        }
+        theme: createDefaultBroadcastTheme()
       },
       {
         id: 'esports-cyber',
@@ -215,7 +236,21 @@ function createDefaultState() {
         centerLogoUrl: '',
         defaultTeamLogoUrl: '',
         customTemplate: createDefaultCustomTemplate(),
-        theme: {
+        theme: createDefaultBroadcastTheme({
+          presetId: 'cyber-cyan',
+          accentMode: 'gradient-2',
+          gradientAngle: 120,
+          brAccent: '#06b6d4',
+          brAccent2: '#3b82f6',
+          brAccent3: '#a855f7',
+          brSideA: '#22d3ee',
+          brSideB: '#f43f5e',
+          brBg: '#050b18',
+          brBg2: '#0f2344',
+          brSurface: '#091224',
+          brSurfaceOpacity: 93,
+          brText: '#f8fafc',
+          brMuted: '#94a3b8',
           wingTop: '#06b6d4',
           wingBottom: '#1e3a8a',
           wingBorder: '#38bdf8',
@@ -232,7 +267,7 @@ function createDefaultState() {
           casterText: '#e2e8f0',
           bgPrimary: '#060d1f',
           bgSecondary: '#0f2547'
-        }
+        })
       }
     ],
     teams: [
@@ -445,6 +480,7 @@ function createDefaultState() {
 
 module.exports = {
   createDefaultState,
+  createDefaultBroadcastTheme,
   createDefaultCustomTemplate,
   createDefaultCustomSlots,
   createDefaultRoster,

@@ -876,10 +876,11 @@
 }
 
 .mlbb-pro-hud {
-  --pro-accent: #e11d48;
-  --pro-trim: rgba(255, 255, 255, 0.12);
-  --pro-bg: rgba(10, 9, 15, 0.94);
-  --pro-bg-deep: #09080e;
+  --pro-accent: var(--br-accent, #e11d48);
+  --pro-accent-fill: var(--br-accent-fill, #e11d48);
+  --pro-trim: var(--br-border, rgba(255, 255, 255, 0.12));
+  --pro-bg: var(--br-surface, rgba(10, 9, 15, 0.94));
+  --pro-bg-deep: var(--br-bg, #09080e);
   position: absolute;
   top: 0;
   left: 344px;
@@ -897,10 +898,12 @@
 
 .mlbb-pro-hud.style-mpl-gold {
   --pro-accent: #d97706;
+  --pro-accent-fill: linear-gradient(120deg, #d97706 0%, #facc15 100%);
 }
 
 .mlbb-pro-hud.style-theme {
-  --pro-accent: var(--ribbon-accent, #e5137e);
+  --pro-accent: var(--br-accent, var(--ribbon-accent, #e5137e));
+  --pro-accent-fill: var(--br-accent-fill, var(--ribbon-accent, #e5137e));
 }
 
 .mlbb-pro-hud.is-hidden {
@@ -1089,7 +1092,7 @@
 }
 
 .pro-pips .score-pip.active {
-  background: var(--pro-accent);
+  background: var(--pro-accent-fill, var(--pro-accent));
   box-shadow: none;
 }
 
@@ -1220,8 +1223,8 @@
   align-items: center;
   justify-content: center;
   padding: 0 8px;
-  background: var(--pro-accent);
-  color: #ffffff;
+  background: var(--pro-accent-fill, var(--pro-accent));
+  color: var(--br-on-accent, #ffffff);
   font-family: 'Chakra Petch', sans-serif;
   font-size: 10px;
   font-weight: 700;
@@ -1378,8 +1381,8 @@
   display: inline-flex;
   align-items: center;
   padding: 0 10px;
-  background: var(--pro-accent);
-  color: #ffffff;
+  background: var(--pro-accent-fill, var(--pro-accent));
+  color: var(--br-on-accent, #ffffff);
   font-family: 'Chakra Petch', sans-serif;
   font-size: 11px;
   font-weight: 700;
@@ -1407,8 +1410,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--pro-accent);
-  color: #ffffff;
+  background: var(--pro-accent-fill, var(--pro-accent));
+  color: var(--br-on-accent, #ffffff);
   font-family: 'Chakra Petch', monospace;
   font-size: 16px;
   font-weight: 700;
@@ -1470,8 +1473,8 @@
   display: inline-flex;
   align-items: center;
   padding: 0 9px;
-  background: var(--pro-accent);
-  color: #ffffff;
+  background: var(--pro-accent-fill, var(--pro-accent));
+  color: var(--br-on-accent, #ffffff);
   font-family: 'Chakra Petch', sans-serif;
   font-size: 9.5px;
   font-weight: 700;

@@ -159,13 +159,14 @@
 }
 
 .draft-canvas {
-  --draft-accent: #e11d48;
-  --draft-accent-soft: rgba(225, 29, 72, 0.24);
-  --draft-blue: #38bdf8;
-  --draft-red: #f43f5e;
-  --draft-bg: rgba(10, 9, 15, 0.95);
-  --draft-slot-bg: #111018;
-  --draft-border: rgba(255, 255, 255, 0.14);
+  --draft-accent: var(--br-accent, #e11d48);
+  --draft-accent-fill: var(--br-accent-fill, #e11d48);
+  --draft-accent-soft: var(--br-accent-soft, rgba(225, 29, 72, 0.24));
+  --draft-blue: var(--br-side-a, #38bdf8);
+  --draft-red: var(--br-side-b, #f43f5e);
+  --draft-bg: var(--br-surface, rgba(10, 9, 15, 0.95));
+  --draft-slot-bg: var(--br-bg, #111018);
+  --draft-border: var(--br-border, rgba(255, 255, 255, 0.14));
   position: relative;
   width: 1920px;
   height: 1080px;
@@ -179,17 +180,18 @@
 }
 
 .draft-canvas.style-theme {
-  --draft-accent: var(--ribbon-accent, #e5137e);
-  --draft-accent-soft: rgba(247, 166, 0, 0.24);
-  --draft-bg: rgba(14, 9, 26, 0.95);
-  --draft-slot-bg: #140d24;
+  --draft-accent: var(--br-accent, var(--ribbon-accent, #e5137e));
+  --draft-accent-fill: var(--br-accent-fill, var(--ribbon-accent, #e5137e));
+  --draft-accent-soft: var(--br-accent-soft, rgba(247, 166, 0, 0.24));
+  --draft-bg: var(--br-surface, rgba(14, 9, 26, 0.95));
+  --draft-slot-bg: var(--br-bg, #140d24);
 }
 
 .draft-canvas:not(.transparent-bg) {
-  background:
+  background: var(--br-bg-canvas,
     radial-gradient(circle at 20% 25%, rgba(56, 189, 248, 0.16), transparent 45%),
     radial-gradient(circle at 80% 25%, rgba(225, 29, 72, 0.16), transparent 45%),
-    linear-gradient(180deg, #0b0913 0%, #130d20 55%, #07050c 100%);
+    linear-gradient(180deg, #0b0913 0%, #130d20 55%, #07050c 100%));
 }
 
 .draft-canvas.is-hidden {
@@ -1031,15 +1033,15 @@
 .draft-step-meter-fill {
   width: 0%;
   height: 100%;
-  background: var(--draft-accent);
+  background: var(--draft-accent-fill, var(--draft-accent));
   transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .draft-bo-badge {
   min-width: 74px;
   padding: 5px 18px;
-  background: var(--draft-accent);
-  color: #ffffff;
+  background: var(--draft-accent-fill, var(--draft-accent));
+  color: var(--br-on-accent, #ffffff);
   font-family: 'Chakra Petch', sans-serif;
   font-size: 20px;
   font-weight: 700;

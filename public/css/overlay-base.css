@@ -4,15 +4,35 @@
   --font-team-condensed: 'Big Shoulders Display', 'Barlow Condensed', 'Arial Narrow', 'Impact', sans-serif;
   /* Minimalist Broadcast Tokens (unified with /overlay/draft) */
   --br-bg: #08070d;
+  --br-bg-2: #180c1c;
+  --br-bg-canvas: linear-gradient(120deg, #08070d 0%, #180c1c 100%);
   --br-surface: rgba(10, 9, 15, 0.95);
   --br-surface-solid: #0a090f;
   --br-cell: #111018;
   --br-border: rgba(255, 255, 255, 0.13);
   --br-border-soft: rgba(255, 255, 255, 0.08);
   --br-accent: #e11d48;
+  --br-accent-2: #fb7185;
+  --br-accent-3: #38bdf8;
+  --br-accent-rgb: 225, 29, 72;
+  --br-accent-2-rgb: 251, 113, 133;
+  --br-accent-3-rgb: 56, 189, 248;
+  --br-accent-fill: linear-gradient(120deg, #e11d48 0%, #fb7185 100%);
+  --br-accent-grad-h: linear-gradient(90deg, #e11d48 0%, #fb7185 100%);
+  --br-accent-grad-v: linear-gradient(180deg, #e11d48 0%, #fb7185 100%);
+  --br-accent-soft: rgba(225, 29, 72, 0.24);
+  --br-accent-2-soft: rgba(251, 113, 133, 0.22);
+  --br-on-accent: #ffffff;
+  --br-side-a: #38bdf8;
+  --br-side-b: #f43f5e;
+  --br-side-a-rgb: 56, 189, 248;
+  --br-side-b-rgb: 244, 63, 94;
   --br-blue: #38bdf8;
   --br-red: #f43f5e;
+  --br-text: #ffffff;
   --br-muted: rgba(255, 255, 255, 0.64);
+  --br-grid-line: rgba(255, 255, 255, 0.085);
+  --br-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
   --br-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --br-ease-in: cubic-bezier(0.4, 0, 1, 1);
   --active-ticker-h: 0px;
@@ -305,9 +325,9 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
 }
 
 .lt-accent-bar {
-  width: 3px;
-  flex: 0 0 3px;
-  background: var(--br-accent);
+  width: 4px;
+  flex: 0 0 4px;
+  background: var(--br-accent-grad-v, var(--br-accent));
   transform-origin: top center;
 }
 
@@ -323,8 +343,8 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  background: var(--br-accent);
-  color: #ffffff;
+  background: var(--br-accent-fill, var(--br-accent));
+  color: var(--br-on-accent, #ffffff);
   font-family: 'Chakra Petch', sans-serif;
   font-size: 12px;
   font-weight: 700;
@@ -335,7 +355,7 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
 }
 
 .lt-title {
-  color: #ffffff;
+  color: var(--br-text, #ffffff);
   font-family: var(--font-team-condensed);
   font-size: 38px;
   font-weight: 700;
@@ -346,7 +366,7 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
 }
 
 .lt-subtitle {
-  color: rgba(255, 255, 255, 0.74);
+  color: var(--br-muted, rgba(255, 255, 255, 0.74));
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 16px;
   font-weight: 500;
@@ -555,8 +575,8 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
   align-items: center;
   gap: 9px;
   padding: 0 24px;
-  background: var(--br-accent);
-  color: #ffffff;
+  background: var(--br-accent-fill, var(--br-accent));
+  color: var(--br-on-accent, #ffffff);
   font-family: 'Chakra Petch', sans-serif;
   font-size: 15.5px;
   font-weight: 700;
@@ -572,7 +592,7 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--br-on-accent, #ffffff);
   opacity: 0.92;
 }
 
@@ -601,7 +621,7 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 20px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.94);
+  color: var(--br-text, rgba(255, 255, 255, 0.94));
   padding-right: 48px;
   letter-spacing: 0.015em;
 }
@@ -613,7 +633,7 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
   display: inline-block;
   width: 6px;
   height: 6px;
-  background: var(--br-accent);
+  background: var(--br-accent-fill, var(--br-accent));
   margin-right: 48px;
   opacity: 0.9;
 }
@@ -730,7 +750,7 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
 }
 
 .sponsor-name-fallback {
-  color: #ffffff;
+  color: var(--br-text, #ffffff);
   font-family: var(--font-team-condensed);
   font-size: 32px;
   font-weight: 700;

@@ -202,11 +202,282 @@ export function onFontsReady(callback) {
   }
 }
 
+export const BROADCAST_THEME_PRESETS = [
+  {
+    id: 'crimson-obsidian',
+    name: 'Crimson Obsidian',
+    desc: 'Gelap obsidian & gradasi merah tajam',
+    accentMode: 'gradient-2',
+    gradientAngle: 120,
+    brAccent: '#e11d48',
+    brAccent2: '#fb7185',
+    brAccent3: '#38bdf8',
+    brSideA: '#38bdf8',
+    brSideB: '#f43f5e',
+    brBg: '#08070d',
+    brBg2: '#180c1c',
+    brSurface: '#0a090f',
+    brSurfaceOpacity: 94,
+    brText: '#ffffff',
+    brMuted: '#a1a1aa',
+    bgGradientEnabled: true
+  },
+  {
+    id: 'cyber-cyan',
+    name: 'Cyber Electric',
+    desc: 'Midnight navy & cyan-biru elektrik',
+    accentMode: 'gradient-2',
+    gradientAngle: 120,
+    brAccent: '#06b6d4',
+    brAccent2: '#3b82f6',
+    brAccent3: '#a855f7',
+    brSideA: '#22d3ee',
+    brSideB: '#f43f5e',
+    brBg: '#050b18',
+    brBg2: '#0f2344',
+    brSurface: '#091224',
+    brSurfaceOpacity: 93,
+    brText: '#f8fafc',
+    brMuted: '#94a3b8',
+    bgGradientEnabled: true
+  },
+  {
+    id: 'mpl-gold',
+    name: 'Imperial Gold',
+    desc: 'Charcoal mewah & gradasi emas juara',
+    accentMode: 'gradient-2',
+    gradientAngle: 125,
+    brAccent: '#d97706',
+    brAccent2: '#facc15',
+    brAccent3: '#fef08a',
+    brSideA: '#38bdf8',
+    brSideB: '#f59e0b',
+    brBg: '#0b0907',
+    brBg2: '#1f1608',
+    brSurface: '#120f0b',
+    brSurfaceOpacity: 94,
+    brText: '#fefce8',
+    brMuted: '#bfb6a2',
+    bgGradientEnabled: true
+  },
+  {
+    id: 'violet-pulse',
+    name: 'Aurora Violet',
+    desc: 'Gradasi 3 warna ungu-magenta-cyan',
+    accentMode: 'gradient-3',
+    gradientAngle: 130,
+    brAccent: '#8b5cf6',
+    brAccent2: '#ec4899',
+    brAccent3: '#38bdf8',
+    brSideA: '#38bdf8',
+    brSideB: '#ec4899',
+    brBg: '#0c0718',
+    brBg2: '#1c0f30',
+    brSurface: '#120c21',
+    brSurfaceOpacity: 92,
+    brText: '#ffffff',
+    brMuted: '#b8b0cc',
+    bgGradientEnabled: true
+  },
+  {
+    id: 'emerald-tech',
+    name: 'Emerald Matrix',
+    desc: 'Hijau zamrud & teal futuristik',
+    accentMode: 'gradient-2',
+    gradientAngle: 120,
+    brAccent: '#10b981',
+    brAccent2: '#06b6d4',
+    brAccent3: '#a3e635',
+    brSideA: '#34d399',
+    brSideB: '#fb7185',
+    brBg: '#05110e',
+    brBg2: '#0b2220',
+    brSurface: '#091815',
+    brSurfaceOpacity: 93,
+    brText: '#ecfdf5',
+    brMuted: '#91b3a8',
+    bgGradientEnabled: true
+  },
+  {
+    id: 'sunset-ember',
+    name: 'Solar Flare',
+    desc: 'Gradasi api oranye-merah-pink',
+    accentMode: 'gradient-3',
+    gradientAngle: 115,
+    brAccent: '#f97316',
+    brAccent2: '#ef4444',
+    brAccent3: '#ec4899',
+    brSideA: '#fb923c',
+    brSideB: '#e11d48',
+    brBg: '#120806',
+    brBg2: '#260e12',
+    brSurface: '#180c0b',
+    brSurfaceOpacity: 93,
+    brText: '#fff7ed',
+    brMuted: '#c2aba2',
+    bgGradientEnabled: true
+  },
+  {
+    id: 'ocean-cobalt',
+    name: 'Ocean Cobalt',
+    desc: 'Gradasi 3 warna biru-indigo-mint',
+    accentMode: 'gradient-3',
+    gradientAngle: 125,
+    brAccent: '#0ea5e9',
+    brAccent2: '#6366f1',
+    brAccent3: '#2dd4bf',
+    brSideA: '#2dd4bf',
+    brSideB: '#818cf8',
+    brBg: '#050a14',
+    brBg2: '#101b38',
+    brSurface: '#0a1224',
+    brSurfaceOpacity: 93,
+    brText: '#f0f9ff',
+    brMuted: '#94adc4',
+    bgGradientEnabled: true
+  },
+  {
+    id: 'sakura-neon',
+    name: 'Sakura Broadcast',
+    desc: 'Pastel terang pink-lilac-biru langit',
+    accentMode: 'gradient-3',
+    gradientAngle: 120,
+    brAccent: '#f472b6',
+    brAccent2: '#c084fc',
+    brAccent3: '#60a5fa',
+    brSideA: '#60a5fa',
+    brSideB: '#f472b6',
+    brBg: '#130b1c',
+    brBg2: '#231430',
+    brSurface: '#191024',
+    brSurfaceOpacity: 92,
+    brText: '#fdf2f8',
+    brMuted: '#c4b1c9',
+    bgGradientEnabled: true
+  },
+  {
+    id: 'arctic-frost',
+    name: 'Arctic Ice',
+    desc: 'Biru es tajam di panel baja gelap',
+    accentMode: 'gradient-2',
+    gradientAngle: 135,
+    brAccent: '#38bdf8',
+    brAccent2: '#e0f2fe',
+    brAccent3: '#818cf8',
+    brSideA: '#7dd3fc',
+    brSideB: '#fb7185',
+    brBg: '#060c14',
+    brBg2: '#142436',
+    brSurface: '#0b1522',
+    brSurfaceOpacity: 92,
+    brText: '#f8fafc',
+    brMuted: '#9db4c9',
+    bgGradientEnabled: true
+  },
+  {
+    id: 'royal-msa',
+    name: 'MSA Royal Vivid',
+    desc: 'Magenta-emas-ungu khas Semarak Aliyah',
+    accentMode: 'gradient-3',
+    gradientAngle: 120,
+    brAccent: '#e5137e',
+    brAccent2: '#f7a600',
+    brAccent3: '#7c3aed',
+    brSideA: '#38bdf8',
+    brSideB: '#f7a600',
+    brBg: '#120822',
+    brBg2: '#2d1254',
+    brSurface: '#160b28',
+    brSurfaceOpacity: 94,
+    brText: '#ffffff',
+    brMuted: '#cbb8e6',
+    bgGradientEnabled: true
+  },
+  {
+    id: 'clean-mono',
+    name: 'Minimal Mono',
+    desc: 'Hitam-putih editorial tanpa warna ramai',
+    accentMode: 'solid',
+    gradientAngle: 120,
+    brAccent: '#e4e4e7',
+    brAccent2: '#a1a1aa',
+    brAccent3: '#71717a',
+    brSideA: '#60a5fa',
+    brSideB: '#f87171',
+    brBg: '#09090b',
+    brBg2: '#18181b',
+    brSurface: '#101014',
+    brSurfaceOpacity: 95,
+    brText: '#ffffff',
+    brMuted: '#a1a1aa',
+    bgGradientEnabled: true
+  },
+  {
+    id: 'studio-light',
+    name: 'Daylight Studio',
+    desc: 'Kanvas putih bersih & aksen gradasi',
+    accentMode: 'gradient-2',
+    gradientAngle: 120,
+    brAccent: '#e11d48',
+    brAccent2: '#f97316',
+    brAccent3: '#6366f1',
+    brSideA: '#0284c7',
+    brSideB: '#e11d48',
+    brBg: '#f1f5f9',
+    brBg2: '#e2e8f0',
+    brSurface: '#ffffff',
+    brSurfaceOpacity: 96,
+    brText: '#0f172a',
+    brMuted: '#475569',
+    bgGradientEnabled: true
+  }
+];
+
+function hexToRgbTuple(hex, fallback = [225, 29, 72]) {
+  const clean = String(hex || '').trim().replace('#', '');
+  if (/^[0-9a-f]{3}$/i.test(clean)) {
+    return [
+      parseInt(clean[0] + clean[0], 16),
+      parseInt(clean[1] + clean[1], 16),
+      parseInt(clean[2] + clean[2], 16)
+    ];
+  }
+  if (/^[0-9a-f]{6}$/i.test(clean)) {
+    return [
+      parseInt(clean.slice(0, 2), 16),
+      parseInt(clean.slice(2, 4), 16),
+      parseInt(clean.slice(4, 6), 16)
+    ];
+  }
+  return fallback;
+}
+
+function getRelativeLuminance([r, g, b]) {
+  const toLinear = (c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+export function buildAccentFillCss(theme = {}, angleOverride = null) {
+  const mode = ['solid', 'gradient-2', 'gradient-3'].includes(theme.accentMode) ? theme.accentMode : 'gradient-2';
+  const angle = Number.isFinite(angleOverride) ? angleOverride : (Number(theme.gradientAngle) || 120);
+  const c1 = theme.brAccent || theme.ribbonAccent || '#e11d48';
+  const c2 = theme.brAccent2 || c1;
+  const c3 = theme.brAccent3 || c2;
+  if (mode === 'solid') return c1;
+  if (mode === 'gradient-3') return `linear-gradient(${angle}deg, ${c1} 0%, ${c2} 50%, ${c3} 100%)`;
+  return `linear-gradient(${angle}deg, ${c1} 0%, ${c2} 100%)`;
+}
+
 export function applyTheme(profile) {
   if (!profile || !profile.theme) return;
   const t = profile.theme;
   const root = document.documentElement;
-  const map = {
+
+  // Legacy Classic In-Game tokens
+  const legacyMap = {
     '--wing-top': t.wingTop,
     '--wing-bottom': t.wingBottom,
     '--wing-border': t.wingBorder,
@@ -224,9 +495,89 @@ export function applyTheme(profile) {
     '--bg-primary': t.bgPrimary,
     '--bg-secondary': t.bgSecondary
   };
-  for (const [k, v] of Object.entries(map)) {
+  for (const [k, v] of Object.entries(legacyMap)) {
     if (v) root.style.setProperty(k, v);
   }
+
+  // Unified Modern Broadcast Multi-Color & Gradient Tokens
+  const a1 = t.brAccent || t.ribbonAccent || '#e11d48';
+  const a2 = t.brAccent2 || a1;
+  const a3 = t.brAccent3 || a2;
+  const sideA = t.brSideA || '#38bdf8';
+  const sideB = t.brSideB || '#f43f5e';
+  const bg1 = t.brBg || '#08070d';
+  const bg2 = t.brBg2 || bg1;
+  const surf = t.brSurface || '#0a090f';
+  const surfOpacity = Math.max(55, Math.min(100, Number(t.brSurfaceOpacity ?? 94))) / 100;
+  const angle = Math.max(0, Math.min(360, Number(t.gradientAngle ?? 120)));
+  const mode = ['solid', 'gradient-2', 'gradient-3'].includes(t.accentMode) ? t.accentMode : 'gradient-2';
+  const bgGradOn = t.bgGradientEnabled !== false;
+
+  const [a1r, a1g, a1b] = hexToRgbTuple(a1, [225, 29, 72]);
+  const [a2r, a2g, a2b] = hexToRgbTuple(a2, [251, 113, 133]);
+  const [a3r, a3g, a3b] = hexToRgbTuple(a3, [56, 189, 248]);
+  const [sar, sag, sab] = hexToRgbTuple(sideA, [56, 189, 248]);
+  const [sbr, sbg, sbb] = hexToRgbTuple(sideB, [244, 63, 94]);
+  const [sr, sg, sb] = hexToRgbTuple(surf, [10, 9, 15]);
+  const [b1r, b1g, b1b] = hexToRgbTuple(bg1, [8, 7, 13]);
+
+  const isLightSurface = getRelativeLuminance([sr, sg, sb]) > 0.56;
+  const isLightBg = getRelativeLuminance([b1r, b1g, b1b]) > 0.56;
+  const accentLum = mode === 'solid'
+    ? getRelativeLuminance([a1r, a1g, a1b])
+    : (getRelativeLuminance([a1r, a1g, a1b]) + getRelativeLuminance([a2r, a2g, a2b])) / 2;
+  const onAccent = accentLum > 0.5 ? '#09080e' : '#ffffff';
+
+  const textCol = t.brText || (isLightSurface ? '#0f172a' : '#ffffff');
+  const mutedCol = t.brMuted || (isLightSurface ? '#475569' : '#a1a1aa');
+  const borderCol = isLightSurface ? 'rgba(15, 23, 42, 0.14)' : 'rgba(255, 255, 255, 0.13)';
+  const borderSoft = isLightSurface ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.08)';
+  const cellBg = isLightSurface ? 'rgba(15, 23, 42, 0.04)' : 'rgba(255, 255, 255, 0.04)';
+  const gridLine = isLightBg ? 'rgba(15, 23, 42, 0.09)' : 'rgba(255, 255, 255, 0.085)';
+
+  const accentFill = buildAccentFillCss({ accentMode: mode, gradientAngle: angle, brAccent: a1, brAccent2: a2, brAccent3: a3 });
+  const accentGradH = buildAccentFillCss({ accentMode: mode, gradientAngle: 90, brAccent: a1, brAccent2: a2, brAccent3: a3 });
+  const accentGradV = buildAccentFillCss({ accentMode: mode, gradientAngle: 180, brAccent: a1, brAccent2: a2, brAccent3: a3 });
+  const bgCanvas = bgGradOn
+    ? `radial-gradient(circle at 18% 20%, rgba(${a1r}, ${a1g}, ${a1b}, ${isLightBg ? 0.14 : 0.22}) 0%, transparent 48%), radial-gradient(circle at 82% 78%, rgba(${a2r}, ${a2g}, ${a2b}, ${isLightBg ? 0.12 : 0.19}) 0%, transparent 50%), ${mode === 'gradient-3' ? `radial-gradient(circle at 52% 10%, rgba(${a3r}, ${a3g}, ${a3b}, ${isLightBg ? 0.09 : 0.14}) 0%, transparent 46%),` : ''} linear-gradient(${angle}deg, ${bg1} 0%, ${bg2} 100%)`
+    : bg1;
+
+  const modernMap = {
+    '--br-accent': a1,
+    '--br-accent-2': a2,
+    '--br-accent-3': a3,
+    '--br-accent-rgb': `${a1r}, ${a1g}, ${a1b}`,
+    '--br-accent-2-rgb': `${a2r}, ${a2g}, ${a2b}`,
+    '--br-accent-3-rgb': `${a3r}, ${a3g}, ${a3b}`,
+    '--br-accent-fill': accentFill,
+    '--br-accent-grad-h': accentGradH,
+    '--br-accent-grad-v': accentGradV,
+    '--br-accent-soft': `rgba(${a1r}, ${a1g}, ${a1b}, 0.24)`,
+    '--br-accent-2-soft': `rgba(${a2r}, ${a2g}, ${a2b}, 0.22)`,
+    '--br-on-accent': onAccent,
+    '--br-side-a': sideA,
+    '--br-side-b': sideB,
+    '--br-side-a-rgb': `${sar}, ${sag}, ${sab}`,
+    '--br-side-b-rgb': `${sbr}, ${sbg}, ${sbb}`,
+    '--br-blue': sideA,
+    '--br-red': sideB,
+    '--br-bg': bg1,
+    '--br-bg-2': bg2,
+    '--br-bg-canvas': bgCanvas,
+    '--br-surface': `rgba(${sr}, ${sg}, ${sb}, ${surfOpacity.toFixed(2)})`,
+    '--br-surface-solid': surf,
+    '--br-cell': cellBg,
+    '--br-text': textCol,
+    '--br-muted': mutedCol,
+    '--br-border': borderCol,
+    '--br-border-soft': borderSoft,
+    '--br-grid-line': gridLine,
+    '--br-shadow': isLightSurface ? '0 12px 30px rgba(15, 23, 42, 0.14)' : '0 12px 28px rgba(0, 0, 0, 0.42)'
+  };
+  for (const [k, v] of Object.entries(modernMap)) {
+    root.style.setProperty(k, v);
+  }
+  root.classList.toggle('theme-is-light', isLightBg);
 }
 
 export function escapeHtml(str) {

@@ -5,11 +5,11 @@
    ========================================================= */
 
 .roster-canvas {
-  --rs-surface: rgba(10, 9, 15, 0.95);
-  --rs-border: rgba(255, 255, 255, 0.13);
-  --rs-accent: #e11d48;
-  --rs-blue: #38bdf8;
-  --rs-red: #f43f5e;
+  --rs-surface: var(--br-surface, rgba(10, 9, 15, 0.95));
+  --rs-border: var(--br-border, rgba(255, 255, 255, 0.13));
+  --rs-accent: var(--br-accent, #e11d48);
+  --rs-blue: var(--br-side-a, #38bdf8);
+  --rs-red: var(--br-side-b, #f43f5e);
   --rs-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --rs-ease-in: cubic-bezier(0.4, 0, 1, 1);
   position: relative;
@@ -45,10 +45,10 @@
   z-index: 1;
   overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 22% 50%, rgba(56, 189, 248, 0.1) 0%, transparent 48%),
-    radial-gradient(circle at 78% 50%, rgba(225, 29, 72, 0.1) 0%, transparent 48%),
-    linear-gradient(180deg, #0b0a12 0%, #07060b 100%);
+  background: var(--br-bg-canvas,
+    radial-gradient(circle at 22% 50%, rgba(var(--br-side-a-rgb, 56, 189, 248), 0.16) 0%, transparent 48%),
+    radial-gradient(circle at 78% 50%, rgba(var(--br-side-b-rgb, 225, 29, 72), 0.16) 0%, transparent 48%),
+    linear-gradient(180deg, #0b0a12 0%, #07060b 100%));
 }
 
 .roster-canvas.transparent-bg .roster-bg-stage {
@@ -90,8 +90,8 @@
   bottom: -140px;
   height: 600px;
   background-image:
-    linear-gradient(rgba(56, 189, 248, 0.24) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(225, 29, 72, 0.24) 1px, transparent 1px);
+    linear-gradient(rgba(var(--br-accent-rgb, 56, 189, 248), 0.24) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--br-accent-2-rgb, 225, 29, 72), 0.24) 1px, transparent 1px);
   background-size: 92px 64px;
   transform: perspective(500px) rotateX(62deg);
   transform-origin: center bottom;
@@ -106,7 +106,7 @@
   width: 780px;
   height: 780px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.42) 0%, transparent 68%);
+  background: radial-gradient(circle, rgba(var(--br-side-a-rgb, 56, 189, 248), 0.42) 0%, transparent 68%);
   filter: blur(74px);
   animation: auraBreatheLeft 6s ease-in-out infinite alternate;
 }
@@ -118,7 +118,7 @@
   width: 780px;
   height: 780px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(225, 29, 72, 0.40) 0%, transparent 68%);
+  background: radial-gradient(circle, rgba(var(--br-accent-rgb, 225, 29, 72), 0.40) 0%, transparent 68%);
   filter: blur(74px);
   animation: auraBreatheRight 6.5s ease-in-out infinite alternate;
 }
@@ -229,12 +229,12 @@
 }
 .vs-side-glow.left {
   left: 0;
-  background: radial-gradient(circle at 28% 50%, rgba(56, 189, 248, 0.42) 0%, transparent 66%);
+  background: radial-gradient(circle at 28% 50%, rgba(var(--br-side-a-rgb, 56, 189, 248), 0.42) 0%, transparent 66%);
   animation: sidePulse 4.2s ease-in-out infinite alternate;
 }
 .vs-side-glow.right {
   right: 0;
-  background: radial-gradient(circle at 72% 50%, rgba(225, 29, 72, 0.42) 0%, transparent 66%);
+  background: radial-gradient(circle at 72% 50%, rgba(var(--br-side-b-rgb, 225, 29, 72), 0.42) 0%, transparent 66%);
   animation: sidePulse 4.2s ease-in-out infinite alternate-reverse;
 }
 
@@ -285,7 +285,7 @@
   left: -35%;
   height: 2px;
   width: 480px;
-  background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.65) 55%, rgba(225, 29, 72, 0.92) 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(var(--br-accent-rgb, 56, 189, 248), 0.65) 55%, rgba(var(--br-accent-2-rgb, 225, 29, 72), 0.92) 100%);
   opacity: 0.85;
   animation: hudStreakRun linear infinite;
 }
@@ -814,7 +814,7 @@
   font-style: normal;
   line-height: 1.02;
   letter-spacing: 0.035em;
-  color: #ffffff;
+  color: var(--br-text, #ffffff);
   text-transform: uppercase;
   white-space: nowrap;
   padding: 0 4px;
@@ -842,8 +842,8 @@
 }
 
 .roster-score-digit.is-leading {
-  background: var(--rs-accent);
-  color: #ffffff;
+  background: var(--br-accent-fill, var(--rs-accent));
+  color: var(--br-on-accent, #ffffff);
 }
 
 .roster-score-digit.is-trailing {

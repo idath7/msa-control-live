@@ -5,6 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const {
   createDefaultState,
+  createDefaultBroadcastTheme,
   createDefaultCustomTemplate,
   createDefaultRoster,
   createDefaultDraft,
@@ -92,7 +93,7 @@ class StateStore {
       ...s,
       activeProfile,
       serverTime: Date.now(),
-      serverVersion: '20261223-motion1'
+      serverVersion: '20261223-theme1'
     };
   }
 
@@ -129,10 +130,12 @@ class StateStore {
       s.activeProfileId = s.profiles[0].id;
     }
 
-    // Ensure every profile has customTemplate defaults (backwards compatible with existing store.json)
+    // Ensure every profile has customTemplate & unified broadcast theme defaults (backwards compatible)
     const tplDefault = createDefaultCustomTemplate();
+    const themeDefault = createDefaultBroadcastTheme();
     for (const p of s.profiles) {
       p.customTemplate = deepMergeDefaults(tplDefault, p.customTemplate);
+      p.theme = deepMergeDefaults(themeDefault, p.theme);
     }
 
     // Ensure every team has a normalized 5-slot roster array

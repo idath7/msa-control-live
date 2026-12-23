@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-motion1');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-theme1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-motion1');
+    assert.strictEqual(initState.serverVersion, '20261223-theme1');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -967,6 +967,33 @@ async function main() {
       assert.ok(content.includes('autoFitUniformGroup('), `${rel} must use autoFitUniformGroup`);
     }
     console.log('[Verify] PASS: Uniform team-name font fitting wired across all 5 team-name overlays');
+
+    // 8c. Verify multi-color & gradient Broadcast Theme Studio fields and persistence
+    assert.ok(commonJsSrc.includes('export const BROADCAST_THEME_PRESETS'), 'overlay-common.js must export BROADCAST_THEME_PRESETS');
+    assert.strictEqual(initState.activeProfile.theme.accentMode, 'gradient-2');
+    const currentStateForTheme = await (await fetch(`${base}/api/state`)).json();
+    const targetProfileId = currentStateForTheme.activeProfile.id;
+    const patchGradRes = await fetch(`${base}/api/profiles/${targetProfileId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        theme: {
+          presetId: 'violet-pulse',
+          accentMode: 'gradient-3',
+          gradientAngle: 135,
+          brAccent: '#8b5cf6',
+          brAccent2: '#ec4899',
+          brAccent3: '#38bdf8'
+        }
+      })
+    });
+    assert.strictEqual(patchGradRes.status, 200);
+    const patchedState = await patchGradRes.json();
+    assert.strictEqual(patchedState.activeProfile.theme.presetId, 'violet-pulse');
+    assert.strictEqual(patchedState.activeProfile.theme.accentMode, 'gradient-3');
+    assert.strictEqual(patchedState.activeProfile.theme.gradientAngle, 135);
+    assert.strictEqual(patchedState.activeProfile.theme.brAccent3, '#38bdf8');
+    console.log('[Verify] PASS: Unified 12-preset multi-color & gradient Broadcast Theme persistence verified');
 
     // 9. Reset clean default state and remove test upload files
     await fetch(`${base}/api/reset`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
