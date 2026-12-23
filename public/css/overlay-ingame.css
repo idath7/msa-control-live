@@ -1176,53 +1176,62 @@
   border-right: 0;
 }
 
-/* ---------- OVERSIZED TEAM LOGO VARIANT (RISES OVER TOP BAR BESIDE INWARD GOLD) ---------- */
+/* ---------- OVERSIZED FRAMED TEAM LOGO VARIANT (CENTERED 98x104 PLAQUE + 4px GAP) ---------- */
 .mlbb-pro-hud.logo-oversized .pro-wing.side-blue .pro-micro-row {
-  padding-left: 112px;
-  padding-right: 14px;
+  margin-left: 102px;
+  padding: 0 14px;
 }
 
 .mlbb-pro-hud.logo-oversized .pro-wing.side-red .pro-micro-row {
-  padding-right: 112px;
-  padding-left: 14px;
+  margin-right: 102px;
+  padding: 0 14px;
 }
 
 .mlbb-pro-hud.logo-oversized .pro-wing.side-blue .pro-wing-main {
-  padding-left: 102px;
+  margin-left: 102px;
+  padding-left: 0;
 }
 
 .mlbb-pro-hud.logo-oversized .pro-wing.side-red .pro-wing-main {
-  padding-right: 102px;
+  margin-right: 102px;
+  padding-right: 0;
 }
 
 .mlbb-pro-hud.logo-oversized .pro-team-logo {
   position: absolute;
-  top: -6px;
+  top: 0;
+  bottom: 0;
   width: 98px;
-  height: 106px;
-  padding: 0;
+  height: 104px;
+  padding: 8px;
   z-index: 6;
-  align-items: flex-start;
+  display: flex;
+  align-items: center;
   justify-content: center;
+  background: var(--pro-bg-deep);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 3px solid var(--pro-accent);
+  border-bottom: 3px solid var(--pro-accent);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5);
   pointer-events: none;
 }
 
 .mlbb-pro-hud.logo-oversized .pro-wing.side-blue .pro-team-logo {
-  left: 4px;
-  padding: 0;
+  left: 0;
+  padding: 8px;
 }
 
 .mlbb-pro-hud.logo-oversized .pro-wing.side-red .pro-team-logo {
-  right: 4px;
-  padding: 0;
+  right: 0;
+  padding: 8px;
 }
 
 .mlbb-pro-hud.logo-oversized .pro-team-logo img,
 .mlbb-pro-hud.logo-oversized .pro-team-logo svg {
-  width: 98px;
-  height: 98px;
+  width: 80px;
+  height: 80px;
   object-fit: contain;
-  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.72));
+  filter: none;
 }
 
 /* ---------- CENTER EVENT BRANDING HUB (226px x 104px — DEAD CENTER AT x=961) ---------- */
