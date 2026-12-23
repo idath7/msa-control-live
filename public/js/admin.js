@@ -1,9 +1,9 @@
 import { renderQrSvg } from '/js/qrcode.js';
 import { escapeHtml, formatCountdown } from '/js/overlay-common.js';
-import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-ingame1';
-import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-ingame1';
+import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-mpl2';
+import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl2';
 
-const EXPECTED_SERVER_VERSION = '20261223-ingame1';
+const EXPECTED_SERVER_VERSION = '20261223-mpl2';
 
 let appState = null;
 let networkInfo = null;
@@ -857,9 +857,9 @@ function renderIngameHudTab() {
   }
 
   setInputSafe('hudEnabledToggle', isOn);
-  setInputSafe('hudLayoutMode', hud.layoutMode || 'classic-plus');
+  setInputSafe('hudLayoutMode', hud.layoutMode || 'mlbb-pro');
   setInputSafe('hudAccentStyle', hud.accentStyle || 'esports-crimson');
-  setInputSafe('hudShowDraftStrip', hud.showDraftStrip !== false);
+  setInputSafe('hudShowDraftStrip', Boolean(hud.showDraftStrip));
   setInputSafe('hudShowGoldDiffBar', hud.showGoldDiffBar !== false);
   setInputSafe('hudShowObjectiveTimers', hud.showObjectiveTimers !== false);
   setInputSafe('hudShowEventPopups', hud.showEventPopups !== false);

@@ -850,39 +850,68 @@
 }
 
 /* =========================================================
-   MLBB GAMEPLAY HUD COMPANION (OPTIONAL DRAFT PICK EXTENSION)
-   1920x1080 Pure Alpha — Upright Condensed Typography, Flat Pips
+   MLBB GAMEPLAY HUD — AUTHENTIC MPL BROADCAST ARCHITECTURE
+   1920x1080 Pure Alpha — Beveled Wings, Vector SVGs, Flat Pips
+   Clears MLBB Top-Left Minimap (0..278px) & Side 5v5 Hero Flanks
    ========================================================= */
+.mpl-ico {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  flex: 0 0 14px;
+  display: block;
+}
+
+.mpl-ico-gold-sm {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  color: #fde047;
+}
+
 .mlbb-pro-hud {
   --pro-accent: #e11d48;
-  --pro-blue: #38bdf8;
-  --pro-red: #f43f5e;
-  --pro-bg: rgba(10, 9, 16, 0.94);
-  --pro-border: rgba(255, 255, 255, 0.16);
+  --pro-trim: rgba(255, 255, 255, 0.16);
+  --pro-blue: #0ea5e9;
+  --pro-blue-hi: #38bdf8;
+  --pro-red: #e11d48;
+  --pro-red-hi: #fb7185;
+  --pro-gold: #f59e0b;
+  --pro-bg-top: #181b28;
+  --pro-bg-bot: #090b13;
   position: absolute;
   top: 0;
-  left: 292px;
-  width: 1336px;
+  left: 380px;
+  width: 1160px;
   z-index: 32;
   pointer-events: none;
   opacity: 1;
   visibility: visible;
   transform: translate3d(0, 0, 0);
+  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.56));
   transition:
     transform 0.48s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.32s ease,
     visibility 0s linear 0s;
 }
 
+.mlbb-pro-hud.style-mpl-gold {
+  --pro-accent: #f59e0b;
+  --pro-trim: rgba(251, 191, 36, 0.38);
+  --pro-bg-top: #1a1622;
+  --pro-bg-bot: #0b0910;
+}
+
 .mlbb-pro-hud.style-theme {
   --pro-accent: var(--ribbon-accent, #e5137e);
-  --pro-bg: rgba(15, 9, 28, 0.94);
+  --pro-bg-top: var(--bg-secondary, #1a1030);
+  --pro-bg-bot: var(--bg-primary, #0b0618);
 }
 
 .mlbb-pro-hud.is-hidden {
   opacity: 0;
   visibility: hidden;
-  transform: translate3d(0, -104px, 0);
+  transform: translate3d(0, -112px, 0);
   transition:
     transform 0.34s cubic-bezier(0.4, 0, 1, 1),
     opacity 0.24s ease,
@@ -891,59 +920,91 @@
 
 .pro-hud-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 204px minmax(0, 1fr);
-  align-items: stretch;
-  height: 82px;
-  background: var(--pro-bg);
-  border: 1px solid var(--pro-border);
-  border-top: 0;
-  border-bottom: 3px solid var(--pro-accent);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58);
+  grid-template-columns: minmax(0, 1fr) 174px minmax(0, 1fr);
+  align-items: start;
 }
 
+/* ---------- BEVELED MPL TEAM WINGS ---------- */
 .pro-wing {
   display: flex;
-  align-items: stretch;
+  flex-direction: column;
+  height: 78px;
   min-width: 0;
+  background: linear-gradient(180deg, var(--pro-bg-top) 0%, var(--pro-bg-bot) 100%);
+  position: relative;
+  overflow: hidden;
 }
 
 .pro-wing.side-blue {
-  border-left: 4px solid var(--pro-blue);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 24px 100%, 0 calc(100% - 24px));
+  border-bottom: 2px solid rgba(56, 189, 248, 0.55);
+}
+
+.pro-wing.side-blue::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 5px;
+  background: linear-gradient(180deg, var(--pro-blue-hi), var(--pro-blue));
+  z-index: 3;
 }
 
 .pro-wing.side-red {
-  border-right: 4px solid var(--pro-red);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%);
+  border-bottom: 2px solid rgba(251, 113, 133, 0.55);
+}
+
+.pro-wing.side-red::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 5px;
+  background: linear-gradient(180deg, var(--pro-red-hi), var(--pro-red));
+  z-index: 3;
+}
+
+.pro-wing-main {
+  display: flex;
+  align-items: stretch;
+  height: 50px;
+  min-width: 0;
 }
 
 .pro-team-logo {
-  width: 72px;
-  flex: 0 0 72px;
+  width: 58px;
+  flex: 0 0 58px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px;
-  background: rgba(255, 255, 255, 0.04);
+  padding: 5px 7px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.pro-wing.side-blue .pro-team-logo {
+  padding-left: 11px;
+}
+
+.pro-wing.side-red .pro-team-logo {
+  padding-right: 11px;
 }
 
 .pro-team-logo img,
 .pro-team-logo svg {
-  width: 52px;
-  height: 52px;
+  width: 38px;
+  height: 38px;
   object-fit: contain;
 }
 
-.pro-team-col {
+.pro-team-meta {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 5px;
-  padding: 6px 14px;
-}
-
-.pro-wing.side-red .pro-team-col {
-  align-items: flex-end;
+  align-items: center;
+  padding: 0 12px;
 }
 
 .pro-name-wrap {
@@ -960,32 +1021,28 @@
 .pro-team-name {
   display: inline-block;
   font-family: var(--font-team-condensed);
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 900;
   font-style: normal;
   line-height: 1;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.025em;
   text-transform: uppercase;
   color: #ffffff;
   white-space: nowrap;
 }
 
-.pro-sub-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .pro-pips {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+  padding: 0 10px;
+  flex: 0 0 auto;
 }
 
 .pro-pips .score-pip {
-  width: 8px;
-  height: 18px;
-  background: rgba(255, 255, 255, 0.22);
+  width: 7px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.18);
   box-shadow: none;
 }
 
@@ -1002,29 +1059,14 @@
   box-shadow: none;
 }
 
-.pro-stat-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-family: 'Chakra Petch', sans-serif;
-  font-size: 15px;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.9);
-  font-variant-numeric: tabular-nums;
-}
-
-.pro-stat-pill.is-gold b {
-  color: #fde047;
-}
-
 .pro-kill-box {
-  width: 78px;
-  flex: 0 0 78px;
+  width: 72px;
+  flex: 0 0 72px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 40px;
+  font-size: 36px;
   font-weight: 700;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
@@ -1032,24 +1074,96 @@
 }
 
 .pro-wing.side-blue .pro-kill-box {
-  background: linear-gradient(180deg, rgba(2, 132, 199, 0.34), rgba(2, 132, 199, 0.14));
-  border-left: 1px solid rgba(56, 189, 248, 0.35);
+  background: linear-gradient(180deg, rgba(14, 165, 233, 0.38) 0%, rgba(2, 132, 199, 0.16) 100%);
+  border-left: 1px solid rgba(56, 189, 248, 0.34);
 }
 
 .pro-wing.side-red .pro-kill-box {
-  background: linear-gradient(180deg, rgba(225, 29, 72, 0.36), rgba(225, 29, 72, 0.14));
-  border-right: 1px solid rgba(244, 63, 94, 0.35);
+  background: linear-gradient(180deg, rgba(225, 29, 72, 0.4) 0%, rgba(190, 18, 60, 0.16) 100%);
+  border-right: 1px solid rgba(251, 113, 133, 0.34);
 }
 
-.pro-center-core {
+/* Integrated MPL Macro Sub-Strip (Turret / Turtle / Lord / Gold) */
+.pro-macro-bar {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 18px 0 32px;
+  background: rgba(4, 5, 11, 0.94);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pro-wing.side-blue .pro-macro-bar {
+  justify-content: flex-end;
+}
+
+.pro-wing.side-red .pro-macro-bar {
+  justify-content: flex-start;
+  padding: 0 32px 0 18px;
+}
+
+.pro-stat-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.92);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.pro-stat-item.is-turret .mpl-ico {
+  color: #94a3b8;
+}
+
+.pro-wing.side-blue .pro-stat-item.is-turret .mpl-ico {
+  color: #7dd3fc;
+}
+
+.pro-wing.side-red .pro-stat-item.is-turret .mpl-ico {
+  color: #fda4af;
+}
+
+.pro-stat-item.is-turtle .mpl-ico {
+  color: #2dd4bf;
+}
+
+.pro-stat-item.is-lord .mpl-ico {
+  color: #fbbf24;
+}
+
+.pro-stat-item.is-gold {
+  color: #fde047;
+}
+
+.pro-stat-item.is-gold .mpl-ico {
+  color: #facc15;
+}
+
+/* ---------- CENTER TRAPEZOID CLOCK & FUSED GOLD NOTCH ---------- */
+.pro-center-col {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  padding: 5px 10px 6px;
-  background: #07060c;
-  border-left: 1px solid rgba(255, 255, 255, 0.14);
-  border-right: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.pro-center-core {
+  width: 100%;
+  height: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 10px 8px;
+  background: linear-gradient(180deg, #10121d 0%, #05060b 100%);
+  border-left: 1px solid var(--pro-trim);
+  border-right: 1px solid var(--pro-trim);
+  border-bottom: 3px solid var(--pro-accent);
 }
 
 .pro-center-top {
@@ -1060,12 +1174,12 @@
 
 .pro-stage-badge {
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.78);
   text-transform: uppercase;
-  max-width: 126px;
+  max-width: 112px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1076,59 +1190,97 @@
   background: var(--pro-accent);
   color: #ffffff;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
 
+.mlbb-pro-hud.style-mpl-gold .pro-bo-pill {
+  color: #140f04;
+}
+
 .pro-match-clock {
   font-family: 'Chakra Petch', monospace;
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 700;
   line-height: 1;
+  letter-spacing: 0.03em;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
 }
 
-.pro-obj-tally {
+/* Seamlessly fused Gold Lead Trapezoid hanging from Center Clock Core */
+.pro-gold-notch {
+  width: 152px;
+  height: 23px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  font-family: 'Chakra Petch', sans-serif;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.pro-tally-blue {
-  color: #7dd3fc;
-}
-
-.pro-tally-red {
-  color: #fda4af;
-}
-
-.pro-tally-sep {
-  color: rgba(255, 255, 255, 0.24);
-  margin: 0 2px;
-}
-
-/* ---------- LIVE GOLD DIFF PILL ---------- */
-.mlbb-gold-pill {
-  position: absolute;
-  top: 120px;
-  left: 50%;
-  transform: translate3d(-50%, -12px, 0) scale(0.92);
-  z-index: 31;
-  padding: 4px 16px;
-  background: rgba(10, 8, 18, 0.92);
-  border: 1px solid rgba(250, 204, 21, 0.55);
+  background: linear-gradient(180deg, #131622 0%, #070910 100%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 14px 100%);
   color: #fde047;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 800;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transform: translateY(-100%);
+  pointer-events: none;
+  transition:
+    transform 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.24s ease;
+}
+
+.pro-gold-notch.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.pro-gold-notch.lead-blue {
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.42) 0%, #0c1322 58%, #090b13 100%);
+}
+
+.pro-gold-notch.lead-red {
+  background: linear-gradient(90deg, #090b13 0%, #1c0c16 42%, rgba(225, 29, 72, 0.45) 100%);
+}
+
+.pro-gold-notch-arrow {
+  font-size: 9px;
+  line-height: 1;
+  opacity: 0.2;
+}
+
+.pro-gold-notch.lead-blue #proGoldNotchArrowL {
+  color: #38bdf8;
+  opacity: 1;
+}
+
+.pro-gold-notch.lead-red #proGoldNotchArrowR {
+  color: #fb7185;
+  opacity: 1;
+}
+
+/* ---------- STANDALONE GOLD DIFF PILL (classic-plus hybrid mode only) ---------- */
+.mlbb-gold-pill {
+  position: absolute;
+  top: 126px;
+  left: 50%;
+  transform: translate3d(-50%, -10px, 0) scale(0.92);
+  z-index: 31;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 16px;
+  background: rgba(9, 10, 18, 0.94);
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  border-bottom: 2px solid #facc15;
+  color: #fde047;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   pointer-events: none;
   opacity: 0;
@@ -1136,22 +1288,17 @@
   transition:
     transform 0.36s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.26s ease,
-    top 0.3s ease,
     visibility 0s linear 0.36s;
 }
 
-.mlbb-gold-pill.is-pro-pos {
-  top: 85px;
-}
-
 .mlbb-gold-pill.lead-blue {
-  border-color: rgba(56, 189, 248, 0.72);
-  color: #bae6fd;
+  border-bottom-color: #38bdf8;
+  color: #e0f2fe;
 }
 
 .mlbb-gold-pill.lead-red {
-  border-color: rgba(244, 63, 94, 0.72);
-  color: #fecdd3;
+  border-bottom-color: #fb7185;
+  color: #ffe4e6;
 }
 
 .mlbb-gold-pill.is-visible {
@@ -1161,80 +1308,88 @@
   transition:
     transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.28s ease,
-    top 0.3s ease,
     visibility 0s linear 0s;
 }
 
-/* ---------- SYNCED 5v5 DRAFT HERO STRIP ---------- */
+/* ---------- OPTIONAL BOTTOM-CENTER 5v5 DRAFT DOCK (DEFAULT OFF) ---------- */
 .mlbb-draft-strip {
   position: absolute;
-  top: 118px;
-  left: 344px;
-  width: 1232px;
+  bottom: 14px;
+  left: 50%;
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
+  gap: 10px;
   pointer-events: none;
   z-index: 28;
   opacity: 0;
   visibility: hidden;
-  transform: translate3d(0, -14px, 0);
+  transform: translate3d(-50%, 28px, 0);
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55));
   transition:
     transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.28s ease,
-    top 0.3s ease,
     visibility 0s linear 0.42s;
-}
-
-.mlbb-draft-strip.is-pro-pos {
-  top: 86px;
-  left: 296px;
-  width: 1328px;
 }
 
 .mlbb-draft-strip.is-visible {
   opacity: 1;
   visibility: visible;
-  transform: translate3d(0, 0, 0);
+  transform: translate3d(-50%, 0, 0);
   transition:
     transform 0.46s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.3s ease,
-    top 0.3s ease,
     visibility 0s linear 0s;
+}
+
+.mlbb-draft-center-tag {
+  padding: 5px 10px;
+  background: #0a0c14;
+  border-top: 2px solid #f59e0b;
+  color: rgba(255, 255, 255, 0.72);
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .mlbb-draft-wing {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 8px;
-  background: rgba(9, 8, 16, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  gap: 6px;
+  padding: 5px 12px;
+  background: linear-gradient(180deg, rgba(16, 18, 28, 0.94), rgba(8, 9, 16, 0.96));
+  border-top: 2px solid rgba(255, 255, 255, 0.14);
 }
 
 .mlbb-draft-wing.side-blue {
-  border-left: 3px solid #38bdf8;
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%);
+  padding-left: 18px;
+  border-top-color: #38bdf8;
 }
 
 .mlbb-draft-wing.side-red {
-  border-right: 3px solid #f43f5e;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+  padding-right: 18px;
+  border-top-color: #fb7185;
 }
 
 .mlbb-mini-hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   width: 58px;
 }
 
 .mlbb-mini-ava {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  width: 38px;
+  height: 38px;
   overflow: hidden;
-  background: #171226;
-  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  background: #141726;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1248,7 +1403,7 @@
 }
 
 .mlbb-draft-wing.side-red .mlbb-mini-hero.has-hero .mlbb-mini-ava {
-  border-color: #f43f5e;
+  border-color: #fb7185;
 }
 
 .mlbb-mini-ava img {
@@ -1263,7 +1418,7 @@
   font-family: 'Chakra Petch', sans-serif;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.92);
   white-space: nowrap;
@@ -1271,20 +1426,21 @@
   text-overflow: ellipsis;
 }
 
-/* ---------- OBJECTIVE RESPAWN TIMER (TOP-RIGHT, CLEARS MINIMAP) ---------- */
+/* ---------- MPL OBJECTIVE RESPAWN CARD (TOP-RIGHT, CLEARS MINIMAP & RED FLANK) ---------- */
 .mlbb-obj-widget {
   position: absolute;
-  top: 170px;
-  right: 18px;
+  top: 162px;
+  right: 22px;
   z-index: 38;
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 9px 18px 9px 14px;
-  background: rgba(10, 9, 18, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  gap: 12px;
+  padding: 9px 18px 9px 12px;
+  background: linear-gradient(135deg, rgba(17, 20, 32, 0.96) 0%, rgba(8, 10, 18, 0.96) 100%);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
   border-left: 4px solid #2dd4bf;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  border-bottom: 2px solid rgba(45, 212, 191, 0.4);
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.56));
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
@@ -1292,16 +1448,24 @@
   transition:
     transform 0.36s cubic-bezier(0.4, 0, 1, 1),
     opacity 0.26s ease,
+    top 0.3s ease,
     visibility 0s linear 0.36s;
+}
+
+.mlbb-obj-widget.is-pro-pos {
+  top: 16px;
+  right: 24px;
 }
 
 .mlbb-obj-widget.is-lord {
   border-left-color: #f59e0b;
+  border-bottom-color: rgba(245, 158, 11, 0.45);
 }
 
 .mlbb-obj-widget.is-spawned {
   border-left-color: #10b981;
-  background: rgba(6, 46, 36, 0.95);
+  border-bottom-color: #10b981;
+  background: linear-gradient(135deg, rgba(6, 52, 40, 0.96) 0%, rgba(5, 28, 24, 0.96) 100%);
 }
 
 .mlbb-obj-widget.is-visible {
@@ -1311,20 +1475,58 @@
   transition:
     transform 0.46s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.3s ease,
+    top 0.3s ease,
     visibility 0s linear 0s;
 }
 
-.mlbb-obj-icon {
-  font-size: 26px;
-  line-height: 1;
+.mlbb-obj-emblem {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.05);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.mpl-emblem-svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  display: block;
+}
+
+.mpl-emblem-svg.is-turtle {
+  color: #2dd4bf;
+}
+
+.mpl-emblem-svg.is-lord {
+  color: #fbbf24;
+}
+
+.mpl-emblem-svg.is-blood {
+  color: #fb7185;
+}
+
+.mpl-emblem-svg.is-wipe {
+  color: #e2e8f0;
+}
+
+.mpl-emblem-svg.is-gold {
+  color: #facc15;
+}
+
+.mpl-emblem-svg.is-pause {
+  color: #f59e0b;
 }
 
 .mlbb-obj-label {
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.78);
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.74);
   text-transform: uppercase;
 }
 
@@ -1332,7 +1534,7 @@
   font-family: 'Chakra Petch', monospace;
   font-size: 26px;
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 1.04;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
 }
@@ -1341,25 +1543,37 @@
   color: #6ee7b7;
 }
 
-/* ---------- CINEMATIC MOMENT POPUP BANNER ---------- */
-@keyframes mlbbEventFlash {
-  0% { clip-path: inset(0 50% 0 50%); transform: scale(1.06); }
-  100% { clip-path: inset(0 0 0 0); transform: scale(1); }
+/* ---------- MPL CINEMATIC MOMENT BANNER ---------- */
+@keyframes mlbbEventShutter {
+  0% { clip-path: polygon(50% 0, 50% 0, 50% 100%, 50% 100%); transform: scale(1.04); }
+  100% { clip-path: polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%); transform: scale(1); }
+}
+
+@keyframes mlbbEventSheenSweep {
+  0% { transform: translateX(-140%) skewX(-24deg); opacity: 0; }
+  25% { opacity: 0.95; }
+  100% { transform: translateX(340%) skewX(-24deg); opacity: 0; }
 }
 
 .mlbb-event-popup {
   position: absolute;
-  top: 178px;
+  top: 154px;
   left: 50%;
-  transform: translate3d(-50%, -22px, 0) scale(0.94);
+  transform: translate3d(-50%, -18px, 0) scale(0.95);
   z-index: 48;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
+  filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.66));
   transition:
-    transform 0.34s cubic-bezier(0.4, 0, 1, 1),
+    transform 0.32s cubic-bezier(0.4, 0, 1, 1),
     opacity 0.24s ease,
-    visibility 0s linear 0.34s;
+    top 0.3s ease,
+    visibility 0s linear 0.32s;
+}
+
+.mlbb-event-popup.is-pro-pos {
+  top: 118px;
 }
 
 .mlbb-event-popup.is-visible {
@@ -1367,8 +1581,9 @@
   visibility: visible;
   transform: translate3d(-50%, 0, 0) scale(1);
   transition:
-    transform 0.48s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.3s ease,
+    transform 0.46s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.28s ease,
+    top 0.3s ease,
     visibility 0s linear 0s;
 }
 
@@ -1376,18 +1591,46 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  min-width: 420px;
-  max-width: 760px;
-  padding: 12px 28px 12px 14px;
-  background: linear-gradient(125deg, rgba(11, 9, 20, 0.96), rgba(22, 12, 34, 0.96));
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.68);
+  min-width: 440px;
+  max-width: 780px;
+  padding: 12px 36px 12px 26px;
+  background: linear-gradient(125deg, rgba(16, 19, 30, 0.97) 0%, rgba(9, 10, 18, 0.97) 100%);
+  clip-path: polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
+  border-top: 2px solid rgba(255, 255, 255, 0.22);
+  border-bottom: 3px solid #f59e0b;
   position: relative;
   overflow: hidden;
 }
 
+.mlbb-event-popup.side-blue .mlbb-event-card {
+  border-bottom-color: #38bdf8;
+}
+
+.mlbb-event-popup.side-red .mlbb-event-card {
+  border-bottom-color: #fb7185;
+}
+
+.mlbb-event-popup.is-gold .mlbb-event-card {
+  border-bottom-color: #facc15;
+}
+
 .mlbb-event-popup.is-popping .mlbb-event-card {
-  animation: mlbbEventFlash 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: mlbbEventShutter 0.44s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mlbb-event-sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mlbb-event-popup.is-popping .mlbb-event-sheen {
+  animation: mlbbEventSheenSweep 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
 }
 
 .mlbb-event-accent {
@@ -1395,16 +1638,16 @@
   top: 0;
   bottom: 0;
   left: 0;
-  width: 6px;
+  width: 10px;
   background: #f59e0b;
 }
 
 .mlbb-event-popup.side-blue .mlbb-event-accent {
-  background: #38bdf8;
+  background: #0ea5e9;
 }
 
 .mlbb-event-popup.side-red .mlbb-event-accent {
-  background: #f43f5e;
+  background: #e11d48;
 }
 
 .mlbb-event-popup.is-gold .mlbb-event-accent {
@@ -1412,22 +1655,27 @@
 }
 
 .mlbb-event-popup.is-pause .mlbb-event-card {
-  border-color: rgba(245, 158, 11, 0.72);
-  background: linear-gradient(125deg, rgba(45, 20, 4, 0.96), rgba(18, 10, 20, 0.96));
+  border-top-color: rgba(245, 158, 11, 0.75);
+  border-bottom-color: #f59e0b;
+  background: linear-gradient(125deg, rgba(42, 22, 6, 0.97), rgba(14, 10, 16, 0.97));
 }
 
 .mlbb-event-hero {
-  width: 58px;
-  height: 58px;
-  flex: 0 0 58px;
-  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
   overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  background: rgba(255, 255, 255, 0.05);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-left: 6px;
+}
+
+.mlbb-event-hero .mpl-emblem-svg {
+  width: 30px;
+  height: 30px;
 }
 
 .mlbb-event-popup.side-blue .mlbb-event-hero {
@@ -1435,18 +1683,14 @@
 }
 
 .mlbb-event-popup.side-red .mlbb-event-hero {
-  border-color: #f43f5e;
+  border-color: #fb7185;
 }
 
 .mlbb-event-hero img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.mlbb-event-emoji {
-  font-size: 30px;
-  line-height: 1;
+  display: block;
 }
 
 .mlbb-event-body {
@@ -1470,9 +1714,9 @@
 
 .mlbb-event-sub {
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.84);
   white-space: nowrap;

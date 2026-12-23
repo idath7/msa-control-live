@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS In-Game Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-ingame1" />
-  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261223-ingame1" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-mpl2" />
+  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261223-mpl2" />
 </head>
 <body data-scene="ingame">
   <div class="stage-1080" id="stage">
@@ -134,83 +134,117 @@
     </div>
 
     <!-- =========================================================
-         OPTIONAL MLBB GAMEPLAY HUD COMPANION (DRAFT PICK EXTENSION)
+         OPTIONAL MLBB GAMEPLAY HUD COMPANION (AUTHENTIC MPL STYLE)
          ========================================================= -->
-    <!-- 1. FULL MLBB PRO BROADCAST TOP HUD (when layoutMode === 'mlbb-pro') -->
+    <!-- 1. AUTHENTIC MPL BROADCAST TOP SCOREBOARD (layoutMode === 'mlbb-pro') -->
     <div class="mlbb-pro-hud is-hidden" id="mlbbProHud">
       <div class="pro-hud-bar">
-        <!-- BLUE WING -->
+        <!-- BLUE WING (LEFT) -->
         <div class="pro-wing side-blue">
-          <div class="pro-team-logo" id="proLogoA"></div>
-          <div class="pro-team-col">
-            <div class="pro-name-wrap"><span class="pro-team-name" id="proNameA">TIM KIRI</span></div>
-            <div class="pro-sub-row">
-              <div class="pro-pips" id="proPipsA"></div>
-              <span class="pro-stat-pill" title="Turrets">🏰 <b id="proTurretsA">0</b></span>
-              <span class="pro-stat-pill is-gold" title="Total Gold">🪙 <b id="proGoldA">0.0K</b></span>
+          <div class="pro-wing-main">
+            <div class="pro-team-logo" id="proLogoA"></div>
+            <div class="pro-team-meta">
+              <div class="pro-name-wrap"><span class="pro-team-name" id="proNameA">TIM KIRI</span></div>
             </div>
+            <div class="pro-pips" id="proPipsA"></div>
+            <div class="pro-kill-box" id="proKillsA">0</div>
           </div>
-          <div class="pro-kill-box" id="proKillsA">0</div>
+          <div class="pro-macro-bar">
+            <span class="pro-stat-item is-turret" title="Turrets">
+              <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h3v3h2V3h4v3h2V3h3v6l-2 2v7l2 3H5l2-3v-7L5 9V3zm5 9v5h4v-5h-4z"/></svg>
+              <b id="proTurretsA">0</b>
+            </span>
+            <span class="pro-stat-item is-turtle" title="Turtle">
+              <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.3 2.7-1.3 1.1h-2L9.7 4.7 12 2zm-5 5.2L12 5l5 2.2 2.8-1.2 1.2 2.4-2.5 2.1v3.1l2.5 2.1-1.2 2.4-2.8-1.2L12 19.2 7 17l-2.8 1.2L3 15.8l2.5-2.1v-3.1L3 8.4 4.2 6 7 7.2zm5 .3L8.4 9.3v4.6L12 15.7l3.6-1.8V9.3L12 7.5z"/></svg>
+              <b id="proTurtlesA">0</b>
+            </span>
+            <span class="pro-stat-item is-lord" title="Lord">
+              <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.2 4.2L12 4l4.8 7.2L21 7l-1.8 11H4.8L3 7zm3.6 13h10.8v2H6.6v-2z"/></svg>
+              <b id="proLordsA">0</b>
+            </span>
+            <span class="pro-stat-item is-gold" title="Total Gold">
+              <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-1 3v1.2c-1.4.3-2.3 1.2-2.3 2.4 0 1.3.9 2.1 2.5 2.5 1.1.3 1.4.6 1.4 1.1 0 .5-.5.9-1.3.9-.8 0-1.5-.3-2.1-.7l-.7 1.5c.6.4 1.5.7 2.5.8V19h1.6v-1.2c1.5-.3 2.4-1.2 2.4-2.5 0-1.4-.9-2.2-2.7-2.6-1-.2-1.3-.5-1.3-1 0-.4.4-.8 1.2-.8.7 0 1.3.2 1.7.5l.6-1.5c-.5-.3-1.2-.6-2-.7V8H11z"/></svg>
+              <b id="proGoldA">0.0K</b>
+            </span>
+          </div>
         </div>
 
-        <!-- CENTER MATCH CLOCK & OBJECTIVES -->
-        <div class="pro-center-core">
-          <div class="pro-center-top">
-            <span class="pro-stage-badge" id="proStageText">8 BESAR</span>
-            <span class="pro-bo-pill" id="proBoBadge">BO3</span>
+        <!-- CENTER TRAPEZOID CLOCK & SERIES HUB -->
+        <div class="pro-center-col">
+          <div class="pro-center-core">
+            <div class="pro-center-top">
+              <span class="pro-stage-badge" id="proStageText">8 BESAR</span>
+              <span class="pro-bo-pill" id="proBoBadge">BO3</span>
+            </div>
+            <div class="pro-match-clock" id="proMatchClock">00:00</div>
           </div>
-          <div class="pro-match-clock" id="proMatchClock">00:00</div>
-          <div class="pro-obj-tally">
-            <span class="pro-tally-blue"><b id="proTurtlesA">0</b></span>
-            <span class="pro-tally-ico" title="Turtle">🐢</span>
-            <span class="pro-tally-red"><b id="proTurtlesB">0</b></span>
-            <span class="pro-tally-sep">|</span>
-            <span class="pro-tally-blue"><b id="proLordsA">0</b></span>
-            <span class="pro-tally-ico" title="Lord">👑</span>
-            <span class="pro-tally-red"><b id="proLordsB">0</b></span>
+          <div class="pro-gold-notch" id="proGoldNotch">
+            <span class="pro-gold-notch-arrow" id="proGoldNotchArrowL">◀</span>
+            <svg class="mpl-ico mpl-ico-gold-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-1 3v1.2c-1.4.3-2.3 1.2-2.3 2.4 0 1.3.9 2.1 2.5 2.5 1.1.3 1.4.6 1.4 1.1 0 .5-.5.9-1.3.9-.8 0-1.5-.3-2.1-.7l-.7 1.5c.6.4 1.5.7 2.5.8V19h1.6v-1.2c1.5-.3 2.4-1.2 2.4-2.5 0-1.4-.9-2.2-2.7-2.6-1-.2-1.3-.5-1.3-1 0-.4.4-.8 1.2-.8.7 0 1.3.2 1.7.5l.6-1.5c-.5-.3-1.2-.6-2-.7V8H11z"/></svg>
+            <span id="proGoldNotchText">+0.0K</span>
+            <span class="pro-gold-notch-arrow" id="proGoldNotchArrowR">▶</span>
           </div>
         </div>
 
-        <!-- RED WING -->
+        <!-- RED WING (RIGHT — SYMMETRIC MIRROR) -->
         <div class="pro-wing side-red">
-          <div class="pro-kill-box" id="proKillsB">0</div>
-          <div class="pro-team-col">
-            <div class="pro-name-wrap"><span class="pro-team-name" id="proNameB">TIM KANAN</span></div>
-            <div class="pro-sub-row">
-              <span class="pro-stat-pill is-gold" title="Total Gold">🪙 <b id="proGoldB">0.0K</b></span>
-              <span class="pro-stat-pill" title="Turrets">🏰 <b id="proTurretsB">0</b></span>
-              <div class="pro-pips" id="proPipsB"></div>
+          <div class="pro-wing-main">
+            <div class="pro-kill-box" id="proKillsB">0</div>
+            <div class="pro-pips" id="proPipsB"></div>
+            <div class="pro-team-meta">
+              <div class="pro-name-wrap"><span class="pro-team-name" id="proNameB">TIM KANAN</span></div>
             </div>
+            <div class="pro-team-logo" id="proLogoB"></div>
           </div>
-          <div class="pro-team-logo" id="proLogoB"></div>
+          <div class="pro-macro-bar">
+            <span class="pro-stat-item is-gold" title="Total Gold">
+              <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-1 3v1.2c-1.4.3-2.3 1.2-2.3 2.4 0 1.3.9 2.1 2.5 2.5 1.1.3 1.4.6 1.4 1.1 0 .5-.5.9-1.3.9-.8 0-1.5-.3-2.1-.7l-.7 1.5c.6.4 1.5.7 2.5.8V19h1.6v-1.2c1.5-.3 2.4-1.2 2.4-2.5 0-1.4-.9-2.2-2.7-2.6-1-.2-1.3-.5-1.3-1 0-.4.4-.8 1.2-.8.7 0 1.3.2 1.7.5l.6-1.5c-.5-.3-1.2-.6-2-.7V8H11z"/></svg>
+              <b id="proGoldB">0.0K</b>
+            </span>
+            <span class="pro-stat-item is-lord" title="Lord">
+              <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.2 4.2L12 4l4.8 7.2L21 7l-1.8 11H4.8L3 7zm3.6 13h10.8v2H6.6v-2z"/></svg>
+              <b id="proLordsB">0</b>
+            </span>
+            <span class="pro-stat-item is-turtle" title="Turtle">
+              <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.3 2.7-1.3 1.1h-2L9.7 4.7 12 2zm-5 5.2L12 5l5 2.2 2.8-1.2 1.2 2.4-2.5 2.1v3.1l2.5 2.1-1.2 2.4-2.8-1.2L12 19.2 7 17l-2.8 1.2L3 15.8l2.5-2.1v-3.1L3 8.4 4.2 6 7 7.2zm5 .3L8.4 9.3v4.6L12 15.7l3.6-1.8V9.3L12 7.5z"/></svg>
+              <b id="proTurtlesB">0</b>
+            </span>
+            <span class="pro-stat-item is-turret" title="Turrets">
+              <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h3v3h2V3h4v3h2V3h3v6l-2 2v7l2 3H5l2-3v-7L5 9V3zm5 9v5h4v-5h-4z"/></svg>
+              <b id="proTurretsB">0</b>
+            </span>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- 2. LIVE GOLD DIFF PILL (shared by classic-plus & mlbb-pro) -->
+    <!-- 2. STANDALONE GOLD DIFF PILL (used only in classic-plus hybrid mode; in mlbb-pro it is fused into center clock) -->
     <div class="mlbb-gold-pill" id="mlbbGoldPill">
+      <svg class="mpl-ico mpl-ico-gold-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-1 3v1.2c-1.4.3-2.3 1.2-2.3 2.4 0 1.3.9 2.1 2.5 2.5 1.1.3 1.4.6 1.4 1.1 0 .5-.5.9-1.3.9-.8 0-1.5-.3-2.1-.7l-.7 1.5c.6.4 1.5.7 2.5.8V19h1.6v-1.2c1.5-.3 2.4-1.2 2.4-2.5 0-1.4-.9-2.2-2.7-2.6-1-.2-1.3-.5-1.3-1 0-.4.4-.8 1.2-.8.7 0 1.3.2 1.7.5l.6-1.5c-.5-.3-1.2-.6-2-.7V8H11z"/></svg>
       <span id="mlbbGoldPillText">+0.0K GOLD</span>
     </div>
 
-    <!-- 3. SYNCED 5v5 DRAFT HERO LINEUP STRIP -->
+    <!-- 3. OPTIONAL BOTTOM-CENTER 5v5 DRAFT LINEUP DOCK (DEFAULT OFF — NEVER HANGING UNDER TOPBAR) -->
     <div class="mlbb-draft-strip" id="mlbbDraftStrip">
       <div class="mlbb-draft-wing side-blue" id="mlbbDraftStripA"></div>
+      <div class="mlbb-draft-center-tag">5V5 DRAFT</div>
       <div class="mlbb-draft-wing side-red" id="mlbbDraftStripB"></div>
     </div>
 
-    <!-- 4. OBJECTIVE RESPAWN TIMER WIDGET (Top-Right, clears MLBB Minimap) -->
+    <!-- 4. MPL OBJECTIVE RESPAWN WIDGET (Top-Right, clears Minimap & Red 5-Hero Flank) -->
     <div class="mlbb-obj-widget" id="mlbbObjWidget">
-      <div class="mlbb-obj-icon" id="mlbbObjIcon">🐢</div>
+      <div class="mlbb-obj-emblem" id="mlbbObjIcon"></div>
       <div class="mlbb-obj-meta">
         <div class="mlbb-obj-label" id="mlbbObjLabel">TURTLE RESPAWN</div>
         <div class="mlbb-obj-clock" id="mlbbObjClock">02:00</div>
       </div>
     </div>
 
-    <!-- 5. CINEMATIC GAMEPLAY MOMENT POPUP (Turtle / Lord / First Blood / Wipe Out / Savage / Pause) -->
+    <!-- 5. MPL CINEMATIC MOMENT BANNER (First Blood / Turtle / Lord / Wipe Out / Maniac / Savage / Pause) -->
     <div class="mlbb-event-popup" id="mlbbEventPopup">
       <div class="mlbb-event-card">
         <div class="mlbb-event-accent"></div>
+        <div class="mlbb-event-sheen"></div>
         <div class="mlbb-event-hero" id="mlbbEventHero"></div>
         <div class="mlbb-event-body">
           <div class="mlbb-event-title" id="mlbbEventTitle">TURTLE SLAIN</div>
@@ -336,8 +370,8 @@
     function fitAllTeamTexts() {
       autoFitSingleLine(document.getElementById('teamAName'), { maxFontPx: 39, minFontPx: 23, minScaleX: 0.76 });
       autoFitSingleLine(document.getElementById('teamBName'), { maxFontPx: 39, minFontPx: 23, minScaleX: 0.76 });
-      autoFitSingleLine(document.getElementById('proNameA'), { maxFontPx: 32, minFontPx: 18, minScaleX: 0.74, origin: 'left center' });
-      autoFitSingleLine(document.getElementById('proNameB'), { maxFontPx: 32, minFontPx: 18, minScaleX: 0.74, origin: 'right center' });
+      autoFitSingleLine(document.getElementById('proNameA'), { maxFontPx: 30, minFontPx: 17, minScaleX: 0.72, origin: 'left center' });
+      autoFitSingleLine(document.getElementById('proNameB'), { maxFontPx: 30, minFontPx: 17, minScaleX: 0.72, origin: 'right center' });
       autoFitSingleLine(document.getElementById('cornerLeftTitle'), { maxFontPx: 32, minFontPx: 20, minScaleX: 0.76 });
       autoFitSingleLine(document.getElementById('cornerRightTitle'), { maxFontPx: 32, minFontPx: 20, minScaleX: 0.76 });
 
@@ -512,6 +546,17 @@
       setLayerVisibility(customLayer, shouldShow);
     }
 
+    const MPL_EVENT_SVGS = {
+      turtle: '<svg class="mpl-emblem-svg is-turtle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.3 2.7-1.3 1.1h-2L9.7 4.7 12 2zm-5 5.2L12 5l5 2.2 2.8-1.2 1.2 2.4-2.5 2.1v3.1l2.5 2.1-1.2 2.4-2.8-1.2L12 19.2 7 17l-2.8 1.2L3 15.8l2.5-2.1v-3.1L3 8.4 4.2 6 7 7.2zm5 .3L8.4 9.3v4.6L12 15.7l3.6-1.8V9.3L12 7.5z"/></svg>',
+      lord: '<svg class="mpl-emblem-svg is-lord" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.2 4.2L12 4l4.8 7.2L21 7l-1.8 11H4.8L3 7zm3.6 13h10.8v2H6.6v-2z"/></svg>',
+      'first-blood': '<svg class="mpl-emblem-svg is-blood" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 3L14 8.5l1.5 1.5L21 4.5V3h-1.5zM4.5 3H3v1.5L11.5 13l-2.2 2.2-1.8-1.8-1.4 1.4 2.1 2.1-3.2 3.2 1.4 1.4 3.2-3.2 2.1 2.1 1.4-1.4-1.8-1.8L13 14.5l4.2 4.2-1.8 1.8 1.4 1.4 2.1-2.1 2.1 2.1 1.4-1.4-2.1-2.1 2.1-2.1-1.4-1.4-1.8 1.8L14.5 13 21 6.5V3h-3.5L12 8.5 6.5 3H4.5z"/></svg>',
+      'wipe-out': '<svg class="mpl-emblem-svg is-wipe" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L4 5v6.2c0 5 3.4 9.6 8 10.8 4.6-1.2 8-5.8 8-10.8V5l-8-3zm-2.5 9.5L7.8 9.8l1.4-1.4 1.7 1.7 3.9-3.9 1.4 1.4-5.3 5.3-1.4-1.4z"/></svg>',
+      maniac: '<svg class="mpl-emblem-svg is-gold" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 11-12h-6l-1-8z"/></svg>',
+      savage: '<svg class="mpl-emblem-svg is-gold" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.1L21 9l-4.8 4.3 1.4 6.5L12 16.5 6.4 19.8l1.4-6.5L3 9l6.4-.9L12 2z"/></svg>',
+      'gold-lead': '<svg class="mpl-emblem-svg is-gold" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-1 3v1.2c-1.4.3-2.3 1.2-2.3 2.4 0 1.3.9 2.1 2.5 2.5 1.1.3 1.4.6 1.4 1.1 0 .5-.5.9-1.3.9-.8 0-1.5-.3-2.1-.7l-.7 1.5c.6.4 1.5.7 2.5.8V19h1.6v-1.2c1.5-.3 2.4-1.2 2.4-2.5 0-1.4-.9-2.2-2.7-2.6-1-.2-1.3-.5-1.3-1 0-.4.4-.8 1.2-.8.7 0 1.3.2 1.7.5l.6-1.5c-.5-.3-1.2-.6-2-.7V8H11z"/></svg>',
+      pause: '<svg class="mpl-emblem-svg is-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/></svg>'
+    };
+
     function renderMlbbGameplayHud(state, { nameA, nameB, logoAHtml, logoBHtml, maxPips, scoreA, scoreB, scoreboardShown, useCustom }) {
       const hud = state.ingameHud || {};
       const live = state.live || {};
@@ -522,7 +567,7 @@
       const hudActive = Boolean(hud.enabled) && hud.layoutMode !== 'classic';
       const isProMode = hudActive && hud.layoutMode === 'mlbb-pro' && !useCustom;
 
-      // Toggle built-in classic MSA topbar vs MLBB Pro HUD cleanly
+      // Toggle built-in classic MSA topbar vs MPL Pro HUD cleanly
       const builtInTopbar = document.getElementById('topbar');
       if (!useCustom) {
         builtInTopbar.style.display = isProMode ? 'none' : 'block';
@@ -530,7 +575,12 @@
 
       const proHud = document.getElementById('mlbbProHud');
       proHud.classList.toggle('style-theme', hud.accentStyle === 'theme');
+      proHud.classList.toggle('style-mpl-gold', hud.accentStyle === 'mpl-gold');
       proHud.classList.toggle('is-hidden', !(isProMode && scoreboardShown));
+
+      const st = hud.stats || {};
+      const goldDiff = (Number(st.goldA) || 0) - (Number(st.goldB) || 0);
+      const hasGoldLead = hudActive && hud.showGoldDiffBar !== false && scoreboardShown && Math.abs(goldDiff) >= 500;
 
       if (isProMode) {
         document.getElementById('proLogoA').innerHTML = logoAHtml;
@@ -540,7 +590,6 @@
         buildPips(document.getElementById('proPipsA'), maxPips, scoreA, false);
         buildPips(document.getElementById('proPipsB'), maxPips, scoreB, true);
 
-        const st = hud.stats || {};
         document.getElementById('proKillsA').textContent = String(st.killsA ?? 0);
         document.getElementById('proKillsB').textContent = String(st.killsB ?? 0);
         document.getElementById('proGoldA').textContent = formatGoldK(st.goldA);
@@ -553,31 +602,36 @@
         document.getElementById('proLordsB').textContent = String(st.lordsB ?? 0);
         document.getElementById('proStageText').textContent = (live.stage || 'TOURNAMENT').toUpperCase();
         document.getElementById('proBoBadge').textContent = `BO${Number(live.bestOf) || 3}`;
+
+        // Fused Center Gold Lead Notch (authentic MPL silhouette)
+        const notch = document.getElementById('proGoldNotch');
+        notch.classList.toggle('is-visible', hasGoldLead);
+        notch.classList.toggle('lead-blue', goldDiff > 0);
+        notch.classList.toggle('lead-red', goldDiff < 0);
+        if (hasGoldLead) {
+          document.getElementById('proGoldNotchText').textContent = `+${formatGoldK(Math.abs(goldDiff))}`;
+        }
       }
 
-      // Live Gold Diff Pill
-      const st = hud.stats || {};
-      const goldDiff = (Number(st.goldA) || 0) - (Number(st.goldB) || 0);
-      const showGoldPill = hudActive && hud.showGoldDiffBar !== false && scoreboardShown && Math.abs(goldDiff) >= 500;
+      // Standalone Gold Diff Pill — ONLY shown in classic-plus hybrid mode (in mlbb-pro it's fused into center core!)
+      const showStandaloneGold = hasGoldLead && !isProMode;
       const goldPill = document.getElementById('mlbbGoldPill');
-      goldPill.classList.toggle('is-visible', showGoldPill);
-      goldPill.classList.toggle('is-pro-pos', isProMode);
+      goldPill.classList.toggle('is-visible', showStandaloneGold);
       goldPill.classList.toggle('lead-blue', goldDiff > 0);
       goldPill.classList.toggle('lead-red', goldDiff < 0);
-      if (showGoldPill) {
+      if (showStandaloneGold) {
         const diffTxt = formatGoldK(Math.abs(goldDiff));
         document.getElementById('mlbbGoldPillText').textContent =
-          goldDiff > 0 ? `◄ +${diffTxt} GOLD` : `GOLD +${diffTxt} ►`;
+          goldDiff > 0 ? `◀ +${diffTxt}` : `+${diffTxt} ▶`;
       }
 
-      // Synced 5v5 Draft Hero Strip
+      // Optional Bottom-Center 5v5 Draft Dock (DEFAULT OFF; NEVER under topbar!)
       const hasAnyPick =
         (draft.picksA || []).some((p) => p?.heroName) ||
         (draft.picksB || []).some((p) => p?.heroName);
-      const showStrip = hudActive && hud.showDraftStrip !== false && scoreboardShown && hasAnyPick;
+      const showStrip = hudActive && hud.showDraftStrip === true && scoreboardShown && hasAnyPick;
       const stripEl = document.getElementById('mlbbDraftStrip');
       stripEl.classList.toggle('is-visible', showStrip);
-      stripEl.classList.toggle('is-pro-pos', isProMode);
       const stripKey = JSON.stringify({
         a: (draft.picksA || []).map((p) => [p.heroName, p.avatarUrl, p.playerName]),
         b: (draft.picksB || []).map((p) => [p.heroName, p.avatarUrl, p.playerName]),
@@ -603,7 +657,7 @@
         document.getElementById('mlbbDraftStripB').innerHTML = buildMiniWing(draft.picksB, teamB?.roster);
       }
 
-      // Objective Respawn Widget (Turtle / Lord)
+      // Objective Respawn Widget (Top-Right, clears Minimap & Red 5-Hero Flank)
       const obj = hud.objectiveTimer || {};
       const showObj =
         hudActive &&
@@ -613,18 +667,22 @@
         (obj.running || Boolean(obj.spawnedAt));
       const objEl = document.getElementById('mlbbObjWidget');
       objEl.classList.toggle('is-visible', showObj);
+      objEl.classList.toggle('is-pro-pos', isProMode);
       objEl.classList.toggle('is-lord', obj.type === 'lord');
       objEl.classList.toggle('is-spawned', Boolean(obj.spawnedAt) && !obj.running);
       if (showObj) {
-        document.getElementById('mlbbObjIcon').textContent = obj.type === 'lord' ? '👑' : '🐢';
-        document.getElementById('mlbbObjLabel').textContent = obj.label || (obj.type === 'lord' ? 'LORD RESPAWN' : 'TURTLE RESPAWN');
+        document.getElementById('mlbbObjIcon').innerHTML =
+          obj.type === 'lord' ? MPL_EVENT_SVGS.lord : MPL_EVENT_SVGS.turtle;
+        document.getElementById('mlbbObjLabel').textContent =
+          obj.label || (obj.type === 'lord' ? 'LORD RESPAWN' : 'TURTLE RESPAWN');
       }
 
-      // Cinematic Moment Popup
+      // Cinematic Moment Popup Banner (MPL Beveled Ribbon)
       const pop = hud.activePopup || {};
       const showPop = hudActive && hud.showEventPopups !== false && isMasterActive && Boolean(pop.visible);
       const popEl = document.getElementById('mlbbEventPopup');
       popEl.classList.toggle('is-visible', showPop);
+      popEl.classList.toggle('is-pro-pos', isProMode);
       popEl.classList.toggle('side-blue', pop.side === 'A');
       popEl.classList.toggle('side-red', pop.side === 'B');
       popEl.classList.toggle('is-pause', pop.type === 'pause');
@@ -635,20 +693,12 @@
         document.getElementById('mlbbEventSub').textContent = pop.subtitle || '';
         const heroBox = document.getElementById('mlbbEventHero');
         if (pop.heroPortraitUrl) {
+          heroBox.classList.add('is-portrait');
           heroBox.innerHTML = `<img src="${escapeHtml(pop.heroPortraitUrl)}" alt="${escapeHtml(pop.heroName)}" />`;
           heroBox.style.display = 'flex';
         } else {
-          const iconMap = {
-            turtle: '🐢',
-            lord: '👑',
-            'first-blood': '⚔️',
-            'wipe-out': '💀',
-            maniac: '🔥',
-            savage: '⚡',
-            'gold-lead': '🪙',
-            pause: '⏸️'
-          };
-          heroBox.innerHTML = `<span class="mlbb-event-emoji">${iconMap[pop.type] || '🏆'}</span>`;
+          heroBox.classList.remove('is-portrait');
+          heroBox.innerHTML = MPL_EVENT_SVGS[pop.type] || MPL_EVENT_SVGS.savage;
           heroBox.style.display = 'flex';
         }
         popEl.classList.remove('is-popping');

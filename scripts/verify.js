@@ -101,9 +101,11 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-ingame1');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-mpl2');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-ingame1');
+    assert.strictEqual(initState.serverVersion, '20261223-mpl2');
+    assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be clean MPL Top Bar');
+    assert.strictEqual(initState.ingameHud.showDraftStrip, false, 'Default 5v5 hero strip must be OFF per MPL broadcast');
     assert.strictEqual(initState.activeProfile.id, 'msa-s5');
     assert.strictEqual(initState.live.teamAName, 'MTS MIFUL RAMBIPUJI');
     assert.strictEqual(initState.live.teamBName, 'SMPN 1 PUGER (A)');
@@ -659,11 +661,12 @@ async function main() {
       return { status: resp.status, data: await resp.json() };
     };
 
-    // Enable HUD + set optional API key
-    r = await patchHud({ enabled: true, layoutMode: 'mlbb-pro', telemetryApiKey: 'hud_secret_123' });
+    // Enable HUD + set optional API key + verify mpl-gold theme
+    r = await patchHud({ enabled: true, layoutMode: 'mlbb-pro', accentStyle: 'mpl-gold', telemetryApiKey: 'hud_secret_123' });
     assert.strictEqual(r.status, 200);
     assert.strictEqual(r.data.ingameHud.enabled, true);
     assert.strictEqual(r.data.ingameHud.layoutMode, 'mlbb-pro');
+    assert.strictEqual(r.data.ingameHud.accentStyle, 'mpl-gold');
 
     // External API call without key must return 401
     r = await postHud('/api/ingame-hud/telemetry', { source: 'external-api', killsA: 1 });

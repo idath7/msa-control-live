@@ -125,7 +125,7 @@ function applyIngameHudPatch(hud, body = {}) {
   if (typeof body.layoutMode === 'string' && VALID_LAYOUTS.has(body.layoutMode)) {
     hud.layoutMode = body.layoutMode;
   }
-  if (typeof body.accentStyle === 'string' && ['esports-crimson', 'theme'].includes(body.accentStyle)) {
+  if (typeof body.accentStyle === 'string' && ['esports-crimson', 'mpl-gold', 'theme'].includes(body.accentStyle)) {
     hud.accentStyle = body.accentStyle;
   }
   if (typeof body.showDraftStrip === 'boolean') hud.showDraftStrip = body.showDraftStrip;
