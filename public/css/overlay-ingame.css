@@ -595,57 +595,55 @@
   display: none;
 }
 
-/* Mode: Transparent Esports Cam Frame with Team Header Strip */
+/* Mode: Transparent Minimalist Cam Frame with Crisp Nameplate */
 .corner-slot.mode-cam-frame {
   display: block;
-  border-top: 4px solid var(--wing-border);
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.25);
+  border-top: 2px solid #e11d48;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
 
 .corner-left.mode-cam-frame {
-  border-right: 4px solid var(--wing-border);
+  border-right: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .corner-right.mode-cam-frame {
-  border-left: 4px solid var(--wing-border);
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .corner-frame-chrome {
   position: absolute;
-  top: -34px;
-  height: 30px;
-  padding: 0 18px;
-  background: linear-gradient(90deg, var(--wing-bottom), var(--stage-bg));
-  color: #ffffff;
+  top: -28px;
+  height: 26px;
+  padding: 0 14px;
+  background: rgba(10, 9, 15, 0.94);
+  color: rgba(255, 255, 255, 0.9);
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  border-top: 2px solid var(--wing-border);
+  gap: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 0;
 }
 
 .corner-left .corner-frame-chrome {
   left: 0;
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
-  padding-right: 26px;
+  border-left: 3px solid #38bdf8;
 }
 
 .corner-right .corner-frame-chrome {
   right: 0;
-  clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%);
-  padding-left: 26px;
+  border-right: 3px solid #e11d48;
 }
 
 .cam-live-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #ef4444;
-  box-shadow: 0 0 8px #ef4444;
+  background: #e11d48;
 }
 
 /* Mode: Map Cover / Branded Block */
@@ -655,17 +653,17 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: linear-gradient(145deg, var(--bg-primary), var(--bg-secondary));
-  border-top: 4px solid var(--wing-border);
+  background: rgba(10, 9, 15, 0.96);
+  border-top: 2px solid #e11d48;
   padding: 16px;
 }
 
 .corner-left.mode-branded {
-  border-right: 4px solid var(--wing-border);
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .corner-right.mode-branded {
-  border-left: 4px solid var(--wing-border);
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .corner-branded-inner {
@@ -850,33 +848,30 @@
 }
 
 /* =========================================================
-   MLBB PRO BROADCAST HUD — EXACT 1920x1080 TOURNAMENT LAYOUT
+   MLBB PRO BROADCAST HUD — MINIMALIST ARCHITECTURAL EDITION
+   Unified with /overlay/draft: Flat Matte Obsidian, 1px Hairlines, 90deg Sharp Edges
    344px Minimap Open | 494px Blue | 244px Center (x=960) | 494px Red | 344px Stage+Sponsor
-   Zero bottom hero dock — Pure Alpha — Upright Condensed Typography, Flat Pips
    ========================================================= */
 .mpl-ico {
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
   fill: currentColor;
-  flex: 0 0 13px;
+  flex: 0 0 12px;
   display: block;
 }
 
 .mpl-ico-gold-sm {
-  width: 12px;
-  height: 12px;
-  flex: 0 0 12px;
-  color: #fde047;
+  width: 11px;
+  height: 11px;
+  flex: 0 0 11px;
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .mlbb-pro-hud {
   --pro-accent: #e11d48;
-  --pro-accent-dark: #9f1239;
-  --pro-trim: rgba(255, 255, 255, 0.13);
-  --pro-blue: #0ea5e9;
-  --pro-red: #e11d48;
-  --pro-surface: rgba(11, 12, 18, 0.96);
-  --pro-surface-deep: rgba(6, 7, 11, 0.98);
+  --pro-trim: rgba(255, 255, 255, 0.12);
+  --pro-bg: rgba(10, 9, 15, 0.94);
+  --pro-bg-deep: #09080e;
   position: absolute;
   top: 0;
   left: 344px;
@@ -887,80 +882,77 @@
   visibility: visible;
   transform: translate3d(0, 0, 0);
   transition:
-    transform 0.46s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.3s ease,
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.32s ease,
     visibility 0s linear 0s;
 }
 
 .mlbb-pro-hud.style-mpl-gold {
   --pro-accent: #d97706;
-  --pro-accent-dark: #92400e;
-  --pro-trim: rgba(251, 191, 36, 0.32);
 }
 
 .mlbb-pro-hud.style-theme {
   --pro-accent: var(--ribbon-accent, #e5137e);
-  --pro-accent-dark: var(--stage-bg, #6c0e67);
 }
 
 .mlbb-pro-hud.is-hidden {
   opacity: 0;
   visibility: hidden;
-  transform: translate3d(0, -148px, 0);
+  transform: translate3d(0, -112px, 0);
   transition:
     transform 0.32s cubic-bezier(0.4, 0, 1, 1),
     opacity 0.22s ease,
     visibility 0s linear 0.32s;
 }
 
-/* ---------- MAIN TOP ROW (1576px = 494 + 244 + 494 + 344) ---------- */
+/* ---------- SLIM 78px TOP ROW (494 + 244 + 494 + 344 = 1576px) ---------- */
 .pro-hud-topgrid {
   display: grid;
   grid-template-columns: 494px 244px 494px 344px;
-  height: 98px;
-  background: var(--pro-surface-deep);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+  height: 78px;
+  background: var(--pro-bg);
+  border-bottom: 1px solid var(--pro-trim);
 }
 
-/* ---------- BLUE & RED TEAM WINGS ---------- */
+/* ---------- BLUE & RED TEAM WINGS (FLAT MATTE — ZERO BUSY GRADIENTS) ---------- */
 .pro-wing {
   display: flex;
   flex-direction: column;
-  height: 98px;
+  height: 78px;
   min-width: 0;
   position: relative;
 }
 
-/* Top Micro-Telemetry Row (GOLD + Lord/Turtle/Turret ABOVE Team Row — Pro WEC/MPL Order) */
+/* Top Micro-Telemetry Row (22px slim) */
 .pro-micro-row {
-  height: 26px;
+  height: 22px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 16px;
-  background: #08090e;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 0 14px;
+  background: var(--pro-bg-deep);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .pro-micro-gold {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 5px;
   font-family: 'Chakra Petch', sans-serif;
   line-height: 1;
 }
 
 .pro-gold-lbl {
-  font-size: 10.5px;
+  font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.56);
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.5);
 }
 
 .pro-gold-val {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
-  color: #ffffff;
+  color: rgba(255, 255, 255, 0.94);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.03em;
 }
@@ -968,57 +960,57 @@
 .pro-micro-objs {
   display: inline-flex;
   align-items: center;
-  gap: 14px;
+  gap: 13px;
 }
 
 .pro-stat-item {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.94);
+  color: rgba(255, 255, 255, 0.88);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 
 .pro-stat-item .mpl-ico {
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.72);
 }
 
-/* Main Team Row (Logo | Team Name | Flat Score Pips | Big Kill Counter) */
+/* Main Team Strip (56px slim, flat matte matching Draft Pick header) */
 .pro-wing-main {
   flex: 1;
   display: flex;
   align-items: stretch;
   min-width: 0;
-  border-bottom: 3px solid var(--pro-accent);
+  background: var(--pro-bg);
+  border-bottom: 2px solid var(--pro-accent);
 }
 
 .pro-wing.side-blue .pro-wing-main {
-  background: linear-gradient(90deg, #10121a 0%, #0d0f16 74%, rgba(225, 29, 72, 0.16) 100%);
   border-left: 1px solid var(--pro-trim);
 }
 
 .pro-wing.side-red .pro-wing-main {
-  background: linear-gradient(270deg, #10121a 0%, #0d0f16 74%, rgba(225, 29, 72, 0.16) 100%);
   border-right: 1px solid var(--pro-trim);
 }
 
 .pro-team-logo {
-  width: 68px;
-  flex: 0 0 68px;
+  width: 54px;
+  flex: 0 0 54px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 10px;
+  padding: 7px;
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .pro-team-logo img,
 .pro-team-logo svg {
-  width: 46px;
-  height: 46px;
+  width: 36px;
+  height: 36px;
   object-fit: contain;
 }
 
@@ -1027,11 +1019,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  padding: 0 10px 0 4px;
-}
-
-.pro-wing.side-red .pro-team-meta {
-  padding: 0 4px 0 10px;
+  padding: 0 12px;
 }
 
 .pro-name-wrap {
@@ -1048,29 +1036,29 @@
 .pro-team-name {
   display: inline-block;
   font-family: var(--font-team-condensed);
-  font-size: 36px;
+  font-size: 32px;
   font-weight: 900;
   font-style: normal;
   line-height: 1;
-  letter-spacing: 0.025em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   color: #ffffff;
   white-space: nowrap;
 }
 
-/* Flat Solid Series Score Pips (Zero Glow — Pro Broadcast Style) */
+/* Flat Minimal Series Score Pips (Zero Glow) */
 .pro-pips {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 12px;
+  gap: 5px;
+  padding: 0 10px;
   flex: 0 0 auto;
 }
 
 .pro-pips .score-pip {
-  width: 22px;
-  height: 7px;
-  background: rgba(255, 255, 255, 0.18);
+  width: 18px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.16);
   box-shadow: none;
   transform: none;
 }
@@ -1080,41 +1068,46 @@
   box-shadow: none;
 }
 
-.mlbb-pro-hud.style-mpl-gold .pro-pips .score-pip.active {
-  background: #fbbf24;
-}
-
 .pro-kill-box {
-  width: 74px;
-  flex: 0 0 74px;
+  width: 62px;
+  flex: 0 0 62px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 42px;
+  font-size: 34px;
   font-weight: 700;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.pro-wing.side-blue .pro-kill-box {
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.pro-wing.side-red .pro-kill-box {
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 /* ---------- CENTER EVENT BRANDING HUB (244px — DEAD CENTER AT x=960) ---------- */
 .pro-center-brand {
-  height: 98px;
+  height: 78px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 14px;
-  background: #05060a;
-  border-left: 1px solid rgba(255, 255, 255, 0.12);
-  border-right: 1px solid rgba(255, 255, 255, 0.12);
-  border-bottom: 3px solid var(--pro-accent);
+  padding: 6px 14px;
+  background: var(--pro-bg-deep);
+  border-left: 1px solid var(--pro-trim);
+  border-right: 1px solid var(--pro-trim);
+  border-bottom: 2px solid var(--pro-accent);
   overflow: hidden;
 }
 
 .pro-center-logo-img {
-  max-width: 212px;
-  max-height: 78px;
+  max-width: 204px;
+  max-height: 62px;
   object-fit: contain;
   display: block;
 }
@@ -1129,7 +1122,7 @@
 
 .pro-brand-game {
   font-family: var(--font-team-condensed);
-  font-size: 27px;
+  font-size: 25px;
   font-weight: 900;
   font-style: normal;
   letter-spacing: 0.03em;
@@ -1140,8 +1133,8 @@
 
 .pro-brand-div {
   width: 1px;
-  height: 36px;
-  background: rgba(255, 255, 255, 0.24);
+  height: 30px;
+  background: rgba(255, 255, 255, 0.2);
   flex: 0 0 1px;
 }
 
@@ -1157,7 +1150,7 @@
 .pro-brand-title {
   display: inline-block;
   font-family: var(--font-team-condensed);
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 900;
   font-style: normal;
   letter-spacing: 0.025em;
@@ -1168,10 +1161,10 @@
 
 .pro-brand-sub {
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.62);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -1180,9 +1173,9 @@
 .pro-right-module {
   display: grid;
   grid-template-columns: 1fr;
-  height: 98px;
-  background: #06070c;
-  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  height: 78px;
+  background: var(--pro-bg-deep);
+  border-left: 1px solid var(--pro-trim);
 }
 
 .pro-right-module.has-sponsor {
@@ -1192,23 +1185,22 @@
 .pro-stage-cell {
   display: flex;
   flex-direction: column;
-  height: 98px;
+  height: 78px;
   min-width: 0;
-  border-bottom: 3px solid rgba(255, 255, 255, 0.14);
 }
 
 .pro-season-strip {
-  height: 24px;
+  height: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 10px;
+  padding: 0 8px;
   background: var(--pro-accent);
   color: #ffffff;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
@@ -1221,17 +1213,17 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 4px 10px;
-  background: #08090e;
+  gap: 1px;
+  padding: 2px 10px;
+  background: var(--pro-bg-deep);
 }
 
 .pro-day-label {
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.62);
+  color: rgba(255, 255, 255, 0.54);
   text-transform: uppercase;
   line-height: 1;
 }
@@ -1246,25 +1238,24 @@
 .pro-stage-name {
   display: inline-block;
   font-family: var(--font-team-condensed);
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 900;
   font-style: normal;
   letter-spacing: 0.04em;
   color: #ffffff;
   text-transform: uppercase;
   white-space: nowrap;
-  line-height: 1.05;
+  line-height: 1.04;
 }
 
 .pro-sponsor-cell {
   display: none;
   align-items: center;
   justify-content: center;
-  height: 98px;
-  padding: 12px 16px;
-  background: #05060a;
-  border-left: 1px solid rgba(255, 255, 255, 0.12);
-  border-bottom: 3px solid rgba(255, 255, 255, 0.14);
+  height: 78px;
+  padding: 10px 14px;
+  background: #07060b;
+  border-left: 1px solid var(--pro-trim);
 }
 
 .pro-right-module.has-sponsor .pro-sponsor-cell {
@@ -1272,7 +1263,7 @@
 }
 
 @keyframes proSponsorFade {
-  0% { opacity: 0; transform: translateY(4px); }
+  0% { opacity: 0; transform: translateY(3px); }
   100% { opacity: 1; transform: translateY(0); }
 }
 
@@ -1285,27 +1276,27 @@
 }
 
 .pro-sponsor-slot.is-fade-in {
-  animation: proSponsorFade 0.35s ease both;
+  animation: proSponsorFade 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .pro-sponsor-slot img {
-  max-width: 138px;
-  max-height: 62px;
+  max-width: 136px;
+  max-height: 52px;
   object-fit: contain;
   display: block;
 }
 
 .pro-sponsor-text {
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.9);
   text-transform: uppercase;
   text-align: center;
 }
 
-/* ---------- SUB-HEADER ROW (LEFT GOLD LEAD | CENTER CLOCK | RIGHT META + CASTERS) ---------- */
+/* ---------- SUB-HEADER ROW (SHARP 90deg — ZERO SLANTS) ---------- */
 .pro-hud-subrow {
   display: grid;
   grid-template-columns: 494px 244px 494px 344px;
@@ -1316,30 +1307,31 @@
   grid-column: 1;
   display: flex;
   justify-content: flex-start;
-  padding-top: 4px;
+  padding-top: 3px;
 }
 
 .pro-gold-lead-chip {
   display: inline-flex;
   align-items: stretch;
-  height: 26px;
+  height: 23px;
+  border: 1px solid var(--pro-trim);
+  border-top: 0;
   overflow: hidden;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-10px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.48);
+  transform: translate3d(0, -8px, 0);
   transition:
-    transform 0.34s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.24s ease,
+    transform 0.34s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.22s ease,
     visibility 0s linear 0.34s;
 }
 
 .pro-gold-lead-chip.is-visible {
   opacity: 1;
   visibility: visible;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
   transition:
-    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.26s ease,
     visibility 0s linear 0s;
 }
@@ -1347,25 +1339,25 @@
 .pro-gold-lead-team {
   display: inline-flex;
   align-items: center;
-  padding: 0 11px;
-  background: rgba(8, 9, 14, 0.94);
-  color: rgba(255, 255, 255, 0.86);
+  padding: 0 10px;
+  background: var(--pro-bg);
+  color: rgba(255, 255, 255, 0.78);
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .pro-gold-lead-val {
   display: inline-flex;
   align-items: center;
-  padding: 0 11px;
+  padding: 0 10px;
   background: var(--pro-accent);
   color: #ffffff;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 700;
   letter-spacing: 0.05em;
   font-variant-numeric: tabular-nums;
 }
@@ -1385,21 +1377,19 @@
 }
 
 .pro-clock-pill {
-  width: 124px;
-  height: 29px;
+  width: 106px;
+  height: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--pro-accent);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 8px 100%);
   color: #ffffff;
   font-family: 'Chakra Petch', monospace;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
 }
 
 .pro-sub-right {
@@ -1407,42 +1397,44 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 3px;
-  padding-top: 3px;
+  gap: 2px;
+  padding-top: 2px;
 }
 
 .pro-match-meta-bar {
   width: 100%;
-  height: 23px;
+  height: 21px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  padding: 0 12px;
-  background: rgba(7, 8, 13, 0.92);
-  color: rgba(255, 255, 255, 0.9);
+  gap: 7px;
+  padding: 0 10px;
+  background: var(--pro-bg);
+  border-left: 1px solid var(--pro-trim);
+  color: rgba(255, 255, 255, 0.84);
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .pro-live-dot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: var(--pro-accent);
-  flex: 0 0 6px;
+  flex: 0 0 5px;
 }
 
 .pro-casters-row {
   display: none;
   align-items: stretch;
-  height: 23px;
+  height: 21px;
   max-width: 100%;
   overflow: hidden;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--pro-trim);
+  border-right: 0;
 }
 
 .pro-casters-row.is-visible {
@@ -1452,13 +1444,13 @@
 .pro-casters-tag {
   display: inline-flex;
   align-items: center;
-  padding: 0 10px;
+  padding: 0 9px;
   background: var(--pro-accent);
   color: #ffffff;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   flex: 0 0 auto;
 }
@@ -1466,11 +1458,11 @@
 .pro-casters-names {
   display: inline-flex;
   align-items: center;
-  padding: 0 12px;
-  background: rgba(7, 8, 13, 0.94);
-  color: rgba(255, 255, 255, 0.92);
+  padding: 0 10px;
+  background: var(--pro-bg);
+  color: rgba(255, 255, 255, 0.88);
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1482,85 +1474,80 @@
 /* ---------- STANDALONE GOLD DIFF PILL (classic-plus hybrid mode only) ---------- */
 .mlbb-gold-pill {
   position: absolute;
-  top: 126px;
+  top: 124px;
   left: 50%;
-  transform: translate3d(-50%, -10px, 0) scale(0.92);
+  transform: translate3d(-50%, -8px, 0);
   z-index: 31;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 16px;
-  background: rgba(9, 10, 18, 0.94);
-  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-  border-bottom: 2px solid #facc15;
-  color: #fde047;
+  padding: 4px 14px;
+  background: rgba(10, 9, 15, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 2px solid #e11d48;
+  color: #ffffff;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
   transition:
-    transform 0.36s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.26s ease,
-    visibility 0s linear 0.36s;
+    transform 0.34s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.22s ease,
+    visibility 0s linear 0.34s;
 }
 
 .mlbb-gold-pill.lead-blue {
   border-bottom-color: #38bdf8;
-  color: #e0f2fe;
 }
 
 .mlbb-gold-pill.lead-red {
-  border-bottom-color: #fb7185;
-  color: #ffe4e6;
+  border-bottom-color: #e11d48;
 }
 
 .mlbb-gold-pill.is-visible {
   opacity: 1;
   visibility: visible;
-  transform: translate3d(-50%, 0, 0) scale(1);
+  transform: translate3d(-50%, 0, 0);
   transition:
     transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.28s ease,
+    opacity 0.26s ease,
     visibility 0s linear 0s;
 }
 
-/* ---------- PRO OBJECTIVE RESPAWN CARD (TOP-RIGHT BELOW CASTERS, CLEARS RED FLANK) ---------- */
+/* ---------- MINIMALIST OBJECTIVE RESPAWN CARD (TOP-RIGHT BELOW CASTERS) ---------- */
 .mlbb-obj-widget {
   position: absolute;
-  top: 162px;
+  top: 136px;
   right: 16px;
   z-index: 38;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 9px 18px 9px 12px;
-  background: linear-gradient(135deg, rgba(14, 16, 24, 0.96) 0%, rgba(7, 8, 13, 0.96) 100%);
-  border-left: 4px solid #2dd4bf;
-  border-bottom: 2px solid rgba(45, 212, 191, 0.45);
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.54);
+  gap: 10px;
+  padding: 7px 14px 7px 10px;
+  background: rgba(10, 9, 15, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-left: 3px solid #2dd4bf;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transform: translate3d(56px, 0, 0);
+  transform: translate3d(28px, 0, 0);
   transition:
-    transform 0.36s cubic-bezier(0.4, 0, 1, 1),
-    opacity 0.26s ease,
-    visibility 0s linear 0.36s;
+    transform 0.32s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.22s ease,
+    visibility 0s linear 0.32s;
 }
 
 .mlbb-obj-widget.is-lord {
   border-left-color: #f59e0b;
-  border-bottom-color: rgba(245, 158, 11, 0.5);
 }
 
 .mlbb-obj-widget.is-spawned {
   border-left-color: #10b981;
-  border-bottom-color: #10b981;
-  background: linear-gradient(135deg, rgba(6, 52, 40, 0.96) 0%, rgba(5, 28, 24, 0.96) 100%);
+  background: rgba(8, 34, 28, 0.94);
 }
 
 .mlbb-obj-widget.is-visible {
@@ -1569,65 +1556,48 @@
   transform: translate3d(0, 0, 0);
   transition:
     transform 0.46s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.3s ease,
+    opacity 0.28s ease,
     visibility 0s linear 0s;
 }
 
 .mlbb-obj-emblem {
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .mpl-emblem-svg {
-  width: 22px;
-  height: 22px;
+  width: 19px;
+  height: 19px;
   fill: currentColor;
   display: block;
 }
 
-.mpl-emblem-svg.is-turtle {
-  color: #2dd4bf;
-}
-
-.mpl-emblem-svg.is-lord {
-  color: #fbbf24;
-}
-
-.mpl-emblem-svg.is-blood {
-  color: #fb7185;
-}
-
-.mpl-emblem-svg.is-wipe {
-  color: #e2e8f0;
-}
-
-.mpl-emblem-svg.is-gold {
-  color: #facc15;
-}
-
-.mpl-emblem-svg.is-pause {
-  color: #f59e0b;
-}
+.mpl-emblem-svg.is-turtle { color: #2dd4bf; }
+.mpl-emblem-svg.is-lord { color: #fbbf24; }
+.mpl-emblem-svg.is-blood { color: #fb7185; }
+.mpl-emblem-svg.is-wipe { color: #e2e8f0; }
+.mpl-emblem-svg.is-gold { color: #facc15; }
+.mpl-emblem-svg.is-pause { color: #f59e0b; }
 
 .mlbb-obj-label {
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 10.5px;
-  font-weight: 800;
+  font-size: 9.5px;
+  font-weight: 700;
   letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.6);
   text-transform: uppercase;
 }
 
 .mlbb-obj-clock {
   font-family: 'Chakra Petch', monospace;
-  font-size: 25px;
+  font-size: 21px;
   font-weight: 700;
-  line-height: 1.04;
+  line-height: 1.05;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
 }
@@ -1636,45 +1606,44 @@
   color: #6ee7b7;
 }
 
-/* ---------- PRO CINEMATIC MOMENT BANNER ---------- */
+/* ---------- MINIMALIST EDITORIAL MOMENT BANNER (SHARP 90deg SHUTTER REVEAL) ---------- */
 @keyframes mlbbEventShutter {
-  0% { clip-path: polygon(50% 0, 50% 0, 50% 100%, 50% 100%); transform: scale(1.04); }
-  100% { clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%); transform: scale(1); }
+  0% { clip-path: inset(0 50% 0 50%); opacity: 0.4; }
+  100% { clip-path: inset(0 0 0 0); opacity: 1; }
 }
 
 @keyframes mlbbEventSheenSweep {
-  0% { transform: translateX(-140%) skewX(-24deg); opacity: 0; }
-  25% { opacity: 0.92; }
-  100% { transform: translateX(340%) skewX(-24deg); opacity: 0; }
+  0% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+  25% { opacity: 0.6; }
+  100% { transform: translateX(340%) skewX(-22deg); opacity: 0; }
 }
 
 .mlbb-event-popup {
   position: absolute;
-  top: 154px;
+  top: 146px;
   left: 50%;
-  transform: translate3d(-50%, -18px, 0) scale(0.95);
+  transform: translate3d(-50%, -12px, 0);
   z-index: 48;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.65));
   transition:
-    transform 0.32s cubic-bezier(0.4, 0, 1, 1),
-    opacity 0.24s ease,
+    transform 0.3s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.22s ease,
     top 0.3s ease,
-    visibility 0s linear 0.32s;
+    visibility 0s linear 0.3s;
 }
 
 .mlbb-event-popup.is-pro-pos {
-  top: 142px;
+  top: 118px;
 }
 
 .mlbb-event-popup.is-visible {
   opacity: 1;
   visibility: visible;
-  transform: translate3d(-50%, 0, 0) scale(1);
+  transform: translate3d(-50%, 0, 0);
   transition:
-    transform 0.46s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.48s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.28s ease,
     top 0.3s ease,
     visibility 0s linear 0s;
@@ -1683,20 +1652,20 @@
 .mlbb-event-card {
   display: flex;
   align-items: center;
-  gap: 16px;
-  min-width: 440px;
-  max-width: 780px;
-  padding: 12px 34px 12px 24px;
-  background: linear-gradient(125deg, rgba(14, 16, 24, 0.97) 0%, rgba(7, 8, 13, 0.97) 100%);
-  clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
-  border-top: 2px solid rgba(255, 255, 255, 0.18);
-  border-bottom: 3px solid #e11d48;
+  gap: 14px;
+  min-width: 380px;
+  max-width: 680px;
+  padding: 10px 24px 10px 14px;
+  background: rgba(10, 9, 15, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 2px solid #e11d48;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
   position: relative;
   overflow: hidden;
 }
 
 .mlbb-event-popup.side-blue .mlbb-event-card {
-  border-bottom-color: #0ea5e9;
+  border-bottom-color: #38bdf8;
 }
 
 .mlbb-event-popup.side-red .mlbb-event-card {
@@ -1708,7 +1677,7 @@
 }
 
 .mlbb-event-popup.is-popping .mlbb-event-card {
-  animation: mlbbEventShutter 0.44s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: mlbbEventShutter 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .mlbb-event-sheen {
@@ -1716,8 +1685,8 @@
   top: 0;
   bottom: 0;
   left: 0;
-  width: 34%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  width: 28%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
   opacity: 0;
   pointer-events: none;
 }
@@ -1731,12 +1700,12 @@
   top: 0;
   bottom: 0;
   left: 0;
-  width: 9px;
+  width: 3px;
   background: #e11d48;
 }
 
 .mlbb-event-popup.side-blue .mlbb-event-accent {
-  background: #0ea5e9;
+  background: #38bdf8;
 }
 
 .mlbb-event-popup.side-red .mlbb-event-accent {
@@ -1748,34 +1717,34 @@
 }
 
 .mlbb-event-popup.is-pause .mlbb-event-card {
-  border-top-color: rgba(245, 158, 11, 0.75);
   border-bottom-color: #f59e0b;
-  background: linear-gradient(125deg, rgba(42, 22, 6, 0.97), rgba(14, 10, 16, 0.97));
+  background: rgba(24, 15, 8, 0.96);
 }
 
 .mlbb-event-hero {
-  width: 56px;
-  height: 56px;
-  flex: 0 0 56px;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
   overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #111018;
   display: flex;
   align-items: center;
   justify-content: center;
+  margin-left: 4px;
 }
 
 .mlbb-event-hero .mpl-emblem-svg {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
 }
 
 .mlbb-event-popup.side-blue .mlbb-event-hero {
-  border-color: #0ea5e9;
+  border-color: rgba(56, 189, 248, 0.65);
 }
 
 .mlbb-event-popup.side-red .mlbb-event-hero {
-  border-color: #e11d48;
+  border-color: rgba(225, 29, 72, 0.65);
 }
 
 .mlbb-event-hero img {
@@ -1794,10 +1763,10 @@
 
 .mlbb-event-title {
   font-family: var(--font-team-condensed);
-  font-size: 40px;
+  font-size: 34px;
   font-weight: 900;
   font-style: normal;
-  line-height: 0.96;
+  line-height: 0.98;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: #ffffff;
@@ -1806,11 +1775,11 @@
 
 .mlbb-event-sub {
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.84);
+  color: rgba(255, 255, 255, 0.72);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-mpl3');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-min1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-mpl3');
+    assert.strictEqual(initState.serverVersion, '20261223-min1');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.activeProfile.id, 'msa-s5');
     assert.strictEqual(initState.live.teamAName, 'MTS MIFUL RAMBIPUJI');
