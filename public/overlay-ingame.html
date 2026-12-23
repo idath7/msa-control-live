@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS In-Game Overlay</title>
   <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-weight1" />
-  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261224-wec6" />
+  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261224-wec7c" />
 </head>
 <body data-scene="ingame">
   <div class="stage-1080" id="stage">
@@ -134,13 +134,14 @@
     </div>
 
     <!-- =========================================================
-         OPTIONAL MLBB GAMEPLAY HUD (EXACT 1920px PRO BROADCAST LAYOUT)
-         344px Minimap | 472px Blue | 8px | 272px Center (x=960) | 8px | 472px Red | 8px | 336px Stage+Sponsor
+         OPTIONAL MLBB GAMEPLAY HUD (EXACT 1920px WEC26 BROADCAST LAYOUT)
+         left: 350px | 455px Blue | 7px | 298px Center (x=961) | 6px | 456px Red | 8px | 168px Stage | 4px | 160px Sponsor | 8px
+         104px Top Modules (30px Telemetry + 6px Gap + 68px Team Bar)
          ========================================================= -->
     <!-- 1. PRO BROADCAST TOP HEADER (layoutMode === 'mlbb-pro') -->
     <div class="mlbb-pro-hud is-hidden" id="mlbbProHud">
       <div class="pro-hud-topgrid">
-        <!-- BLUE WING (494px) -->
+        <!-- BLUE WING (455px) -->
         <div class="pro-wing side-blue">
           <div class="pro-micro-row">
             <div class="pro-micro-gold">
@@ -148,13 +149,13 @@
               <b class="pro-gold-val" id="proGoldA">0.0K</b>
             </div>
             <div class="pro-micro-objs">
-              <span class="pro-stat-item is-lord" title="Lord">
-                <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.2 4.2L12 4l4.8 7.2L21 7l-1.8 11H4.8L3 7zm3.6 13h10.8v2H6.6v-2z"/></svg>
-                <b id="proLordsA">0</b>
-              </span>
               <span class="pro-stat-item is-turtle" title="Turtle">
                 <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.3 2.7-1.3 1.1h-2L9.7 4.7 12 2zm-5 5.2L12 5l5 2.2 2.8-1.2 1.2 2.4-2.5 2.1v3.1l2.5 2.1-1.2 2.4-2.8-1.2L12 19.2 7 17l-2.8 1.2L3 15.8l2.5-2.1v-3.1L3 8.4 4.2 6 7 7.2zm5 .3L8.4 9.3v4.6L12 15.7l3.6-1.8V9.3L12 7.5z"/></svg>
                 <b id="proTurtlesA">0</b>
+              </span>
+              <span class="pro-stat-item is-lord" title="Lord">
+                <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.2 4.2L12 4l4.8 7.2L21 7l-1.8 11H4.8L3 7zm3.6 13h10.8v2H6.6v-2z"/></svg>
+                <b id="proLordsA">0</b>
               </span>
               <span class="pro-stat-item is-turret" title="Turrets">
                 <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h3v3h2V3h4v3h2V3h3v6l-2 2v7l2 3H5l2-3v-7L5 9V3zm5 9v5h4v-5h-4z"/></svg>
@@ -172,10 +173,10 @@
           </div>
         </div>
 
-        <!-- CENTER EVENT BRANDING HUB (244px — DEAD CENTER AT x=960) -->
+        <!-- CENTER EVENT BRANDING HUB (298px — DEAD CENTER AT x=960) -->
         <div class="pro-center-brand" id="proCenterBrand"></div>
 
-        <!-- RED WING (494px — SYMMETRIC MIRROR) -->
+        <!-- RED WING (456px — SYMMETRIC MIRROR) -->
         <div class="pro-wing side-red">
           <div class="pro-micro-row">
             <div class="pro-micro-objs">
@@ -183,13 +184,13 @@
                 <b id="proTurretsB">0</b>
                 <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h3v3h2V3h4v3h2V3h3v6l-2 2v7l2 3H5l2-3v-7L5 9V3zm5 9v5h4v-5h-4z"/></svg>
               </span>
-              <span class="pro-stat-item is-turtle" title="Turtle">
-                <b id="proTurtlesB">0</b>
-                <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.3 2.7-1.3 1.1h-2L9.7 4.7 12 2zm-5 5.2L12 5l5 2.2 2.8-1.2 1.2 2.4-2.5 2.1v3.1l2.5 2.1-1.2 2.4-2.8-1.2L12 19.2 7 17l-2.8 1.2L3 15.8l2.5-2.1v-3.1L3 8.4 4.2 6 7 7.2zm5 .3L8.4 9.3v4.6L12 15.7l3.6-1.8V9.3L12 7.5z"/></svg>
-              </span>
               <span class="pro-stat-item is-lord" title="Lord">
                 <b id="proLordsB">0</b>
                 <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.2 4.2L12 4l4.8 7.2L21 7l-1.8 11H4.8L3 7zm3.6 13h10.8v2H6.6v-2z"/></svg>
+              </span>
+              <span class="pro-stat-item is-turtle" title="Turtle">
+                <b id="proTurtlesB">0</b>
+                <svg class="mpl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.3 2.7-1.3 1.1h-2L9.7 4.7 12 2zm-5 5.2L12 5l5 2.2 2.8-1.2 1.2 2.4-2.5 2.1v3.1l2.5 2.1-1.2 2.4-2.8-1.2L12 19.2 7 17l-2.8 1.2L3 15.8l2.5-2.1v-3.1L3 8.4 4.2 6 7 7.2zm5 .3L8.4 9.3v4.6L12 15.7l3.6-1.8V9.3L12 7.5z"/></svg>
               </span>
             </div>
             <div class="pro-micro-gold">
@@ -207,7 +208,7 @@
           </div>
         </div>
 
-        <!-- TOP-RIGHT EVENT STAGE + INTEGRATED SPONSOR BOX (344px) -->
+        <!-- TOP-RIGHT EVENT STAGE + INTEGRATED SPONSOR BOX (332px) -->
         <div class="pro-right-module" id="proRightModule">
           <div class="pro-stage-cell">
             <div class="pro-season-strip" id="proSeasonTag">MSA SEASON 5</div>
@@ -237,8 +238,11 @@
 
         <div class="pro-sub-right">
           <div class="pro-match-meta-bar">
-            <span class="pro-live-dot"></span>
-            <span id="proMatchMetaText">GAME 1 • BEST OF 3</span>
+            <span class="pro-meta-status">
+              <span class="pro-live-dot"></span>
+              <span id="proMatchStatusText">LIVE MATCH</span>
+            </span>
+            <span class="pro-meta-series" id="proMatchMetaText">GAME 1 • BEST OF 3</span>
           </div>
           <div class="pro-casters-row" id="proCastersRow">
             <span class="pro-casters-tag">CASTERS</span>
@@ -730,6 +734,19 @@
         const boNum = Math.max(1, Number(live.bestOf) || 3);
         const gameNum = Math.min(boNum, Math.max(1, scoreA + scoreB + 1));
         document.getElementById('proMatchMetaText').textContent = `GAME ${gameNum} • BEST OF ${boNum}`;
+        const statusEl = document.getElementById('proMatchStatusText');
+        if (statusEl) {
+          const objNow = hud.objectiveTimer || {};
+          if (hud.paused) {
+            statusEl.textContent = 'PAUSED';
+          } else if (objNow.type && objNow.spawnedAt && !objNow.running) {
+            statusEl.textContent = `${objNow.type === 'lord' ? 'LORD' : 'TURTLE'} LIVE`;
+          } else if (objNow.type && objNow.running) {
+            statusEl.textContent = (objNow.label || `${objNow.type} RESPAWN`).toUpperCase();
+          } else {
+            statusEl.textContent = 'LIVE MATCH';
+          }
+        }
 
         const casterTxt = String(live.casterText || '').trim();
         const showCasters = live.showCasterBar !== false && Boolean(casterTxt);
