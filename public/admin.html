@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA OBS Live Broadcast Desk</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-mpl2" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-mpl3" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -959,7 +959,7 @@
                   </div>
 
                   <p class="muted" style="margin-bottom:10px;">
-                    Opsi tambahan khusus <b>MLBB</b> bergaya <b>MPL Top Bar Penuh &amp; Bersih</b> yang aman di atas layar Spectator MLBB (tidak menutup minimap kiri atas &amp; bar 5v5 hero pinggir). Matikan saklar kapan saja untuk kembali 100% ke Scoreboard In-Game klasik.
+                    Opsi tambahan khusus <b>MLBB</b> bergaya siaran pro turnamen (<b>MPL / IESF WEC</b>): Top Bar sejajar penuh di samping Minimap (Gold, Turret, Turtle, Lord, Kill, Logo Event, Jam Tengah, Stage, Sponsor &amp; Caster) tanpa mengganggu Minimap &amp; bar 5v5 Spectator. Matikan saklar kapan saja untuk kembali ke Scoreboard Klasik.
                   </p>
 
                   <div class="form-grid-3" style="align-items:end;">
@@ -973,35 +973,28 @@
                     <div class="field">
                       <label>Mode Tampilan HUD</label>
                       <select class="select" id="hudLayoutMode">
-                        <option value="mlbb-pro">MPL Top Bar Penuh — Bersih (Rekomendasi)</option>
-                        <option value="classic-plus">Scoreboard Klasik MSA + Timer &amp; Popup MPL</option>
+                        <option value="mlbb-pro">Pro Broadcast HUD Penuh — MPL / WEC (Rekomendasi)</option>
+                        <option value="classic-plus">Scoreboard Klasik MSA + Timer &amp; Popup MLBB</option>
                         <option value="classic">Klasik Saja (Tanpa Widget MLBB)</option>
                       </select>
                     </div>
                     <div class="field">
-                      <label>Gaya Warna MPL HUD</label>
+                      <label>Gaya Warna Pro HUD</label>
                       <select class="select" id="hudAccentStyle">
-                        <option value="esports-crimson">MPL Official Obsidian &amp; Crimson</option>
-                        <option value="mpl-gold">MPL Championship Gold &amp; Carbon</option>
+                        <option value="esports-crimson">Pro Crimson &amp; Obsidian (IESF / MPL)</option>
+                        <option value="mpl-gold">Championship Gold &amp; Carbon</option>
                         <option value="theme">Ikuti Warna Tema Profil MSA</option>
                       </select>
                     </div>
                   </div>
 
-                  <div class="form-grid-3" style="margin-top:10px;">
-                    <div class="toggle-row" title="Default OFF seperti MPL (Spectator MLBB sudah punya bar hero kiri/kanan). Jika ON, tampil rapi di tepi bawah tengah.">
-                      <div>
-                        <span class="toggle-label" style="font-size:12px;">Dock Bawah 5v5 Hero</span>
-                        <div class="toggle-sub">Opsional • Default OFF (MPL)</div>
-                      </div>
-                      <label class="switch"><input type="checkbox" id="hudShowDraftStrip" /><span class="slider"></span></label>
-                    </div>
+                  <div class="form-grid-2" style="margin-top:10px;">
                     <div class="toggle-row">
-                      <span class="toggle-label" style="font-size:12px;">Indikator Selisih Gold</span>
+                      <span class="toggle-label" style="font-size:12px;">Indikator Gold Lead</span>
                       <label class="switch"><input type="checkbox" id="hudShowGoldDiffBar" /><span class="slider"></span></label>
                     </div>
                     <div class="toggle-row">
-                      <span class="toggle-label" style="font-size:12px;">Timer Turtle / Lord</span>
+                      <span class="toggle-label" style="font-size:12px;">Timer Respawn Turtle / Lord</span>
                       <label class="switch"><input type="checkbox" id="hudShowObjectiveTimers" /><span class="slider"></span></label>
                     </div>
                     <div class="toggle-row">
@@ -2155,6 +2148,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-mpl2"></script>
+  <script type="module" src="/js/admin.js?v=20261223-mpl3"></script>
 </body>
 </html>

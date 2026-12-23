@@ -850,15 +850,15 @@
 }
 
 /* =========================================================
-   MLBB GAMEPLAY HUD — AUTHENTIC MPL BROADCAST ARCHITECTURE
-   1920x1080 Pure Alpha — Beveled Wings, Vector SVGs, Flat Pips
-   Clears MLBB Top-Left Minimap (0..278px) & Side 5v5 Hero Flanks
+   MLBB PRO BROADCAST HUD — EXACT 1920x1080 TOURNAMENT LAYOUT
+   344px Minimap Open | 494px Blue | 244px Center (x=960) | 494px Red | 344px Stage+Sponsor
+   Zero bottom hero dock — Pure Alpha — Upright Condensed Typography, Flat Pips
    ========================================================= */
 .mpl-ico {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   fill: currentColor;
-  flex: 0 0 14px;
+  flex: 0 0 13px;
   display: block;
 }
 
@@ -871,131 +871,154 @@
 
 .mlbb-pro-hud {
   --pro-accent: #e11d48;
-  --pro-trim: rgba(255, 255, 255, 0.16);
+  --pro-accent-dark: #9f1239;
+  --pro-trim: rgba(255, 255, 255, 0.13);
   --pro-blue: #0ea5e9;
-  --pro-blue-hi: #38bdf8;
   --pro-red: #e11d48;
-  --pro-red-hi: #fb7185;
-  --pro-gold: #f59e0b;
-  --pro-bg-top: #181b28;
-  --pro-bg-bot: #090b13;
+  --pro-surface: rgba(11, 12, 18, 0.96);
+  --pro-surface-deep: rgba(6, 7, 11, 0.98);
   position: absolute;
   top: 0;
-  left: 380px;
-  width: 1160px;
+  left: 344px;
+  width: 1576px;
   z-index: 32;
   pointer-events: none;
   opacity: 1;
   visibility: visible;
   transform: translate3d(0, 0, 0);
-  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.56));
   transition:
-    transform 0.48s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.32s ease,
+    transform 0.46s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.3s ease,
     visibility 0s linear 0s;
 }
 
 .mlbb-pro-hud.style-mpl-gold {
-  --pro-accent: #f59e0b;
-  --pro-trim: rgba(251, 191, 36, 0.38);
-  --pro-bg-top: #1a1622;
-  --pro-bg-bot: #0b0910;
+  --pro-accent: #d97706;
+  --pro-accent-dark: #92400e;
+  --pro-trim: rgba(251, 191, 36, 0.32);
 }
 
 .mlbb-pro-hud.style-theme {
   --pro-accent: var(--ribbon-accent, #e5137e);
-  --pro-bg-top: var(--bg-secondary, #1a1030);
-  --pro-bg-bot: var(--bg-primary, #0b0618);
+  --pro-accent-dark: var(--stage-bg, #6c0e67);
 }
 
 .mlbb-pro-hud.is-hidden {
   opacity: 0;
   visibility: hidden;
-  transform: translate3d(0, -112px, 0);
+  transform: translate3d(0, -148px, 0);
   transition:
-    transform 0.34s cubic-bezier(0.4, 0, 1, 1),
-    opacity 0.24s ease,
-    visibility 0s linear 0.34s;
+    transform 0.32s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.22s ease,
+    visibility 0s linear 0.32s;
 }
 
-.pro-hud-bar {
+/* ---------- MAIN TOP ROW (1576px = 494 + 244 + 494 + 344) ---------- */
+.pro-hud-topgrid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 174px minmax(0, 1fr);
-  align-items: start;
+  grid-template-columns: 494px 244px 494px 344px;
+  height: 98px;
+  background: var(--pro-surface-deep);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
 }
 
-/* ---------- BEVELED MPL TEAM WINGS ---------- */
+/* ---------- BLUE & RED TEAM WINGS ---------- */
 .pro-wing {
   display: flex;
   flex-direction: column;
-  height: 78px;
+  height: 98px;
   min-width: 0;
-  background: linear-gradient(180deg, var(--pro-bg-top) 0%, var(--pro-bg-bot) 100%);
   position: relative;
-  overflow: hidden;
 }
 
-.pro-wing.side-blue {
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 24px 100%, 0 calc(100% - 24px));
-  border-bottom: 2px solid rgba(56, 189, 248, 0.55);
+/* Top Micro-Telemetry Row (GOLD + Lord/Turtle/Turret ABOVE Team Row — Pro WEC/MPL Order) */
+.pro-micro-row {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: #08090e;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
 }
 
-.pro-wing.side-blue::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: 5px;
-  background: linear-gradient(180deg, var(--pro-blue-hi), var(--pro-blue));
-  z-index: 3;
+.pro-micro-gold {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: 'Chakra Petch', sans-serif;
+  line-height: 1;
 }
 
-.pro-wing.side-red {
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%);
-  border-bottom: 2px solid rgba(251, 113, 133, 0.55);
+.pro-gold-lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.56);
 }
 
-.pro-wing.side-red::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 5px;
-  background: linear-gradient(180deg, var(--pro-red-hi), var(--pro-red));
-  z-index: 3;
+.pro-gold-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
 }
 
+.pro-micro-objs {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pro-stat-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.94);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.pro-stat-item .mpl-ico {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* Main Team Row (Logo | Team Name | Flat Score Pips | Big Kill Counter) */
 .pro-wing-main {
+  flex: 1;
   display: flex;
   align-items: stretch;
-  height: 50px;
   min-width: 0;
+  border-bottom: 3px solid var(--pro-accent);
+}
+
+.pro-wing.side-blue .pro-wing-main {
+  background: linear-gradient(90deg, #10121a 0%, #0d0f16 74%, rgba(225, 29, 72, 0.16) 100%);
+  border-left: 1px solid var(--pro-trim);
+}
+
+.pro-wing.side-red .pro-wing-main {
+  background: linear-gradient(270deg, #10121a 0%, #0d0f16 74%, rgba(225, 29, 72, 0.16) 100%);
+  border-right: 1px solid var(--pro-trim);
 }
 
 .pro-team-logo {
-  width: 58px;
-  flex: 0 0 58px;
+  width: 68px;
+  flex: 0 0 68px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 5px 7px;
-  background: rgba(255, 255, 255, 0.035);
-}
-
-.pro-wing.side-blue .pro-team-logo {
-  padding-left: 11px;
-}
-
-.pro-wing.side-red .pro-team-logo {
-  padding-right: 11px;
+  padding: 10px 10px;
 }
 
 .pro-team-logo img,
 .pro-team-logo svg {
-  width: 38px;
-  height: 38px;
+  width: 46px;
+  height: 46px;
   object-fit: contain;
 }
 
@@ -1004,7 +1027,11 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  padding: 0 12px;
+  padding: 0 10px 0 4px;
+}
+
+.pro-wing.side-red .pro-team-meta {
+  padding: 0 4px 0 10px;
 }
 
 .pro-name-wrap {
@@ -1021,7 +1048,7 @@
 .pro-team-name {
   display: inline-block;
   font-family: var(--font-team-condensed);
-  font-size: 30px;
+  font-size: 36px;
   font-weight: 900;
   font-style: normal;
   line-height: 1;
@@ -1031,235 +1058,425 @@
   white-space: nowrap;
 }
 
+/* Flat Solid Series Score Pips (Zero Glow — Pro Broadcast Style) */
 .pro-pips {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 10px;
+  gap: 6px;
+  padding: 0 12px;
   flex: 0 0 auto;
 }
 
 .pro-pips .score-pip {
-  width: 7px;
-  height: 22px;
+  width: 22px;
+  height: 7px;
   background: rgba(255, 255, 255, 0.18);
   box-shadow: none;
-}
-
-.pro-wing.side-blue .pro-pips .score-pip {
-  transform: skewX(-16deg);
-}
-
-.pro-wing.side-red .pro-pips .score-pip {
-  transform: skewX(16deg);
+  transform: none;
 }
 
 .pro-pips .score-pip.active {
-  background: #ffb800;
+  background: var(--pro-accent);
   box-shadow: none;
 }
 
+.mlbb-pro-hud.style-mpl-gold .pro-pips .score-pip.active {
+  background: #fbbf24;
+}
+
 .pro-kill-box {
-  width: 72px;
-  flex: 0 0 72px;
+  width: 74px;
+  flex: 0 0 74px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 36px;
+  font-size: 42px;
   font-weight: 700;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 
-.pro-wing.side-blue .pro-kill-box {
-  background: linear-gradient(180deg, rgba(14, 165, 233, 0.38) 0%, rgba(2, 132, 199, 0.16) 100%);
-  border-left: 1px solid rgba(56, 189, 248, 0.34);
-}
-
-.pro-wing.side-red .pro-kill-box {
-  background: linear-gradient(180deg, rgba(225, 29, 72, 0.4) 0%, rgba(190, 18, 60, 0.16) 100%);
-  border-right: 1px solid rgba(251, 113, 133, 0.34);
-}
-
-/* Integrated MPL Macro Sub-Strip (Turret / Turtle / Lord / Gold) */
-.pro-macro-bar {
-  height: 28px;
+/* ---------- CENTER EVENT BRANDING HUB (244px — DEAD CENTER AT x=960) ---------- */
+.pro-center-brand {
+  height: 98px;
   display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 0 18px 0 32px;
-  background: rgba(4, 5, 11, 0.94);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.pro-wing.side-blue .pro-macro-bar {
-  justify-content: flex-end;
-}
-
-.pro-wing.side-red .pro-macro-bar {
-  justify-content: flex-start;
-  padding: 0 32px 0 18px;
-}
-
-.pro-stat-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: 'Chakra Petch', sans-serif;
-  font-size: 13.5px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  color: rgba(255, 255, 255, 0.92);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.pro-stat-item.is-turret .mpl-ico {
-  color: #94a3b8;
-}
-
-.pro-wing.side-blue .pro-stat-item.is-turret .mpl-ico {
-  color: #7dd3fc;
-}
-
-.pro-wing.side-red .pro-stat-item.is-turret .mpl-ico {
-  color: #fda4af;
-}
-
-.pro-stat-item.is-turtle .mpl-ico {
-  color: #2dd4bf;
-}
-
-.pro-stat-item.is-lord .mpl-ico {
-  color: #fbbf24;
-}
-
-.pro-stat-item.is-gold {
-  color: #fde047;
-}
-
-.pro-stat-item.is-gold .mpl-ico {
-  color: #facc15;
-}
-
-/* ---------- CENTER TRAPEZOID CLOCK & FUSED GOLD NOTCH ---------- */
-.pro-center-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.pro-center-core {
-  width: 100%;
-  height: 78px;
-  display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 6px 10px 8px;
-  background: linear-gradient(180deg, #10121d 0%, #05060b 100%);
-  border-left: 1px solid var(--pro-trim);
-  border-right: 1px solid var(--pro-trim);
+  padding: 8px 14px;
+  background: #05060a;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
   border-bottom: 3px solid var(--pro-accent);
+  overflow: hidden;
 }
 
-.pro-center-top {
+.pro-center-logo-img {
+  max-width: 212px;
+  max-height: 78px;
+  object-fit: contain;
+  display: block;
+}
+
+.pro-brand-lockup {
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
 }
 
-.pro-stage-badge {
-  font-family: 'Chakra Petch', sans-serif;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.78);
-  text-transform: uppercase;
-  max-width: 112px;
+.pro-brand-game {
+  font-family: var(--font-team-condensed);
+  font-size: 27px;
+  font-weight: 900;
+  font-style: normal;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.pro-brand-div {
+  width: 1px;
+  height: 36px;
+  background: rgba(255, 255, 255, 0.24);
+  flex: 0 0 1px;
+}
+
+.pro-brand-event {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.pro-brand-title {
+  display: inline-block;
+  font-family: var(--font-team-condensed);
+  font-size: 21px;
+  font-weight: 900;
+  font-style: normal;
+  letter-spacing: 0.025em;
+  color: var(--pro-accent);
+  line-height: 1;
   white-space: nowrap;
 }
 
-.pro-bo-pill {
-  padding: 1px 6px;
-  background: var(--pro-accent);
-  color: #ffffff;
+.pro-brand-sub {
   font-family: 'Chakra Petch', sans-serif;
   font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-}
-
-.mlbb-pro-hud.style-mpl-gold .pro-bo-pill {
-  color: #140f04;
-}
-
-.pro-match-clock {
-  font-family: 'Chakra Petch', monospace;
-  font-size: 34px;
   font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.03em;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.72);
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
-/* Seamlessly fused Gold Lead Trapezoid hanging from Center Clock Core */
-.pro-gold-notch {
-  width: 152px;
-  height: 23px;
+/* ---------- TOP-RIGHT STAGE + INTEGRATED SPONSOR MODULE (344px) ---------- */
+.pro-right-module {
+  display: grid;
+  grid-template-columns: 1fr;
+  height: 98px;
+  background: #06070c;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.pro-right-module.has-sponsor {
+  grid-template-columns: 172px 172px;
+}
+
+.pro-stage-cell {
+  display: flex;
+  flex-direction: column;
+  height: 98px;
+  min-width: 0;
+  border-bottom: 3px solid rgba(255, 255, 255, 0.14);
+}
+
+.pro-season-strip {
+  height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  background: linear-gradient(180deg, #131622 0%, #070910 100%);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 14px 100%);
-  color: #fde047;
+  padding: 0 10px;
+  background: var(--pro-accent);
+  color: #ffffff;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pro-stage-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 10px;
+  background: #08090e;
+}
+
+.pro-day-label {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.62);
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.pro-stage-name-wrap {
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+}
+
+.pro-stage-name {
+  display: inline-block;
+  font-family: var(--font-team-condensed);
+  font-size: 26px;
+  font-weight: 900;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  text-transform: uppercase;
+  white-space: nowrap;
+  line-height: 1.05;
+}
+
+.pro-sponsor-cell {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  height: 98px;
+  padding: 12px 16px;
+  background: #05060a;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 3px solid rgba(255, 255, 255, 0.14);
+}
+
+.pro-right-module.has-sponsor .pro-sponsor-cell {
+  display: flex;
+}
+
+@keyframes proSponsorFade {
+  0% { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.pro-sponsor-slot {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pro-sponsor-slot.is-fade-in {
+  animation: proSponsorFade 0.35s ease both;
+}
+
+.pro-sponsor-slot img {
+  max-width: 138px;
+  max-height: 62px;
+  object-fit: contain;
+  display: block;
+}
+
+.pro-sponsor-text {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #ffffff;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+/* ---------- SUB-HEADER ROW (LEFT GOLD LEAD | CENTER CLOCK | RIGHT META + CASTERS) ---------- */
+.pro-hud-subrow {
+  display: grid;
+  grid-template-columns: 494px 244px 494px 344px;
+  align-items: start;
+}
+
+.pro-sub-left {
+  grid-column: 1;
+  display: flex;
+  justify-content: flex-start;
+  padding-top: 4px;
+}
+
+.pro-gold-lead-chip {
+  display: inline-flex;
+  align-items: stretch;
+  height: 26px;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.48);
+  transition:
+    transform 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.24s ease,
+    visibility 0s linear 0.34s;
+}
+
+.pro-gold-lead-chip.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition:
+    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.26s ease,
+    visibility 0s linear 0s;
+}
+
+.pro-gold-lead-team {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 11px;
+  background: rgba(8, 9, 14, 0.94);
+  color: rgba(255, 255, 255, 0.86);
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pro-gold-lead-val {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 11px;
+  background: var(--pro-accent);
+  color: #ffffff;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pro-gold-lead-chip.lead-blue .pro-gold-lead-val {
+  background: #0284c7;
+}
+
+.pro-gold-lead-chip.lead-red .pro-gold-lead-val {
+  background: var(--pro-accent);
+}
+
+.pro-sub-center {
+  grid-column: 2;
+  display: flex;
+  justify-content: center;
+}
+
+.pro-clock-pill {
+  width: 124px;
+  height: 29px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--pro-accent);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 8px 100%);
+  color: #ffffff;
+  font-family: 'Chakra Petch', monospace;
+  font-size: 18px;
+  font-weight: 700;
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
-  opacity: 0;
-  transform: translateY(-100%);
-  pointer-events: none;
-  transition:
-    transform 0.36s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.24s ease;
-}
-
-.pro-gold-notch.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.pro-gold-notch.lead-blue {
-  background: linear-gradient(90deg, rgba(14, 165, 233, 0.42) 0%, #0c1322 58%, #090b13 100%);
-}
-
-.pro-gold-notch.lead-red {
-  background: linear-gradient(90deg, #090b13 0%, #1c0c16 42%, rgba(225, 29, 72, 0.45) 100%);
-}
-
-.pro-gold-notch-arrow {
-  font-size: 9px;
   line-height: 1;
-  opacity: 0.2;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
 }
 
-.pro-gold-notch.lead-blue #proGoldNotchArrowL {
-  color: #38bdf8;
-  opacity: 1;
+.pro-sub-right {
+  grid-column: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  padding-top: 3px;
 }
 
-.pro-gold-notch.lead-red #proGoldNotchArrowR {
-  color: #fb7185;
-  opacity: 1;
+.pro-match-meta-bar {
+  width: 100%;
+  height: 23px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 12px;
+  background: rgba(7, 8, 13, 0.92);
+  color: rgba(255, 255, 255, 0.9);
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.pro-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pro-accent);
+  flex: 0 0 6px;
+}
+
+.pro-casters-row {
+  display: none;
+  align-items: stretch;
+  height: 23px;
+  max-width: 100%;
+  overflow: hidden;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+.pro-casters-row.is-visible {
+  display: inline-flex;
+}
+
+.pro-casters-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  background: var(--pro-accent);
+  color: #ffffff;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  flex: 0 0 auto;
+}
+
+.pro-casters-names {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  background: rgba(7, 8, 13, 0.94);
+  color: rgba(255, 255, 255, 0.92);
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ---------- STANDALONE GOLD DIFF PILL (classic-plus hybrid mode only) ---------- */
@@ -1311,136 +1528,20 @@
     visibility 0s linear 0s;
 }
 
-/* ---------- OPTIONAL BOTTOM-CENTER 5v5 DRAFT DOCK (DEFAULT OFF) ---------- */
-.mlbb-draft-strip {
-  position: absolute;
-  bottom: 14px;
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  pointer-events: none;
-  z-index: 28;
-  opacity: 0;
-  visibility: hidden;
-  transform: translate3d(-50%, 28px, 0);
-  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55));
-  transition:
-    transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.28s ease,
-    visibility 0s linear 0.42s;
-}
-
-.mlbb-draft-strip.is-visible {
-  opacity: 1;
-  visibility: visible;
-  transform: translate3d(-50%, 0, 0);
-  transition:
-    transform 0.46s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.3s ease,
-    visibility 0s linear 0s;
-}
-
-.mlbb-draft-center-tag {
-  padding: 5px 10px;
-  background: #0a0c14;
-  border-top: 2px solid #f59e0b;
-  color: rgba(255, 255, 255, 0.72);
-  font-family: 'Chakra Petch', sans-serif;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.mlbb-draft-wing {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  background: linear-gradient(180deg, rgba(16, 18, 28, 0.94), rgba(8, 9, 16, 0.96));
-  border-top: 2px solid rgba(255, 255, 255, 0.14);
-}
-
-.mlbb-draft-wing.side-blue {
-  clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%);
-  padding-left: 18px;
-  border-top-color: #38bdf8;
-}
-
-.mlbb-draft-wing.side-red {
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
-  padding-right: 18px;
-  border-top-color: #fb7185;
-}
-
-.mlbb-mini-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  width: 58px;
-}
-
-.mlbb-mini-ava {
-  width: 38px;
-  height: 38px;
-  overflow: hidden;
-  background: #141726;
-  border: 1.5px solid rgba(255, 255, 255, 0.2);
-  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 800;
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.mlbb-draft-wing.side-blue .mlbb-mini-hero.has-hero .mlbb-mini-ava {
-  border-color: #38bdf8;
-}
-
-.mlbb-draft-wing.side-red .mlbb-mini-hero.has-hero .mlbb-mini-ava {
-  border-color: #fb7185;
-}
-
-.mlbb-mini-ava img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.mlbb-mini-ign {
-  max-width: 100%;
-  font-family: 'Chakra Petch', sans-serif;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.92);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* ---------- MPL OBJECTIVE RESPAWN CARD (TOP-RIGHT, CLEARS MINIMAP & RED FLANK) ---------- */
+/* ---------- PRO OBJECTIVE RESPAWN CARD (TOP-RIGHT BELOW CASTERS, CLEARS RED FLANK) ---------- */
 .mlbb-obj-widget {
   position: absolute;
   top: 162px;
-  right: 22px;
+  right: 16px;
   z-index: 38;
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 9px 18px 9px 12px;
-  background: linear-gradient(135deg, rgba(17, 20, 32, 0.96) 0%, rgba(8, 10, 18, 0.96) 100%);
-  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  background: linear-gradient(135deg, rgba(14, 16, 24, 0.96) 0%, rgba(7, 8, 13, 0.96) 100%);
   border-left: 4px solid #2dd4bf;
-  border-bottom: 2px solid rgba(45, 212, 191, 0.4);
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.56));
+  border-bottom: 2px solid rgba(45, 212, 191, 0.45);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.54);
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
@@ -1448,18 +1549,12 @@
   transition:
     transform 0.36s cubic-bezier(0.4, 0, 1, 1),
     opacity 0.26s ease,
-    top 0.3s ease,
     visibility 0s linear 0.36s;
-}
-
-.mlbb-obj-widget.is-pro-pos {
-  top: 16px;
-  right: 24px;
 }
 
 .mlbb-obj-widget.is-lord {
   border-left-color: #f59e0b;
-  border-bottom-color: rgba(245, 158, 11, 0.45);
+  border-bottom-color: rgba(245, 158, 11, 0.5);
 }
 
 .mlbb-obj-widget.is-spawned {
@@ -1475,24 +1570,22 @@
   transition:
     transform 0.46s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.3s ease,
-    top 0.3s ease,
     visibility 0s linear 0s;
 }
 
 .mlbb-obj-emblem {
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: rgba(255, 255, 255, 0.05);
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
 }
 
 .mpl-emblem-svg {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   fill: currentColor;
   display: block;
 }
@@ -1526,13 +1619,13 @@
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.74);
+  color: rgba(255, 255, 255, 0.72);
   text-transform: uppercase;
 }
 
 .mlbb-obj-clock {
   font-family: 'Chakra Petch', monospace;
-  font-size: 26px;
+  font-size: 25px;
   font-weight: 700;
   line-height: 1.04;
   color: #ffffff;
@@ -1543,15 +1636,15 @@
   color: #6ee7b7;
 }
 
-/* ---------- MPL CINEMATIC MOMENT BANNER ---------- */
+/* ---------- PRO CINEMATIC MOMENT BANNER ---------- */
 @keyframes mlbbEventShutter {
   0% { clip-path: polygon(50% 0, 50% 0, 50% 100%, 50% 100%); transform: scale(1.04); }
-  100% { clip-path: polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%); transform: scale(1); }
+  100% { clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%); transform: scale(1); }
 }
 
 @keyframes mlbbEventSheenSweep {
   0% { transform: translateX(-140%) skewX(-24deg); opacity: 0; }
-  25% { opacity: 0.95; }
+  25% { opacity: 0.92; }
   100% { transform: translateX(340%) skewX(-24deg); opacity: 0; }
 }
 
@@ -1564,7 +1657,7 @@
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.66));
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.65));
   transition:
     transform 0.32s cubic-bezier(0.4, 0, 1, 1),
     opacity 0.24s ease,
@@ -1573,7 +1666,7 @@
 }
 
 .mlbb-event-popup.is-pro-pos {
-  top: 118px;
+  top: 142px;
 }
 
 .mlbb-event-popup.is-visible {
@@ -1593,25 +1686,25 @@
   gap: 16px;
   min-width: 440px;
   max-width: 780px;
-  padding: 12px 36px 12px 26px;
-  background: linear-gradient(125deg, rgba(16, 19, 30, 0.97) 0%, rgba(9, 10, 18, 0.97) 100%);
-  clip-path: polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
-  border-top: 2px solid rgba(255, 255, 255, 0.22);
-  border-bottom: 3px solid #f59e0b;
+  padding: 12px 34px 12px 24px;
+  background: linear-gradient(125deg, rgba(14, 16, 24, 0.97) 0%, rgba(7, 8, 13, 0.97) 100%);
+  clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+  border-top: 2px solid rgba(255, 255, 255, 0.18);
+  border-bottom: 3px solid #e11d48;
   position: relative;
   overflow: hidden;
 }
 
 .mlbb-event-popup.side-blue .mlbb-event-card {
-  border-bottom-color: #38bdf8;
+  border-bottom-color: #0ea5e9;
 }
 
 .mlbb-event-popup.side-red .mlbb-event-card {
-  border-bottom-color: #fb7185;
+  border-bottom-color: #e11d48;
 }
 
 .mlbb-event-popup.is-gold .mlbb-event-card {
-  border-bottom-color: #facc15;
+  border-bottom-color: #f59e0b;
 }
 
 .mlbb-event-popup.is-popping .mlbb-event-card {
@@ -1624,7 +1717,7 @@
   bottom: 0;
   left: 0;
   width: 34%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
   opacity: 0;
   pointer-events: none;
 }
@@ -1638,8 +1731,8 @@
   top: 0;
   bottom: 0;
   left: 0;
-  width: 10px;
-  background: #f59e0b;
+  width: 9px;
+  background: #e11d48;
 }
 
 .mlbb-event-popup.side-blue .mlbb-event-accent {
@@ -1651,7 +1744,7 @@
 }
 
 .mlbb-event-popup.is-gold .mlbb-event-accent {
-  background: #facc15;
+  background: #f59e0b;
 }
 
 .mlbb-event-popup.is-pause .mlbb-event-card {
@@ -1665,8 +1758,7 @@
   height: 56px;
   flex: 0 0 56px;
   overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.25);
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  border: 2px solid rgba(255, 255, 255, 0.24);
   background: rgba(255, 255, 255, 0.05);
   display: flex;
   align-items: center;
@@ -1674,16 +1766,16 @@
 }
 
 .mlbb-event-hero .mpl-emblem-svg {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
 }
 
 .mlbb-event-popup.side-blue .mlbb-event-hero {
-  border-color: #38bdf8;
+  border-color: #0ea5e9;
 }
 
 .mlbb-event-popup.side-red .mlbb-event-hero {
-  border-color: #fb7185;
+  border-color: #e11d48;
 }
 
 .mlbb-event-hero img {
@@ -1702,7 +1794,7 @@
 
 .mlbb-event-title {
   font-family: var(--font-team-condensed);
-  font-size: 42px;
+  font-size: 40px;
   font-weight: 900;
   font-style: normal;
   line-height: 0.96;
@@ -1714,7 +1806,7 @@
 
 .mlbb-event-sub {
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
