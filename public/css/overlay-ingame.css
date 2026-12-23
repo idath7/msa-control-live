@@ -1167,7 +1167,7 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
   background: var(--pro-kill-bg);
-  border-bottom: 3px solid var(--pro-accent);
+  border-bottom: 6px solid var(--pro-accent);
 }
 
 .pro-wing.side-blue .pro-kill-box,
@@ -1211,7 +1211,7 @@
   background: var(--pro-bg-deep);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-top: 3px solid var(--pro-accent);
-  border-bottom: 3px solid var(--pro-accent);
+  border-bottom: 6px solid var(--pro-accent);
   box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5);
   pointer-events: none;
 }
@@ -1228,8 +1228,8 @@
 
 .mlbb-pro-hud.logo-oversized .pro-team-logo img,
 .mlbb-pro-hud.logo-oversized .pro-team-logo svg {
-  width: 80px;
-  height: 80px;
+  width: 76px;
+  height: 76px;
   object-fit: contain;
   filter: none;
 }
@@ -1243,7 +1243,7 @@
   padding: 10px 12px;
   background: var(--pro-bg-deep);
   border-top: 3px solid var(--pro-accent);
-  border-bottom: 3px solid var(--pro-accent);
+  border-bottom: 6px solid var(--pro-accent);
   border-left: 0;
   border-right: 0;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
