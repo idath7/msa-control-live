@@ -156,7 +156,7 @@ body[data-scene='ingame'] .lt-layer.pos-auto.visible {
 }
 body[data-scene='ingame'] .stage-1080.has-corners .lt-layer.pos-bottom-left,
 body[data-scene='ingame'] .stage-1080.has-corners .lt-layer.pos-bottom-right {
-  bottom: 274px;
+  bottom: calc(var(--active-ticker-h, 0px) + 274px);
 }
 body[data-scene='ingame'] .lt-layer.lt-style-auto .lt-card {
   min-width: 390px;
@@ -757,7 +757,7 @@ body[data-scene='ingame'] .sponsor-layer.pos-bottom-right {
 }
 body[data-scene='ingame'] .stage-1080.has-corners .sponsor-layer.pos-bottom-left,
 body[data-scene='ingame'] .stage-1080.has-corners .sponsor-layer.pos-bottom-right {
-  bottom: 274px;
+  bottom: calc(var(--active-ticker-h, 0px) + 274px);
 }
 
 /* ---------- 2. WAITING STANDARD & VIDEO-FRAME (76px grid) ---------- */

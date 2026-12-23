@@ -547,7 +547,7 @@
 /* ---------- BOTTOM CORNER FRAMES (CAMERA / CHROMA / SPONSOR) ---------- */
 .corner-slot {
   position: absolute;
-  bottom: 0;
+  bottom: var(--active-ticker-h, 0px);
   width: 400px;
   height: 225px;
   z-index: 25;
@@ -556,8 +556,10 @@
   opacity: 0;
   visibility: hidden;
   transform: translateY(270px);
-  transition: transform 0.38s cubic-bezier(0.4, 0, 1, 1),
+  transition:
+    transform 0.38s cubic-bezier(0.4, 0, 1, 1),
     opacity 0.28s ease,
+    bottom 0.42s cubic-bezier(0.16, 1, 0.3, 1),
     visibility 0s linear 0.38s;
 }
 
@@ -565,8 +567,10 @@
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
-  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+  transition:
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.32s ease,
+    bottom 0.42s cubic-bezier(0.16, 1, 0.3, 1),
     visibility 0s linear 0s;
 }
 
@@ -595,7 +599,7 @@
   display: none;
 }
 
-/* Mode: Transparent Minimalist Cam Frame with Crisp Nameplate */
+/* Mode: Transparent Minimalist Cam Frame with Crisp Team-Side Accent */
 .corner-slot.mode-cam-frame {
   display: block;
   border-top: 2px solid #e11d48;
@@ -603,10 +607,12 @@
 }
 
 .corner-left.mode-cam-frame {
+  border-top-color: #38bdf8;
   border-right: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .corner-right.mode-cam-frame {
+  border-top-color: #e11d48;
   border-left: 1px solid rgba(255, 255, 255, 0.16);
 }
 
@@ -659,10 +665,12 @@
 }
 
 .corner-left.mode-branded {
+  border-top-color: #38bdf8;
   border-right: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .corner-right.mode-branded {
+  border-top-color: #e11d48;
   border-left: 1px solid rgba(255, 255, 255, 0.14);
 }
 

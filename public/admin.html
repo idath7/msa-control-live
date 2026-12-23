@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA OBS Live Broadcast Desk</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-ux2" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-cam1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -171,13 +171,17 @@
               </div>
             </div>
             <div class="vis-grid vis-grid-core">
-              <button type="button" class="vis-btn vis-btn-wide" id="visBtnScoreboard" data-vis-toggle="showScoreboard">
-                <span class="vis-left"><span class="vis-dot"></span>Scoreboard In-Game</span>
+              <button type="button" class="vis-btn" id="visBtnScoreboard" data-vis-toggle="showScoreboard">
+                <span class="vis-left"><span class="vis-dot"></span>Scoreboard</span>
                 <span class="vis-state">TAMPIL</span>
               </button>
               <button type="button" class="vis-btn" id="visBtnCaster" data-vis-toggle="showCasterBar">
                 <span class="vis-left"><span class="vis-dot"></span>Bar Caster</span>
                 <span class="vis-state">TAMPIL</span>
+              </button>
+              <button type="button" class="vis-btn" id="visBtnCorners" data-vis-toggle="showCorners">
+                <span class="vis-left"><span class="vis-dot"></span>Kamera Sudut</span>
+                <span class="vis-state">HIDE</span>
               </button>
               <button type="button" class="vis-btn" id="visBtnLowerThird" data-vis-toggle="lowerThird">
                 <span class="vis-left"><span class="vis-dot"></span>Lower Third</span>
@@ -194,7 +198,7 @@
             </div>
             <details class="onair-more" id="onairMoreAccordion">
               <summary class="onair-more-summary">
-                <span>Visibilitas Scene Terpisah &amp; Kotak Sudut</span>
+                <span>Visibilitas Scene Terpisah</span>
                 <span class="accordion-caret" aria-hidden="true">▾</span>
               </summary>
               <div class="vis-grid vis-grid-secondary">
@@ -213,10 +217,6 @@
                 <button type="button" class="vis-btn" id="visBtnWinner" data-vis-toggle="winner">
                   <span class="vis-left"><span class="vis-dot"></span>Winner</span>
                   <span class="vis-state">TAMPIL</span>
-                </button>
-                <button type="button" class="vis-btn vis-btn-wide" id="visBtnCorners" data-vis-toggle="showCorners">
-                  <span class="vis-left"><span class="vis-dot"></span>Kotak Sudut Kamera</span>
-                  <span class="vis-state">HIDE</span>
                 </button>
               </div>
             </details>
@@ -2238,6 +2238,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-ux2"></script>
+  <script type="module" src="/js/admin.js?v=20261223-cam1"></script>
 </body>
 </html>

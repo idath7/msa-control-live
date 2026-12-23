@@ -2226,8 +2226,10 @@ function bindEvents() {
       if (!appState) return;
       const key = btn.dataset.visToggle;
       if (key === 'showCorners') {
-        if ((appState.live.cornerMode || 'off') === 'off') {
-          toast('Pilih mode Kotak Sudut (selain Off) terlebih dahulu', true);
+        const curMode = appState.live.cornerMode || 'off';
+        if (curMode === 'off') {
+          await api('/api/live', 'PATCH', { cornerMode: 'cam-frame', showCorners: true });
+          toast('Kamera Sudut aktif (mode Frame Kamera Tim)');
           return;
         }
         const next = !(appState.live.showCorners !== false);
@@ -2359,6 +2361,11 @@ function bindEvents() {
     api('/api/live', 'PATCH', mode === 'off' ? { cornerMode: 'off' } : { cornerMode: mode, showCorners: true });
   });
   document.getElementById('quickToggleCorners').addEventListener('change', (e) => {
+    if (e.target.checked && (appState?.live?.cornerMode || 'off') === 'off') {
+      api('/api/live', 'PATCH', { cornerMode: 'cam-frame', showCorners: true });
+      toast('Kamera Sudut aktif (mode Frame Kamera Tim)');
+      return;
+    }
     api('/api/visibility', 'POST', { showCorners: e.target.checked });
   });
   document.getElementById('liveCornerLeftLabel').addEventListener('change', (e) => {
