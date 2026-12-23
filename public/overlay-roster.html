@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS 5v5 Roster / Line-Up VS Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-smooth1" />
-  <link rel="stylesheet" href="/css/overlay-roster.css?v=20261223-smooth1" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-respect1" />
+  <link rel="stylesheet" href="/css/overlay-roster.css?v=20261223-respect1" />
 </head>
 <body data-scene="roster">
   <div class="stage-1080" id="stage">
@@ -110,7 +110,7 @@
       resolveTeamById,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-smooth1';
+    } from '/js/overlay-common.js?v=20261223-respect1';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -334,9 +334,7 @@
       elSA.textContent = String(sA);
       elSB.textContent = String(sB);
       elSA.classList.toggle('is-leading', sA > sB);
-      elSA.classList.toggle('is-trailing', sA < sB);
       elSB.classList.toggle('is-leading', sB > sA);
-      elSB.classList.toggle('is-trailing', sB < sA);
 
       fitRosterNames();
       widgets.update(state, {

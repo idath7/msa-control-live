@@ -873,10 +873,6 @@
   color: var(--br-on-accent, #ffffff);
 }
 
-.roster-score-digit.is-trailing {
-  color: rgba(255, 255, 255, 0.55);
-}
-
 .roster-canvas.hide-score .roster-score-digit {
   display: none;
 }

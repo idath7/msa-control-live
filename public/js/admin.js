@@ -4,11 +4,11 @@ import {
   formatCountdown,
   BROADCAST_THEME_PRESETS,
   buildAccentFillCss
-} from '/js/overlay-common.js?v=20261223-smooth1';
-import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-smooth1';
+} from '/js/overlay-common.js?v=20261223-respect1';
+import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-respect1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-smooth1';
+const EXPECTED_SERVER_VERSION = '20261223-respect1';
 const LAST_VIEW_STORAGE_KEY = 'msa_obs_last_view_v1';
 
 const WAITING_QUICK_PRESETS = {

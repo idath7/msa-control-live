@@ -1297,7 +1297,7 @@
   min-width: 0;
 }
 .ws-team.right { flex-direction: row-reverse; text-align: right; }
-.ws-team.is-loser { opacity: 0.48; }
+.ws-team.is-loser { opacity: 1; }
 
 .ws-logo {
   width: 52px;
@@ -1355,12 +1355,12 @@
   font-size: 48px;
   font-weight: 700;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--br-text, #ffffff);
   font-variant-numeric: tabular-nums;
 }
 
 .ws-digit.win {
-  color: #ffffff;
+  color: var(--br-accent, #ffffff);
 }
 
 .ws-dash {
@@ -1950,7 +1950,6 @@
 .dock-h-logo svg { width: 44px; height: 44px; }
 
 .dock-h-team.is-side-b .dock-name-wrap { justify-content: flex-end; }
-.dock-h-team.is-trailing .dock-team-fullname { opacity: 0.56; }
 
 /* FULL TEAM NAME — CLEAN FLAT STACKED ROWS (3–4 CARDS, ZERO SLANTS) */
 .dock-ribbons {
@@ -1986,11 +1985,6 @@
 }
 .dock-ribbon.is-side-a::before { background: var(--br-side-a, #38bdf8); }
 .dock-ribbon.is-side-b::before { background: var(--br-side-b, #f43f5e); }
-
-.dock-ribbon.is-trailing .dock-team-fullname,
-.dock-ribbon.is-trailing .dock-ribbon-score span {
-  opacity: 0.55;
-}
 
 .dock-ribbon-logo {
   width: 30px;
@@ -2069,8 +2063,6 @@
   gap: 5px;
   min-width: 0;
 }
-.dock-short-team.is-trailing { opacity: 0.56; }
-
 .dock-team-logo {
   width: 50px;
   height: 50px;
@@ -2115,7 +2107,6 @@
   font-variant-numeric: tabular-nums;
 }
 .dock-score-num.is-leading { color: var(--dock-accent); }
-.dock-score-num.is-trailing { opacity: 0.5; }
 
 .dock-score-vs {
   font-family: 'Chakra Petch', sans-serif;

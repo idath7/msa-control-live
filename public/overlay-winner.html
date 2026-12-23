@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS Match Result / Winner Screen</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-smooth1" />
-  <link rel="stylesheet" href="/css/overlay-scenes.css?v=20261223-smooth1" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-respect1" />
+  <link rel="stylesheet" href="/css/overlay-scenes.css?v=20261223-respect1" />
 </head>
 <body data-scene="winner">
   <div class="stage-1080" id="stage">
@@ -88,7 +88,7 @@
       resolveTeamById,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-smooth1';
+    } from '/js/overlay-common.js?v=20261223-respect1';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -209,8 +209,8 @@
       document.getElementById('wsScoreB').textContent = String(sB);
       document.getElementById('wsScoreA').classList.toggle('win', winSide === 'A');
       document.getElementById('wsScoreB').classList.toggle('win', winSide === 'B');
-      document.getElementById('wsTeamA').classList.toggle('is-loser', winSide !== 'A');
-      document.getElementById('wsTeamB').classList.toggle('is-loser', winSide !== 'B');
+      document.getElementById('wsTeamA').classList.remove('is-loser');
+      document.getElementById('wsTeamB').classList.remove('is-loser');
 
       // MVP highlight
       const mvpCard = document.getElementById('mvpCard');
