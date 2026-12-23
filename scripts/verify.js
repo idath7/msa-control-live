@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261224-wec13');
+    assert.strictEqual(healthInfo.serverVersion, '20261224-wec14');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261224-wec13');
+    assert.strictEqual(initState.serverVersion, '20261224-wec14');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -768,6 +768,59 @@ async function main() {
     assert.strictEqual(r.status, 200);
     assert.strictEqual(r.data.ingameHud.customColors.accent, '#06b6d4');
     assert.strictEqual(r.data.ingameHud.customColors.slashOpacity, 60);
+
+    // Pro HUD Saved Color Presets CRUD (Save, Duplicate Guard, Rename/Overwrite, Apply, Delete)
+    const postPreset = async (url, payload = {}) => {
+      const resp = await fetch(`${base}${url}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      return { status: resp.status, data: await resp.json() };
+    };
+    const patchPreset = async (id, payload) => {
+      const resp = await fetch(`${base}/api/ingame-hud/color-presets/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      return { status: resp.status, data: await resp.json() };
+    };
+    const delPreset = async (id) => {
+      const resp = await fetch(`${base}/api/ingame-hud/color-presets/${id}`, { method: 'DELETE' });
+      return { status: resp.status, data: await resp.json() };
+    };
+    let pr = await postPreset('/api/ingame-hud/color-presets', { name: 'Grand Final Biru Merah' });
+    assert.strictEqual(pr.status, 201);
+    const presetId = pr.data.createdPreset.id;
+    assert.strictEqual(pr.data.ingameHud.activeColorPresetId, presetId);
+    assert.strictEqual(pr.data.ingameHud.colorPresets.length, 1);
+    // Duplicate name rejected
+    pr = await postPreset('/api/ingame-hud/color-presets', { name: 'grand final biru merah' });
+    assert.strictEqual(pr.status, 400);
+    // Rename & overwrite with separate Blue/Red side accents
+    r = await patchHud({ customColors: { sideBlueAccent: '#0ea5e9', sideRedAccent: '#e11d48', clockBg: '#facc15', clockText: '#111111' } });
+    assert.strictEqual(r.data.ingameHud.customColors.sideBlueAccent, '#0ea5e9');
+    assert.strictEqual(r.data.ingameHud.customColors.clockBg, '#facc15');
+    pr = await patchPreset(presetId, { name: 'Blue vs Red Gold Clock', useCurrent: true });
+    assert.strictEqual(pr.status, 200);
+    assert.strictEqual(pr.data.ingameHud.colorPresets[0].name, 'Blue vs Red Gold Clock');
+    assert.strictEqual(pr.data.ingameHud.colorPresets[0].colors.clockBg, '#facc15');
+    // Switch away to preset theme, then re-apply saved preset
+    r = await patchHud({ accentStyle: 'mpl-gold' });
+    assert.strictEqual(r.data.ingameHud.accentStyle, 'mpl-gold');
+    assert.strictEqual(r.data.ingameHud.activeColorPresetId, '');
+    pr = await postPreset(`/api/ingame-hud/color-presets/${presetId}/apply`);
+    assert.strictEqual(pr.status, 200);
+    assert.strictEqual(pr.data.ingameHud.accentStyle, 'custom');
+    assert.strictEqual(pr.data.ingameHud.activeColorPresetId, presetId);
+    assert.strictEqual(pr.data.ingameHud.customColors.sideRedAccent, '#e11d48');
+    // Delete preset clears activeColorPresetId cleanly
+    pr = await delPreset(presetId);
+    assert.strictEqual(pr.status, 200);
+    assert.strictEqual(pr.data.ingameHud.colorPresets.length, 0);
+    assert.strictEqual(pr.data.ingameHud.activeColorPresetId, '');
+
     r = await patchHud({ accentStyle: 'mpl-gold' });
     assert.strictEqual(r.data.ingameHud.accentStyle, 'mpl-gold');
 

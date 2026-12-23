@@ -18,7 +18,7 @@ import {
 } from '/js/ui-widgets.js?v=20261223-idsched1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261224-wec13';
+const EXPECTED_SERVER_VERSION = '20261224-wec14';
 
 // Per-PC customizable keyboard shortcuts (saved in localStorage so LAN operators don't collide)
 const SHORTCUT_STORAGE_KEY = 'msa_obs_shortcuts_v1';
@@ -1503,24 +1503,79 @@ function renderIngameHudTab() {
     accent2: '#f97316',
     accentBottom: '#e5192d',
     onAccent: '#ffffff',
-    bgDeep: '#070709',
-    sponsorBg: '#070709',
-    killBg: '#141518',
-    bgSub: '#08090b',
+    sideBlueAccent: '#e5192d',
+    sideRedAccent: '#e5192d',
+    sideBlueBottom: '#e5192d',
+    sideRedBottom: '#e5192d',
+    logoBg: '#070709',
+    frameBorder: '#2a2c32',
+    centerBg: '#070709',
+    clockBg: '#e5192d',
+    clockText: '#ffffff',
+    telemetryBg: '#070709',
+    goldText: '#ffffff',
+    telemetryLabel: '#b8b8be',
+    telemetryIcon: '#ffffff',
     wingBgTop: '#0d0e11',
     wingBgBottom: '#090a0c',
     slashColor: '#e5192d',
-    frameBorder: '#2a2c32',
-    text: '#ffffff',
-    muted: '#b8b8be',
+    teamNameColor: '#ffffff',
+    killBg: '#141518',
+    killText: '#ffffff',
     pipActive: '#ffffff',
-    pipInactive: '#3a3b40'
+    pipInactive: '#3a3b40',
+    seasonBg: '#e5192d',
+    seasonText: '#ffffff',
+    stageBg: '#070709',
+    dayText: '#b8b8be',
+    stageText: '#ffffff',
+    sponsorBg: '#070709',
+    goldLeadBg: '#08090b',
+    goldLeadText: '#ffffff',
+    goldLeadValBg: '#e5192d',
+    goldLeadValText: '#ffffff',
+    metaBg: '#08090b',
+    metaText: '#ffffff',
+    liveDotColor: '#e5192d',
+    casterTagBg: '#e5192d',
+    casterTagText: '#ffffff',
+    casterNameBg: '#08090b',
+    casterNameText: '#ffffff'
   };
   document.querySelectorAll('[data-hud-color]').forEach((inp) => {
     const key = inp.dataset.hudColor;
     const val = /^#[0-9a-fA-F]{6}$/.test(cc[key] || '') ? cc[key] : hudColorDefaults[key];
     if (document.activeElement !== inp) inp.value = val;
+    const hexEl = document.querySelector(`[data-hud-hex="${key}"]`);
+    if (hexEl) hexEl.textContent = val;
   });
+
+  // Render Saved Pro HUD Color Presets
+  const presetList = Array.isArray(hud.colorPresets) ? hud.colorPresets : [];
+  const activePresetId = hud.activeColorPresetId || '';
+  const updateBtn = document.getElementById('btnHudUpdatePreset');
+  if (updateBtn) updateBtn.disabled = !activePresetId || !presetList.some((p) => p.id === activePresetId);
+  const presetBox = document.getElementById('hudColorPresetList');
+  if (presetBox) {
+    if (!presetList.length) {
+      presetBox.innerHTML = '<span class="hud-preset-empty">Belum ada preset tersimpan. Atur warna lalu klik Simpan Preset.</span>';
+    } else {
+      presetBox.innerHTML = presetList
+        .map((p) => {
+          const pc = p.colors || {};
+          const active = p.id === activePresetId && isCustomCol;
+          const sw = [pc.accent || '#e5192d', pc.sideBlueAccent || pc.accent || '#e5192d', pc.wingBgTop || '#0d0e11', pc.seasonBg || pc.accent || '#e5192d'];
+          return `
+            <div class="hud-preset-chip ${active ? 'is-active' : ''}">
+              <span class="hud-preset-swatches">${sw.map((c) => `<span class="hud-preset-dot" style="background:${escapeHtml(c)};"></span>`).join('')}</span>
+              <button type="button" class="hud-preset-name" data-hud-preset-apply="${escapeHtml(p.id)}" title="Terapkan preset">${escapeHtml(p.name)}</button>
+              <button type="button" class="btn btn-xs" style="padding:1px 5px;" data-hud-preset-rename="${escapeHtml(p.id)}" title="Ganti nama">✎</button>
+              <button type="button" class="btn btn-xs btn-danger" style="padding:1px 5px;" data-hud-preset-del="${escapeHtml(p.id)}" title="Hapus preset">🗑</button>
+            </div>`;
+        })
+        .join('');
+    }
+  }
 
   setInputSafe('hudShowGoldDiffBar', hud.showGoldDiffBar !== false);
   setInputSafe('hudShowObjectiveTimers', hud.showObjectiveTimers !== false);
@@ -4274,50 +4329,111 @@ function bindEvents() {
     api('/api/ingame-hud', 'PATCH', { logoLayout: e.target.value });
   });
 
-  // Detailed Per-Part Pro HUD Color Customization (debounced for smooth dragging)
+  // Detailed 42-Zone Per-Part Pro HUD Color Customization & Preset Manager
+  const makeHudPalette = (ov = {}) => ({
+    useGradient: false,
+    gradientAngle: 120,
+    slashOpacity: 18,
+    accent: '#e5192d',
+    accent2: '#f97316',
+    accentBottom: '#e5192d',
+    onAccent: '#ffffff',
+    sideBlueAccent: '#e5192d',
+    sideRedAccent: '#e5192d',
+    sideBlueBottom: '#e5192d',
+    sideRedBottom: '#e5192d',
+    logoBg: '#070709',
+    frameBorder: '#2a2c32',
+    centerBg: '#070709',
+    clockBg: '#e5192d',
+    clockText: '#ffffff',
+    telemetryBg: '#070709',
+    goldText: '#ffffff',
+    telemetryLabel: '#b8b8be',
+    telemetryIcon: '#ffffff',
+    wingBgTop: '#0d0e11',
+    wingBgBottom: '#090a0c',
+    slashColor: '#e5192d',
+    teamNameColor: '#ffffff',
+    killBg: '#141518',
+    killText: '#ffffff',
+    pipActive: '#ffffff',
+    pipInactive: '#3a3b40',
+    seasonBg: '#e5192d',
+    seasonText: '#ffffff',
+    stageBg: '#070709',
+    dayText: '#b8b8be',
+    stageText: '#ffffff',
+    sponsorBg: '#070709',
+    goldLeadBg: '#08090b',
+    goldLeadText: '#ffffff',
+    goldLeadValBg: '#e5192d',
+    goldLeadValText: '#ffffff',
+    metaBg: '#08090b',
+    metaText: '#ffffff',
+    liveDotColor: '#e5192d',
+    casterTagBg: '#e5192d',
+    casterTagText: '#ffffff',
+    casterNameBg: '#08090b',
+    casterNameText: '#ffffff',
+    bgDeep: '#070709',
+    bgSub: '#08090b',
+    text: '#ffffff',
+    muted: '#b8b8be',
+    ...ov
+  });
   const HUD_PRESET_PALETTES = {
-    crimson: {
-      useGradient: false,
-      gradientAngle: 120,
-      slashOpacity: 18,
-      accent: '#e5192d',
-      accent2: '#f97316',
-      accentBottom: '#e5192d',
-      onAccent: '#ffffff',
-      bgDeep: '#070709',
-      sponsorBg: '#070709',
-      killBg: '#141518',
-      bgSub: '#08090b',
-      wingBgTop: '#0d0e11',
-      wingBgBottom: '#090a0c',
-      slashColor: '#e5192d',
-      frameBorder: '#2a2c32',
-      text: '#ffffff',
-      muted: '#b8b8be',
-      pipActive: '#ffffff',
-      pipInactive: '#3a3b40'
-    },
-    gold: {
+    crimson: makeHudPalette(),
+    gold: makeHudPalette({
       useGradient: true,
-      gradientAngle: 120,
-      slashOpacity: 18,
       accent: '#d97706',
       accent2: '#facc15',
       accentBottom: '#d97706',
       onAccent: '#111111',
-      bgDeep: '#070709',
-      sponsorBg: '#070709',
-      killBg: '#141518',
-      bgSub: '#08090b',
+      sideBlueAccent: '#d97706',
+      sideRedAccent: '#d97706',
+      sideBlueBottom: '#d97706',
+      sideRedBottom: '#d97706',
+      clockBg: '#d97706',
+      clockText: '#111111',
+      seasonBg: '#d97706',
+      seasonText: '#111111',
+      goldLeadValBg: '#d97706',
+      goldLeadValText: '#111111',
+      liveDotColor: '#facc15',
+      casterTagBg: '#d97706',
+      casterTagText: '#111111',
       wingBgTop: '#0e0d0b',
       wingBgBottom: '#090807',
       slashColor: '#f59e0b',
       frameBorder: '#3f341c',
-      text: '#ffffff',
+      telemetryLabel: '#c5bfb0',
+      dayText: '#c5bfb0',
       muted: '#c5bfb0',
-      pipActive: '#ffffff',
       pipInactive: '#3c3a35'
-    }
+    }),
+    blueRed: makeHudPalette({
+      accent: '#64748b',
+      accentBottom: '#facc15',
+      sideBlueAccent: '#0ea5e9',
+      sideBlueBottom: '#0ea5e9',
+      sideRedAccent: '#e11d48',
+      sideRedBottom: '#e11d48',
+      clockBg: '#e11d48',
+      seasonBg: '#0ea5e9',
+      goldLeadValBg: '#0ea5e9',
+      casterTagBg: '#e11d48',
+      liveDotColor: '#ef4444',
+      frameBorder: '#334155',
+      wingBgTop: '#0f172a',
+      wingBgBottom: '#090d16',
+      logoBg: '#090d16',
+      centerBg: '#090d16',
+      telemetryBg: '#090d16',
+      stageBg: '#090d16',
+      sponsorBg: '#090d16',
+      bgDeep: '#090d16'
+    })
   };
   let hudColorTimer = null;
   let hudColorPending = {};
@@ -4332,7 +4448,10 @@ function bindEvents() {
   };
   document.querySelectorAll('[data-hud-color]').forEach((inp) => {
     inp.addEventListener('input', () => {
-      queueHudColorPatch({ [inp.dataset.hudColor]: inp.value });
+      const key = inp.dataset.hudColor;
+      const hexEl = document.querySelector(`[data-hud-hex="${key}"]`);
+      if (hexEl) hexEl.textContent = inp.value;
+      queueHudColorPatch({ [key]: inp.value });
     });
   });
   document.getElementById('hudColUseGradient').addEventListener('change', (e) => {
@@ -4350,11 +4469,15 @@ function bindEvents() {
   });
   document.getElementById('btnHudCopyCrimson').onclick = async () => {
     await api('/api/ingame-hud', 'PATCH', { accentStyle: 'custom', customColors: HUD_PRESET_PALETTES.crimson });
-    toast('Palet dasar disalin dari Pro Crimson & diaktifkan ke mode Kustom');
+    toast('Palet dasar disalin dari Pro Crimson');
   };
   document.getElementById('btnHudCopyGold').onclick = async () => {
     await api('/api/ingame-hud', 'PATCH', { accentStyle: 'custom', customColors: HUD_PRESET_PALETTES.gold });
-    toast('Palet dasar disalin dari Championship Gold & diaktifkan ke mode Kustom');
+    toast('Palet dasar disalin dari Championship Gold');
+  };
+  document.getElementById('btnHudCopyBlueRed').onclick = async () => {
+    await api('/api/ingame-hud', 'PATCH', { accentStyle: 'custom', customColors: HUD_PRESET_PALETTES.blueRed });
+    toast('Palet Blue vs Red diterapkan ke mode Kustom');
   };
   document.getElementById('btnHudCopyTheme').onclick = async () => {
     const tc = appState?.activeProfile?.colors || {};
@@ -4362,23 +4485,93 @@ function bindEvents() {
     const acc2 = /^#[0-9a-fA-F]{6}$/.test(tc.brAccent2 || '') ? tc.brAccent2 : acc;
     await api('/api/ingame-hud', 'PATCH', {
       accentStyle: 'custom',
-      customColors: {
-        ...HUD_PRESET_PALETTES.crimson,
+      customColors: makeHudPalette({
         useGradient: (tc.accentMode || 'solid') !== 'solid',
         gradientAngle: Number(tc.gradientAngle) || 120,
         accent: acc,
         accent2: acc2,
         accentBottom: acc,
-        slashColor: acc,
-        onAccent: '#ffffff'
-      }
+        sideBlueAccent: acc,
+        sideRedAccent: acc,
+        sideBlueBottom: acc,
+        sideRedBottom: acc,
+        clockBg: acc,
+        seasonBg: acc,
+        goldLeadValBg: acc,
+        liveDotColor: acc,
+        casterTagBg: acc,
+        slashColor: acc
+      })
     });
-    toast('Palet dasar disalin dari Tema Profil aktif & diaktifkan ke mode Kustom');
+    toast('Palet dasar disalin dari Tema Profil aktif');
   };
   document.getElementById('btnHudResetColors').onclick = async () => {
     await api('/api/ingame-hud', 'PATCH', { accentStyle: 'custom', customColors: HUD_PRESET_PALETTES.crimson });
     toast('Warna kustom Pro HUD direset ke default Crimson & Obsidian');
   };
+
+  // Saved Color Preset CRUD
+  document.getElementById('btnHudSavePreset').onclick = async () => {
+    const inp = document.getElementById('hudPresetNameInput');
+    const name = String(inp?.value || '').trim();
+    if (!name) {
+      toast('Masukkan nama preset terlebih dahulu');
+      inp?.focus();
+      return;
+    }
+    const res = await api('/api/ingame-hud/color-presets', 'POST', { name });
+    if (res && inp) inp.value = '';
+    if (res) toast(`Preset warna "${name}" disimpan!`);
+  };
+  document.getElementById('btnHudUpdatePreset').onclick = async () => {
+    const id = appState?.ingameHud?.activeColorPresetId || '';
+    const preset = (appState?.ingameHud?.colorPresets || []).find((p) => p.id === id);
+    if (!id || !preset) return;
+    const res = await api(`/api/ingame-hud/color-presets/${id}`, 'PATCH', { useCurrent: true });
+    if (res) toast(`Preset "${preset.name}" diperbarui dengan warna saat ini`);
+  };
+  document.getElementById('hudColorPresetList').addEventListener('click', async (e) => {
+    const applyBtn = e.target.closest('[data-hud-preset-apply]');
+    if (applyBtn) {
+      const id = applyBtn.dataset.hudPresetApply;
+      const res = await api(`/api/ingame-hud/color-presets/${id}/apply`, 'POST', {});
+      if (res) toast(`Preset "${applyBtn.textContent.trim()}" diterapkan`);
+      return;
+    }
+    const renBtn = e.target.closest('[data-hud-preset-rename]');
+    if (renBtn) {
+      const id = renBtn.dataset.hudPresetRename;
+      const cur = (appState?.ingameHud?.colorPresets || []).find((p) => p.id === id);
+      if (!cur) return;
+      const next = await obsPrompt({
+        title: 'Ganti Nama Preset Warna',
+        label: 'Nama Preset',
+        defaultValue: cur.name,
+        confirmLabel: 'Simpan'
+      });
+      if (next && next.trim()) {
+        await api(`/api/ingame-hud/color-presets/${id}`, 'PATCH', { name: next.trim() });
+        toast('Nama preset diperbarui');
+      }
+      return;
+    }
+    const delBtn = e.target.closest('[data-hud-preset-del]');
+    if (delBtn) {
+      const id = delBtn.dataset.hudPresetDel;
+      const cur = (appState?.ingameHud?.colorPresets || []).find((p) => p.id === id);
+      if (!cur) return;
+      const ok = await obsConfirm({
+        title: 'Hapus Preset Warna',
+        message: `Hapus preset "${cur.name}" dari daftar? Warna aktif saat ini tetap aman.`,
+        confirmLabel: 'Hapus',
+        danger: true
+      });
+      if (ok) {
+        await api(`/api/ingame-hud/color-presets/${id}`, 'DELETE');
+        toast(`Preset "${cur.name}" dihapus`);
+      }
+    }
+  });
 
   document.getElementById('hudShowGoldDiffBar').addEventListener('change', (e) => {
     api('/api/ingame-hud', 'PATCH', { showGoldDiffBar: e.target.checked });

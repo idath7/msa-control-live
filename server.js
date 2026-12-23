@@ -32,6 +32,10 @@ const {
 } = require('./src/draftEngine');
 const {
   applyIngameHudPatch,
+  saveHudColorPreset,
+  updateHudColorPreset,
+  applyHudColorPreset,
+  deleteHudColorPreset,
   applyIngameTelemetry,
   triggerIngameEvent,
   applyIngameTimer,
@@ -39,7 +43,7 @@ const {
   tickIngameHud
 } = require('./src/ingameHudEngine');
 
-const SERVER_VERSION = '20261224-wec13';
+const SERVER_VERSION = '20261224-wec14';
 
 const PORT = Number(process.env.PORT) || 3456;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -1226,6 +1230,58 @@ async function handleApi(req, res, parsedUrl) {
       applyIngameHudPatch(s.ingameHud, body);
     });
     sendJson(res, 200, state);
+    return;
+  }
+
+  // Pro HUD Saved Color Presets (Save / Update / Apply / Delete)
+  if (pathname === '/api/ingame-hud/color-presets' && method === 'POST') {
+    let preset = null;
+    try {
+      const state = store.mutate((s) => {
+        preset = saveHudColorPreset(s.ingameHud, body);
+      });
+      sendJson(res, 201, { ...state, createdPreset: preset });
+    } catch (err) {
+      sendJson(res, err.statusCode || 400, { error: err.message });
+    }
+    return;
+  }
+
+  const hudPresetApplyMatch = pathname.match(/^\/api\/ingame-hud\/color-presets\/([a-zA-Z0-9_-]+)\/apply$/);
+  if (hudPresetApplyMatch && method === 'POST') {
+    try {
+      const state = store.mutate((s) => {
+        applyHudColorPreset(s.ingameHud, hudPresetApplyMatch[1]);
+      });
+      sendJson(res, 200, state);
+    } catch (err) {
+      sendJson(res, err.statusCode || 404, { error: err.message });
+    }
+    return;
+  }
+
+  const hudPresetMatch = pathname.match(/^\/api\/ingame-hud\/color-presets\/([a-zA-Z0-9_-]+)$/);
+  if (hudPresetMatch && method === 'PATCH') {
+    try {
+      const state = store.mutate((s) => {
+        updateHudColorPreset(s.ingameHud, hudPresetMatch[1], body);
+      });
+      sendJson(res, 200, state);
+    } catch (err) {
+      sendJson(res, err.statusCode || 400, { error: err.message });
+    }
+    return;
+  }
+
+  if (hudPresetMatch && method === 'DELETE') {
+    try {
+      const state = store.mutate((s) => {
+        deleteHudColorPreset(s.ingameHud, hudPresetMatch[1]);
+      });
+      sendJson(res, 200, state);
+    } catch (err) {
+      sendJson(res, err.statusCode || 404, { error: err.message });
+    }
     return;
   }
 

@@ -90,22 +90,59 @@ function createDefaultHudCustomColors() {
     useGradient: false,
     gradientAngle: 120,
     slashOpacity: 18,
+    // Grup 1: Aksen, Gradasi & Sisi
     accent: '#e5192d',
     accent2: '#f97316',
     accentBottom: '#e5192d',
     onAccent: '#ffffff',
-    bgDeep: '#070709',
-    sponsorBg: '#070709',
-    killBg: '#141518',
-    bgSub: '#08090b',
+    sideBlueAccent: '#e5192d',
+    sideRedAccent: '#e5192d',
+    sideBlueBottom: '#e5192d',
+    sideRedBottom: '#e5192d',
+    // Grup 2: Logo, Tengah & Jam
+    logoBg: '#070709',
+    frameBorder: '#2a2c32',
+    centerBg: '#070709',
+    clockBg: '#e5192d',
+    clockText: '#ffffff',
+    // Grup 3: Telemetri (Gold & Objektif)
+    telemetryBg: '#070709',
+    goldText: '#ffffff',
+    telemetryLabel: '#b8b8be',
+    telemetryIcon: '#ffffff',
+    // Grup 4: Sayap Tim, Nama, Kill & Pips
     wingBgTop: '#0d0e11',
     wingBgBottom: '#090a0c',
     slashColor: '#e5192d',
-    frameBorder: '#2a2c32',
-    text: '#ffffff',
-    muted: '#b8b8be',
+    teamNameColor: '#ffffff',
+    killBg: '#141518',
+    killText: '#ffffff',
     pipActive: '#ffffff',
-    pipInactive: '#3a3b40'
+    pipInactive: '#3a3b40',
+    // Grup 5: Season, Hari/Babak & Sponsor
+    seasonBg: '#e5192d',
+    seasonText: '#ffffff',
+    stageBg: '#070709',
+    dayText: '#b8b8be',
+    stageText: '#ffffff',
+    sponsorBg: '#070709',
+    // Grup 6: Gold Lead, Meta & Casters
+    goldLeadBg: '#08090b',
+    goldLeadText: '#ffffff',
+    goldLeadValBg: '#e5192d',
+    goldLeadValText: '#ffffff',
+    metaBg: '#08090b',
+    metaText: '#ffffff',
+    liveDotColor: '#e5192d',
+    casterTagBg: '#e5192d',
+    casterTagText: '#ffffff',
+    casterNameBg: '#08090b',
+    casterNameText: '#ffffff',
+    // Legacy aliases (backwards compatibility)
+    bgDeep: '#070709',
+    bgSub: '#08090b',
+    text: '#ffffff',
+    muted: '#b8b8be'
   };
 }
 
@@ -115,6 +152,8 @@ function createDefaultIngameHud() {
     layoutMode: 'mlbb-pro', // 'mlbb-pro' (MPL Top Bar Penuh) | 'classic-plus' (Header MSA + Timer/Popup) | 'classic'
     accentStyle: 'esports-crimson', // 'esports-crimson' | 'mpl-gold' | 'theme' | 'custom'
     customColors: createDefaultHudCustomColors(),
+    colorPresets: [], // [{ id, name, updatedAt, colors }]
+    activeColorPresetId: '',
     logoLayout: 'oversized', // 'oversized' (Logo besar naik samping Gold) | 'inline' (Klasik di dalam sayap)
     showDraftStrip: false, // Default OFF (sesuai MPL asli: Spectator MLBB sudah menampilkan bar 5v5 hero di sisi kiri/kanan)
     showGoldDiffBar: true,
@@ -527,5 +566,6 @@ module.exports = {
   createDefaultDraft,
   createDefaultDraftPicks,
   createDefaultDraftBans,
-  createDefaultIngameHud
+  createDefaultIngameHud,
+  createDefaultHudCustomColors
 };

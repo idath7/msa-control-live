@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS In-Game Overlay</title>
   <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-weight1" />
-  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261224-wec13" />
+  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261224-wec14" />
 </head>
 <body data-scene="ingame">
   <div class="stage-1080" id="stage">
@@ -673,20 +673,54 @@
       '--pro-accent-fill',
       '--pro-accent-bottom',
       '--pro-on-accent',
+      '--pro-side-blue-accent',
+      '--pro-side-red-accent',
+      '--pro-side-blue-bottom',
+      '--pro-side-red-bottom',
       '--pro-slash-color',
       '--pro-wing-bg-l',
       '--pro-wing-bg-r',
       '--pro-bg-deep',
+      '--pro-logo-bg',
+      '--pro-center-bg',
+      '--pro-telemetry-bg',
+      '--pro-gold-text',
+      '--pro-telemetry-label',
+      '--pro-telemetry-icon',
+      '--pro-team-text',
+      '--pro-kill-bg',
+      '--pro-kill-text',
+      '--pro-clock-bg',
+      '--pro-clock-text',
+      '--pro-season-bg',
+      '--pro-season-text',
+      '--pro-stage-bg',
+      '--pro-day-text',
+      '--pro-stage-text',
       '--pro-sponsor-bg',
       '--pro-sponsor-text',
       '--pro-bg-sub',
-      '--pro-kill-bg',
+      '--pro-gold-lead-bg',
+      '--pro-gold-lead-text',
+      '--pro-gold-lead-val-bg',
+      '--pro-gold-lead-val-text',
+      '--pro-meta-bg',
+      '--pro-meta-text',
+      '--pro-live-dot',
+      '--pro-caster-tag-bg',
+      '--pro-caster-tag-text',
+      '--pro-caster-name-bg',
+      '--pro-caster-name-text',
       '--pro-frame-border',
       '--pro-text',
       '--pro-muted',
       '--pro-pip-on',
       '--pro-pip-off'
     ];
+
+    function validHex(val, fallback) {
+      return /^#[0-9a-fA-F]{6}$/.test(String(val || '').trim()) ? String(val).trim() : fallback;
+    }
 
     function hexToRgba(hex, alpha) {
       const m = /^#([0-9a-fA-F]{6})$/.exec(String(hex || '').trim());
@@ -711,35 +745,76 @@
         return;
       }
       const cc = hud.customColors || {};
-      const accent = /^#[0-9a-fA-F]{6}$/.test(cc.accent || '') ? cc.accent : '#e5192d';
-      const accent2 = /^#[0-9a-fA-F]{6}$/.test(cc.accent2 || '') ? cc.accent2 : '#f97316';
-      const accentBottom = /^#[0-9a-fA-F]{6}$/.test(cc.accentBottom || '') ? cc.accentBottom : accent;
+      const accent = validHex(cc.accent, '#e5192d');
+      const accent2 = validHex(cc.accent2, '#f97316');
+      const accentBottom = validHex(cc.accentBottom, accent);
+      const onAccent = validHex(cc.onAccent, '#ffffff');
+      const bgDeep = validHex(cc.bgDeep, '#070709');
+      const bgSub = validHex(cc.bgSub, '#08090b');
+      const textCol = validHex(cc.text, '#ffffff');
+      const mutedCol = validHex(cc.muted, '#b8b8be');
+
       const angle = Number.isFinite(Number(cc.gradientAngle)) ? Math.max(0, Math.min(360, Number(cc.gradientAngle))) : 120;
       const slashAlpha = Math.max(0, Math.min(60, Number.isFinite(Number(cc.slashOpacity)) ? Number(cc.slashOpacity) : 18)) / 100;
-      const wingTop = /^#[0-9a-fA-F]{6}$/.test(cc.wingBgTop || '') ? cc.wingBgTop : '#0d0e11';
-      const wingBot = /^#[0-9a-fA-F]{6}$/.test(cc.wingBgBottom || '') ? cc.wingBgBottom : '#090a0c';
-      const slashRgba = hexToRgba(cc.slashColor || accent, slashAlpha.toFixed(3));
-      const bgDeep = /^#[0-9a-fA-F]{6}$/.test(cc.bgDeep || '') ? cc.bgDeep : '#070709';
+      const accentFill = cc.useGradient ? `linear-gradient(${angle}deg, ${accent} 0%, ${accent2} 100%)` : accent;
+      const pickFill = (raw) => {
+        const c = validHex(raw, accent);
+        return cc.useGradient && c.toLowerCase() === accent.toLowerCase() ? accentFill : c;
+      };
 
-      proHud.style.setProperty('--pro-accent', accent);
-      proHud.style.setProperty('--pro-accent-fill', cc.useGradient ? `linear-gradient(${angle}deg, ${accent} 0%, ${accent2} 100%)` : accent);
-      proHud.style.setProperty('--pro-accent-bottom', accentBottom);
-      proHud.style.setProperty('--pro-on-accent', /^#[0-9a-fA-F]{6}$/.test(cc.onAccent || '') ? cc.onAccent : '#ffffff');
-      proHud.style.setProperty('--pro-slash-color', slashRgba);
-      proHud.style.setProperty('--pro-wing-bg-l', `linear-gradient(68deg, transparent 42%, ${slashRgba} 42.3%, ${slashRgba} 49.5%, transparent 49.8%), linear-gradient(180deg, ${wingTop} 0%, ${wingBot} 100%)`);
-      proHud.style.setProperty('--pro-wing-bg-r', `linear-gradient(292deg, transparent 42%, ${slashRgba} 42.3%, ${slashRgba} 49.5%, transparent 49.8%), linear-gradient(180deg, ${wingTop} 0%, ${wingBot} 100%)`);
-      const sponsorBg = /^#[0-9a-fA-F]{6}$/.test(cc.sponsorBg || '') ? cc.sponsorBg : bgDeep;
-      const textCol = /^#[0-9a-fA-F]{6}$/.test(cc.text || '') ? cc.text : '#ffffff';
-      proHud.style.setProperty('--pro-bg-deep', bgDeep);
-      proHud.style.setProperty('--pro-sponsor-bg', sponsorBg);
-      proHud.style.setProperty('--pro-sponsor-text', isLightHex(sponsorBg) ? '#111827' : textCol);
-      proHud.style.setProperty('--pro-kill-bg', /^#[0-9a-fA-F]{6}$/.test(cc.killBg || '') ? cc.killBg : '#141518');
-      proHud.style.setProperty('--pro-bg-sub', /^#[0-9a-fA-F]{6}$/.test(cc.bgSub || '') ? cc.bgSub : '#08090b');
-      proHud.style.setProperty('--pro-frame-border', /^#[0-9a-fA-F]{6}$/.test(cc.frameBorder || '') ? cc.frameBorder : '#2a2c32');
-      proHud.style.setProperty('--pro-text', textCol);
-      proHud.style.setProperty('--pro-muted', /^#[0-9a-fA-F]{6}$/.test(cc.muted || '') ? cc.muted : '#b8b8be');
-      proHud.style.setProperty('--pro-pip-on', /^#[0-9a-fA-F]{6}$/.test(cc.pipActive || '') ? cc.pipActive : '#ffffff');
-      proHud.style.setProperty('--pro-pip-off', /^#[0-9a-fA-F]{6}$/.test(cc.pipInactive || '') ? cc.pipInactive : '#3a3b40');
+      const wingTop = validHex(cc.wingBgTop, '#0d0e11');
+      const wingBot = validHex(cc.wingBgBottom, '#090a0c');
+      const slashRgba = hexToRgba(validHex(cc.slashColor, accent), slashAlpha.toFixed(3));
+      const sponsorBg = validHex(cc.sponsorBg, bgDeep);
+
+      const s = proHud.style;
+      s.setProperty('--pro-accent', accent);
+      s.setProperty('--pro-accent-fill', accentFill);
+      s.setProperty('--pro-accent-bottom', accentBottom);
+      s.setProperty('--pro-on-accent', onAccent);
+      s.setProperty('--pro-side-blue-accent', validHex(cc.sideBlueAccent, accent));
+      s.setProperty('--pro-side-red-accent', validHex(cc.sideRedAccent, accent));
+      s.setProperty('--pro-side-blue-bottom', validHex(cc.sideBlueBottom, accentBottom));
+      s.setProperty('--pro-side-red-bottom', validHex(cc.sideRedBottom, accentBottom));
+      s.setProperty('--pro-slash-color', slashRgba);
+      s.setProperty('--pro-wing-bg-l', `linear-gradient(68deg, transparent 42%, ${slashRgba} 42.3%, ${slashRgba} 49.5%, transparent 49.8%), linear-gradient(180deg, ${wingTop} 0%, ${wingBot} 100%)`);
+      s.setProperty('--pro-wing-bg-r', `linear-gradient(292deg, transparent 42%, ${slashRgba} 42.3%, ${slashRgba} 49.5%, transparent 49.8%), linear-gradient(180deg, ${wingTop} 0%, ${wingBot} 100%)`);
+      s.setProperty('--pro-bg-deep', bgDeep);
+      s.setProperty('--pro-logo-bg', validHex(cc.logoBg, bgDeep));
+      s.setProperty('--pro-center-bg', validHex(cc.centerBg, bgDeep));
+      s.setProperty('--pro-telemetry-bg', validHex(cc.telemetryBg, bgDeep));
+      s.setProperty('--pro-gold-text', validHex(cc.goldText, textCol));
+      s.setProperty('--pro-telemetry-label', validHex(cc.telemetryLabel, mutedCol));
+      s.setProperty('--pro-telemetry-icon', validHex(cc.telemetryIcon, textCol));
+      s.setProperty('--pro-team-text', validHex(cc.teamNameColor, textCol));
+      s.setProperty('--pro-kill-bg', validHex(cc.killBg, '#141518'));
+      s.setProperty('--pro-kill-text', validHex(cc.killText, textCol));
+      s.setProperty('--pro-clock-bg', pickFill(cc.clockBg));
+      s.setProperty('--pro-clock-text', validHex(cc.clockText, onAccent));
+      s.setProperty('--pro-season-bg', pickFill(cc.seasonBg));
+      s.setProperty('--pro-season-text', validHex(cc.seasonText, onAccent));
+      s.setProperty('--pro-stage-bg', validHex(cc.stageBg, bgDeep));
+      s.setProperty('--pro-day-text', validHex(cc.dayText, mutedCol));
+      s.setProperty('--pro-stage-text', validHex(cc.stageText, textCol));
+      s.setProperty('--pro-sponsor-bg', sponsorBg);
+      s.setProperty('--pro-sponsor-text', isLightHex(sponsorBg) ? '#111827' : textCol);
+      s.setProperty('--pro-bg-sub', bgSub);
+      s.setProperty('--pro-gold-lead-bg', validHex(cc.goldLeadBg, bgSub));
+      s.setProperty('--pro-gold-lead-text', validHex(cc.goldLeadText, textCol));
+      s.setProperty('--pro-gold-lead-val-bg', pickFill(cc.goldLeadValBg));
+      s.setProperty('--pro-gold-lead-val-text', validHex(cc.goldLeadValText, onAccent));
+      s.setProperty('--pro-meta-bg', validHex(cc.metaBg, bgSub));
+      s.setProperty('--pro-meta-text', validHex(cc.metaText, textCol));
+      s.setProperty('--pro-live-dot', validHex(cc.liveDotColor, accent));
+      s.setProperty('--pro-caster-tag-bg', pickFill(cc.casterTagBg));
+      s.setProperty('--pro-caster-tag-text', validHex(cc.casterTagText, onAccent));
+      s.setProperty('--pro-caster-name-bg', validHex(cc.casterNameBg, bgSub));
+      s.setProperty('--pro-caster-name-text', validHex(cc.casterNameText, textCol));
+      s.setProperty('--pro-frame-border', validHex(cc.frameBorder, '#2a2c32'));
+      s.setProperty('--pro-text', textCol);
+      s.setProperty('--pro-muted', mutedCol);
+      s.setProperty('--pro-pip-on', validHex(cc.pipActive, '#ffffff'));
+      s.setProperty('--pro-pip-off', validHex(cc.pipInactive, '#3a3b40'));
     }
 
     function renderMlbbGameplayHud(state, { nameA, nameB, logoAHtml, logoBHtml, maxPips, scoreA, scoreB, scoreboardShown, useCustom }) {

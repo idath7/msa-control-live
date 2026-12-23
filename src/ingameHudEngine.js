@@ -1,6 +1,7 @@
 'use strict';
 
-const { createDefaultIngameHud } = require('./defaultData');
+const crypto = require('crypto');
+const { createDefaultIngameHud, createDefaultHudCustomColors } = require('./defaultData');
 
 const VALID_LAYOUTS = new Set(['classic', 'classic-plus', 'mlbb-pro']);
 const VALID_EVENTS = new Set([
@@ -126,48 +127,163 @@ const HUD_COLOR_KEYS = [
   'accent2',
   'accentBottom',
   'onAccent',
-  'bgDeep',
-  'sponsorBg',
-  'killBg',
-  'bgSub',
+  'sideBlueAccent',
+  'sideRedAccent',
+  'sideBlueBottom',
+  'sideRedBottom',
+  'logoBg',
+  'frameBorder',
+  'centerBg',
+  'clockBg',
+  'clockText',
+  'telemetryBg',
+  'goldText',
+  'telemetryLabel',
+  'telemetryIcon',
   'wingBgTop',
   'wingBgBottom',
   'slashColor',
-  'frameBorder',
-  'text',
-  'muted',
+  'teamNameColor',
+  'killBg',
+  'killText',
   'pipActive',
-  'pipInactive'
+  'pipInactive',
+  'seasonBg',
+  'seasonText',
+  'stageBg',
+  'dayText',
+  'stageText',
+  'sponsorBg',
+  'goldLeadBg',
+  'goldLeadText',
+  'goldLeadValBg',
+  'goldLeadValText',
+  'metaBg',
+  'metaText',
+  'liveDotColor',
+  'casterTagBg',
+  'casterTagText',
+  'casterNameBg',
+  'casterNameText',
+  // Legacy aliases
+  'bgDeep',
+  'bgSub',
+  'text',
+  'muted'
 ];
 
+function sanitizeHudColors(input, base = null) {
+  const defaults = createDefaultHudCustomColors();
+  const out = { ...defaults, ...(base && typeof base === 'object' ? base : {}) };
+  if (!input || typeof input !== 'object') return out;
+  if (typeof input.useGradient === 'boolean') out.useGradient = input.useGradient;
+  if (input.gradientAngle !== undefined) {
+    out.gradientAngle = clampInt(input.gradientAngle, 0, 360, out.gradientAngle ?? 120);
+  }
+  if (input.slashOpacity !== undefined) {
+    out.slashOpacity = clampInt(input.slashOpacity, 0, 60, out.slashOpacity ?? 18);
+  }
+  for (const key of HUD_COLOR_KEYS) {
+    if (typeof input[key] === 'string' && HEX_COLOR_RE.test(input[key].trim())) {
+      out[key] = input[key].trim().toLowerCase();
+    }
+  }
+  return out;
+}
+
+function ensureHudColorPresets(hud) {
+  if (!Array.isArray(hud.colorPresets)) hud.colorPresets = [];
+  if (typeof hud.activeColorPresetId !== 'string') hud.activeColorPresetId = '';
+}
+
+function saveHudColorPreset(hud, body = {}) {
+  ensureHudColorPresets(hud);
+  const name = String(body.name || '').trim().slice(0, 40);
+  if (!name) throw new Error('Nama preset warna wajib diisi.');
+  if (hud.colorPresets.length >= 30) throw new Error('Maksimal 30 preset warna Pro HUD tersimpan.');
+  const dup = hud.colorPresets.find((p) => String(p.name || '').toLowerCase() === name.toLowerCase());
+  if (dup) throw new Error(`Preset warna "${name}" sudah ada.`);
+
+  const colors = sanitizeHudColors(body.colors, hud.customColors);
+  const id = `hp-${crypto.randomBytes(4).toString('hex')}`;
+  const preset = { id, name, updatedAt: Date.now(), colors };
+  hud.colorPresets.push(preset);
+  hud.customColors = { ...colors };
+  hud.accentStyle = 'custom';
+  hud.activeColorPresetId = id;
+  return preset;
+}
+
+function updateHudColorPreset(hud, id, body = {}) {
+  ensureHudColorPresets(hud);
+  const preset = hud.colorPresets.find((p) => p.id === id);
+  if (!preset) {
+    const err = new Error('Preset warna tidak ditemukan.');
+    err.statusCode = 404;
+    throw err;
+  }
+  if (typeof body.name === 'string') {
+    const nextName = body.name.trim().slice(0, 40);
+    if (!nextName) throw new Error('Nama preset warna tidak boleh kosong.');
+    const dup = hud.colorPresets.find(
+      (p) => p.id !== id && String(p.name || '').toLowerCase() === nextName.toLowerCase()
+    );
+    if (dup) throw new Error(`Preset warna "${nextName}" sudah ada.`);
+    preset.name = nextName;
+  }
+  if (body.useCurrent) {
+    preset.colors = sanitizeHudColors(hud.customColors, preset.colors);
+  } else if (body.colors && typeof body.colors === 'object') {
+    preset.colors = sanitizeHudColors(body.colors, preset.colors);
+  }
+  preset.updatedAt = Date.now();
+  return preset;
+}
+
+function applyHudColorPreset(hud, id) {
+  ensureHudColorPresets(hud);
+  const preset = hud.colorPresets.find((p) => p.id === id);
+  if (!preset) {
+    const err = new Error('Preset warna tidak ditemukan.');
+    err.statusCode = 404;
+    throw err;
+  }
+  hud.customColors = sanitizeHudColors(preset.colors);
+  hud.accentStyle = 'custom';
+  hud.activeColorPresetId = preset.id;
+  return preset;
+}
+
+function deleteHudColorPreset(hud, id) {
+  ensureHudColorPresets(hud);
+  const idx = hud.colorPresets.findIndex((p) => p.id === id);
+  if (idx < 0) {
+    const err = new Error('Preset warna tidak ditemukan.');
+    err.statusCode = 404;
+    throw err;
+  }
+  const [removed] = hud.colorPresets.splice(idx, 1);
+  if (hud.activeColorPresetId === id) {
+    hud.activeColorPresetId = '';
+  }
+  return removed;
+}
+
 function applyIngameHudPatch(hud, body = {}) {
+  ensureHudColorPresets(hud);
   if (typeof body.enabled === 'boolean') hud.enabled = body.enabled;
   if (typeof body.layoutMode === 'string' && VALID_LAYOUTS.has(body.layoutMode)) {
     hud.layoutMode = body.layoutMode;
   }
   if (typeof body.accentStyle === 'string' && ['esports-crimson', 'mpl-gold', 'theme', 'custom'].includes(body.accentStyle)) {
     hud.accentStyle = body.accentStyle;
+    if (body.accentStyle !== 'custom') hud.activeColorPresetId = '';
   }
   if (typeof body.logoLayout === 'string' && ['oversized', 'inline'].includes(body.logoLayout)) {
     hud.logoLayout = body.logoLayout;
   }
   if (body.customColors && typeof body.customColors === 'object') {
-    if (!hud.customColors || typeof hud.customColors !== 'object') {
-      hud.customColors = {};
-    }
-    const cc = body.customColors;
-    if (typeof cc.useGradient === 'boolean') hud.customColors.useGradient = cc.useGradient;
-    if (cc.gradientAngle !== undefined) {
-      hud.customColors.gradientAngle = clampInt(cc.gradientAngle, 0, 360, hud.customColors.gradientAngle ?? 120);
-    }
-    if (cc.slashOpacity !== undefined) {
-      hud.customColors.slashOpacity = clampInt(cc.slashOpacity, 0, 60, hud.customColors.slashOpacity ?? 18);
-    }
-    for (const key of HUD_COLOR_KEYS) {
-      if (typeof cc[key] === 'string' && HEX_COLOR_RE.test(cc[key].trim())) {
-        hud.customColors[key] = cc[key].trim().toLowerCase();
-      }
-    }
+    hud.customColors = sanitizeHudColors(body.customColors, hud.customColors);
   }
   if (typeof body.showDraftStrip === 'boolean') hud.showDraftStrip = body.showDraftStrip;
   if (typeof body.showGoldDiffBar === 'boolean') hud.showGoldDiffBar = body.showGoldDiffBar;
@@ -534,6 +650,10 @@ module.exports = {
   formatGoldShort,
   getLiveElapsedSec,
   applyIngameHudPatch,
+  saveHudColorPreset,
+  updateHudColorPreset,
+  applyHudColorPreset,
+  deleteHudColorPreset,
   applyIngameTelemetry,
   triggerIngameEvent,
   applyIngameTimer,

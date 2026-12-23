@@ -1131,25 +1131,37 @@
                   </div>
                 </div>
 
-                <!-- CARD 1B: DETAILED PER-PART PRO HUD COLOR CUSTOMIZATION -->
+                <!-- CARD 1B: DETAILED PER-PART PRO HUD COLOR STUDIO & PRESETS -->
                 <div class="card" id="hudCustomColorsCard">
                   <div class="card-head compact-head">
                     <div class="card-title">
-                      <span>🎨 Kustomisasi Warna Pro HUD (Detail)</span>
+                      <span>🎨 Studio Warna Pro HUD (42 Zona)</span>
                       <span class="badge" id="hudCustomColorBadge">NONAKTIF</span>
                     </div>
-                    <div class="btn-row" style="gap:6px;">
-                      <button type="button" class="btn btn-xs" id="btnHudCopyCrimson">Salin Crimson</button>
-                      <button type="button" class="btn btn-xs" id="btnHudCopyGold">Salin Gold</button>
-                      <button type="button" class="btn btn-xs" id="btnHudCopyTheme">Salin Tema Aktif</button>
+                    <div class="btn-row" style="gap:6px; flex-wrap:wrap;">
+                      <button type="button" class="btn btn-xs" id="btnHudCopyCrimson">Crimson</button>
+                      <button type="button" class="btn btn-xs" id="btnHudCopyGold">Gold</button>
+                      <button type="button" class="btn btn-xs" id="btnHudCopyBlueRed">Blue vs Red</button>
+                      <button type="button" class="btn btn-xs" id="btnHudCopyTheme">Tema Aktif</button>
                       <button type="button" class="btn btn-xs" id="btnHudResetColors">↺ Reset</button>
                     </div>
                   </div>
                   <div class="field-hint" style="margin-bottom:10px;">
-                    Ubah warna mana pun di bawah untuk mengaktifkan mode <b>Kustomisasi Detail</b> secara otomatis (tidak mengubah warna overlay lain / preset tema).
+                    Simpan kombinasi warna sebagai <b>Preset</b> (tersinkron ke semua PC LAN). Mengubah warna mana pun otomatis mengaktifkan mode <b>Kustomisasi Detail</b> tanpa mengubah tema overlay lain.
                   </div>
 
-                  <div class="form-grid-3" style="margin-bottom:10px; align-items:end;">
+                  <!-- SAVED COLOR PRESETS -->
+                  <div style="font-size:11px; font-weight:700; letter-spacing:0.06em; opacity:0.75; margin-bottom:5px;">PRESET TERSIMPAN</div>
+                  <div class="hud-preset-bar">
+                    <input type="text" class="input" id="hudPresetNameInput" maxlength="40" placeholder="Nama preset baru (mis. Final Emas Hitam)" style="flex:1; min-width:190px; padding:6px 10px; font-size:12px;" />
+                    <button type="button" class="btn btn-sm btn-primary" id="btnHudSavePreset">💾 Simpan Preset</button>
+                    <button type="button" class="btn btn-sm" id="btnHudUpdatePreset" disabled>↻ Perbarui Aktif</button>
+                  </div>
+                  <div class="hud-preset-list" id="hudColorPresetList">
+                    <span class="hud-preset-empty">Belum ada preset tersimpan. Atur warna lalu klik Simpan Preset.</span>
+                  </div>
+
+                  <div class="form-grid-3" style="margin-bottom:8px; align-items:end;">
                     <div class="toggle-row" style="min-height:38px;">
                       <span class="toggle-label" style="font-size:12px;">Gradasi Aksen (Season/Jam/Caster)</span>
                       <label class="switch"><input type="checkbox" id="hudColUseGradient" /><span class="slider"></span></label>
@@ -1164,37 +1176,83 @@
                     </div>
                   </div>
 
-                  <div style="font-size:11px; font-weight:700; letter-spacing:0.06em; opacity:0.72; margin:8px 0 5px;">1. AKSEN &amp; GARIS</div>
-                  <div class="color-grid">
-                    <label class="color-item"><span>Aksen Atas &amp; Utama</span><input type="color" id="hudColAccent" data-hud-color="accent" /></label>
-                    <label class="color-item"><span>Akhir Gradasi</span><input type="color" id="hudColAccent2" data-hud-color="accent2" /></label>
-                    <label class="color-item"><span>Garis Bawah 6px</span><input type="color" id="hudColAccentBottom" data-hud-color="accentBottom" /></label>
-                    <label class="color-item"><span>Teks di Atas Aksen</span><input type="color" id="hudColOnAccent" data-hud-color="onAccent" /></label>
-                  </div>
+                  <details class="hud-color-group" open>
+                    <summary>1. Aksen, Gradasi &amp; Sisi Kiri/Kanan (8 zona)</summary>
+                    <div class="color-grid">
+                      <label class="color-item"><span>Aksen Atas &amp; Utama</span><small class="hud-color-hex" data-hud-hex="accent"></small><input type="color" id="hudColAccent" data-hud-color="accent" /></label>
+                      <label class="color-item"><span>Akhir Gradasi</span><small class="hud-color-hex" data-hud-hex="accent2"></small><input type="color" id="hudColAccent2" data-hud-color="accent2" /></label>
+                      <label class="color-item"><span>Garis Bawah 6px Umum</span><small class="hud-color-hex" data-hud-hex="accentBottom"></small><input type="color" id="hudColAccentBottom" data-hud-color="accentBottom" /></label>
+                      <label class="color-item"><span>Teks di Atas Aksen</span><small class="hud-color-hex" data-hud-hex="onAccent"></small><input type="color" id="hudColOnAccent" data-hud-color="onAccent" /></label>
+                      <label class="color-item"><span>Garis Atas Sisi Kiri</span><small class="hud-color-hex" data-hud-hex="sideBlueAccent"></small><input type="color" id="hudColSideBlueAccent" data-hud-color="sideBlueAccent" /></label>
+                      <label class="color-item"><span>Garis Atas Sisi Kanan</span><small class="hud-color-hex" data-hud-hex="sideRedAccent"></small><input type="color" id="hudColSideRedAccent" data-hud-color="sideRedAccent" /></label>
+                      <label class="color-item"><span>Garis Bawah Sisi Kiri</span><small class="hud-color-hex" data-hud-hex="sideBlueBottom"></small><input type="color" id="hudColSideBlueBottom" data-hud-color="sideBlueBottom" /></label>
+                      <label class="color-item"><span>Garis Bawah Sisi Kanan</span><small class="hud-color-hex" data-hud-hex="sideRedBottom"></small><input type="color" id="hudColSideRedBottom" data-hud-color="sideRedBottom" /></label>
+                    </div>
+                  </details>
 
-                  <div style="font-size:11px; font-weight:700; letter-spacing:0.06em; opacity:0.72; margin:10px 0 5px;">2. BACKGROUND MODUL</div>
-                  <div class="color-grid">
-                    <label class="color-item"><span>BG Utama (Logo/Tengah/Stage)</span><input type="color" id="hudColBgDeep" data-hud-color="bgDeep" /></label>
-                    <label class="color-item"><span>BG Kotak Sponsor</span><input type="color" id="hudColSponsorBg" data-hud-color="sponsorBg" /></label>
-                    <label class="color-item"><span>BG Kotak Skor Kill</span><input type="color" id="hudColKillBg" data-hud-color="killBg" /></label>
-                    <label class="color-item"><span>BG Meta &amp; Caster</span><input type="color" id="hudColBgSub" data-hud-color="bgSub" /></label>
-                  </div>
+                  <details class="hud-color-group" open>
+                    <summary>2. Kotak Logo, Modul Tengah &amp; Jam (5 zona)</summary>
+                    <div class="color-grid">
+                      <label class="color-item"><span>BG Kotak Logo</span><small class="hud-color-hex" data-hud-hex="logoBg"></small><input type="color" id="hudColLogoBg" data-hud-color="logoBg" /></label>
+                      <label class="color-item"><span>Bingkai Kotak Logo</span><small class="hud-color-hex" data-hud-hex="frameBorder"></small><input type="color" id="hudColFrameBorder" data-hud-color="frameBorder" /></label>
+                      <label class="color-item"><span>BG Modul Tengah</span><small class="hud-color-hex" data-hud-hex="centerBg"></small><input type="color" id="hudColCenterBg" data-hud-color="centerBg" /></label>
+                      <label class="color-item"><span>BG Pil Jam Tengah</span><small class="hud-color-hex" data-hud-hex="clockBg"></small><input type="color" id="hudColClockBg" data-hud-color="clockBg" /></label>
+                      <label class="color-item"><span>Teks Jam Tengah</span><small class="hud-color-hex" data-hud-hex="clockText"></small><input type="color" id="hudColClockText" data-hud-color="clockText" /></label>
+                    </div>
+                  </details>
 
-                  <div style="font-size:11px; font-weight:700; letter-spacing:0.06em; opacity:0.72; margin:10px 0 5px;">3. SAYAP TIM, PITA &amp; BINGKAI</div>
-                  <div class="color-grid">
-                    <label class="color-item"><span>Sayap Tim (Atas)</span><input type="color" id="hudColWingBgTop" data-hud-color="wingBgTop" /></label>
-                    <label class="color-item"><span>Sayap Tim (Bawah)</span><input type="color" id="hudColWingBgBottom" data-hud-color="wingBgBottom" /></label>
-                    <label class="color-item"><span>Pita Diagonal Sayap</span><input type="color" id="hudColSlashColor" data-hud-color="slashColor" /></label>
-                    <label class="color-item"><span>Bingkai Kotak Logo</span><input type="color" id="hudColFrameBorder" data-hud-color="frameBorder" /></label>
-                  </div>
+                  <details class="hud-color-group">
+                    <summary>3. Telemetri — Gold &amp; Objektif (4 zona)</summary>
+                    <div class="color-grid">
+                      <label class="color-item"><span>BG Bar Telemetri</span><small class="hud-color-hex" data-hud-hex="telemetryBg"></small><input type="color" id="hudColTelemetryBg" data-hud-color="telemetryBg" /></label>
+                      <label class="color-item"><span>Angka Gold</span><small class="hud-color-hex" data-hud-hex="goldText"></small><input type="color" id="hudColGoldText" data-hud-color="goldText" /></label>
+                      <label class="color-item"><span>Label GOLD</span><small class="hud-color-hex" data-hud-hex="telemetryLabel"></small><input type="color" id="hudColTelemetryLabel" data-hud-color="telemetryLabel" /></label>
+                      <label class="color-item"><span>Ikon &amp; Angka Objektif</span><small class="hud-color-hex" data-hud-hex="telemetryIcon"></small><input type="color" id="hudColTelemetryIcon" data-hud-color="telemetryIcon" /></label>
+                    </div>
+                  </details>
 
-                  <div style="font-size:11px; font-weight:700; letter-spacing:0.06em; opacity:0.72; margin:10px 0 5px;">4. TEKS &amp; BAR PIPS</div>
-                  <div class="color-grid">
-                    <label class="color-item"><span>Teks Utama</span><input type="color" id="hudColText" data-hud-color="text" /></label>
-                    <label class="color-item"><span>Teks Sekunder</span><input type="color" id="hudColMuted" data-hud-color="muted" /></label>
-                    <label class="color-item"><span>Pip Skor Aktif</span><input type="color" id="hudColPipActive" data-hud-color="pipActive" /></label>
-                    <label class="color-item"><span>Pip Skor Kosong</span><input type="color" id="hudColPipInactive" data-hud-color="pipInactive" /></label>
-                  </div>
+                  <details class="hud-color-group">
+                    <summary>4. Sayap Tim, Nama, Kill &amp; Bar Pips (8 zona)</summary>
+                    <div class="color-grid">
+                      <label class="color-item"><span>Sayap Tim (Atas)</span><small class="hud-color-hex" data-hud-hex="wingBgTop"></small><input type="color" id="hudColWingBgTop" data-hud-color="wingBgTop" /></label>
+                      <label class="color-item"><span>Sayap Tim (Bawah)</span><small class="hud-color-hex" data-hud-hex="wingBgBottom"></small><input type="color" id="hudColWingBgBottom" data-hud-color="wingBgBottom" /></label>
+                      <label class="color-item"><span>Pita Diagonal Sayap</span><small class="hud-color-hex" data-hud-hex="slashColor"></small><input type="color" id="hudColSlashColor" data-hud-color="slashColor" /></label>
+                      <label class="color-item"><span>Teks Nama Tim</span><small class="hud-color-hex" data-hud-hex="teamNameColor"></small><input type="color" id="hudColTeamNameColor" data-hud-color="teamNameColor" /></label>
+                      <label class="color-item"><span>BG Kotak Kill</span><small class="hud-color-hex" data-hud-hex="killBg"></small><input type="color" id="hudColKillBg" data-hud-color="killBg" /></label>
+                      <label class="color-item"><span>Teks Angka Kill</span><small class="hud-color-hex" data-hud-hex="killText"></small><input type="color" id="hudColKillText" data-hud-color="killText" /></label>
+                      <label class="color-item"><span>Pip Skor Aktif</span><small class="hud-color-hex" data-hud-hex="pipActive"></small><input type="color" id="hudColPipActive" data-hud-color="pipActive" /></label>
+                      <label class="color-item"><span>Pip Skor Kosong</span><small class="hud-color-hex" data-hud-hex="pipInactive"></small><input type="color" id="hudColPipInactive" data-hud-color="pipInactive" /></label>
+                    </div>
+                  </details>
+
+                  <details class="hud-color-group">
+                    <summary>5. Season, Hari/Babak &amp; Sponsor (6 zona)</summary>
+                    <div class="color-grid">
+                      <label class="color-item"><span>BG Pita Season</span><small class="hud-color-hex" data-hud-hex="seasonBg"></small><input type="color" id="hudColSeasonBg" data-hud-color="seasonBg" /></label>
+                      <label class="color-item"><span>Teks Pita Season</span><small class="hud-color-hex" data-hud-hex="seasonText"></small><input type="color" id="hudColSeasonText" data-hud-color="seasonText" /></label>
+                      <label class="color-item"><span>BG Kotak Hari/Babak</span><small class="hud-color-hex" data-hud-hex="stageBg"></small><input type="color" id="hudColStageBg" data-hud-color="stageBg" /></label>
+                      <label class="color-item"><span>Teks Hari</span><small class="hud-color-hex" data-hud-hex="dayText"></small><input type="color" id="hudColDayText" data-hud-color="dayText" /></label>
+                      <label class="color-item"><span>Teks Nama Babak</span><small class="hud-color-hex" data-hud-hex="stageText"></small><input type="color" id="hudColStageText" data-hud-color="stageText" /></label>
+                      <label class="color-item"><span>BG Kotak Sponsor</span><small class="hud-color-hex" data-hud-hex="sponsorBg"></small><input type="color" id="hudColSponsorBg" data-hud-color="sponsorBg" /></label>
+                    </div>
+                  </details>
+
+                  <details class="hud-color-group">
+                    <summary>6. Gold Lead, Bar Meta &amp; Casters (11 zona)</summary>
+                    <div class="color-grid">
+                      <label class="color-item"><span>BG Label Gold Lead</span><small class="hud-color-hex" data-hud-hex="goldLeadBg"></small><input type="color" id="hudColGoldLeadBg" data-hud-color="goldLeadBg" /></label>
+                      <label class="color-item"><span>Teks Label Gold Lead</span><small class="hud-color-hex" data-hud-hex="goldLeadText"></small><input type="color" id="hudColGoldLeadText" data-hud-color="goldLeadText" /></label>
+                      <label class="color-item"><span>BG Angka Gold Lead</span><small class="hud-color-hex" data-hud-hex="goldLeadValBg"></small><input type="color" id="hudColGoldLeadValBg" data-hud-color="goldLeadValBg" /></label>
+                      <label class="color-item"><span>Teks Angka Gold Lead</span><small class="hud-color-hex" data-hud-hex="goldLeadValText"></small><input type="color" id="hudColGoldLeadValText" data-hud-color="goldLeadValText" /></label>
+                      <label class="color-item"><span>BG Bar Meta</span><small class="hud-color-hex" data-hud-hex="metaBg"></small><input type="color" id="hudColMetaBg" data-hud-color="metaBg" /></label>
+                      <label class="color-item"><span>Teks Bar Meta</span><small class="hud-color-hex" data-hud-hex="metaText"></small><input type="color" id="hudColMetaText" data-hud-color="metaText" /></label>
+                      <label class="color-item"><span>Titik Live Indicator</span><small class="hud-color-hex" data-hud-hex="liveDotColor"></small><input type="color" id="hudColLiveDotColor" data-hud-color="liveDotColor" /></label>
+                      <label class="color-item"><span>BG Label CASTERS</span><small class="hud-color-hex" data-hud-hex="casterTagBg"></small><input type="color" id="hudColCasterTagBg" data-hud-color="casterTagBg" /></label>
+                      <label class="color-item"><span>Teks Label CASTERS</span><small class="hud-color-hex" data-hud-hex="casterTagText"></small><input type="color" id="hudColCasterTagText" data-hud-color="casterTagText" /></label>
+                      <label class="color-item"><span>BG Nama Caster</span><small class="hud-color-hex" data-hud-hex="casterNameBg"></small><input type="color" id="hudColCasterNameBg" data-hud-color="casterNameBg" /></label>
+                      <label class="color-item"><span>Teks Nama Caster</span><small class="hud-color-hex" data-hud-hex="casterNameText"></small><input type="color" id="hudColCasterNameText" data-hud-color="casterNameText" /></label>
+                    </div>
+                  </details>
                 </div>
 
                 <!-- CARD 2: LIVE GAMEPLAY STATS & MATCH CLOCK -->
@@ -2728,6 +2786,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261224-wec13"></script>
+  <script type="module" src="/js/admin.js?v=20261224-wec14"></script>
 </body>
 </html>

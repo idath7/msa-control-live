@@ -1005,9 +1005,17 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 16px;
-  background: var(--pro-bg-deep);
+  background: var(--pro-telemetry-bg, var(--pro-bg-deep));
   border-top: 3px solid var(--pro-accent);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32);
+}
+
+.pro-wing.side-blue .pro-micro-row {
+  border-top-color: var(--pro-side-blue-accent, var(--pro-accent));
+}
+
+.pro-wing.side-red .pro-micro-row {
+  border-top-color: var(--pro-side-red-accent, var(--pro-accent));
 }
 
 .pro-micro-gold {
@@ -1022,13 +1030,13 @@
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.1em;
-  color: var(--pro-muted);
+  color: var(--pro-telemetry-label, var(--pro-muted));
 }
 
 .pro-gold-val {
   font-size: 14.5px;
   font-weight: 700;
-  color: var(--pro-text);
+  color: var(--pro-gold-text, var(--pro-text));
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
 }
@@ -1046,13 +1054,13 @@
   font-family: 'Chakra Petch', sans-serif;
   font-size: 15px;
   font-weight: 700;
-  color: var(--pro-text);
+  color: var(--pro-telemetry-icon, var(--pro-text));
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 
 .pro-stat-item .mpl-ico {
-  color: var(--pro-text);
+  color: var(--pro-telemetry-icon, var(--pro-text));
   opacity: 0.96;
 }
 
@@ -1124,7 +1132,7 @@
   line-height: 1;
   letter-spacing: 0.035em;
   text-transform: uppercase;
-  color: var(--pro-text, #ffffff);
+  color: var(--pro-team-text, var(--pro-text, #ffffff));
   white-space: nowrap;
 }
 
@@ -1166,17 +1174,23 @@
   font-family: 'Chakra Petch', sans-serif;
   font-size: 32px;
   font-weight: 700;
-  color: var(--pro-text);
+  color: var(--pro-kill-text, var(--pro-text));
   font-variant-numeric: tabular-nums;
   line-height: 1;
   background: var(--pro-kill-bg);
   border-bottom: 6px solid var(--pro-accent-bottom);
 }
 
-.pro-wing.side-blue .pro-kill-box,
+.pro-wing.side-blue .pro-kill-box {
+  border-left: 0;
+  border-right: 0;
+  border-bottom-color: var(--pro-side-blue-bottom, var(--pro-accent-bottom));
+}
+
 .pro-wing.side-red .pro-kill-box {
   border-left: 0;
   border-right: 0;
+  border-bottom-color: var(--pro-side-red-bottom, var(--pro-accent-bottom));
 }
 
 /* ---------- OVERSIZED FRAMED TEAM LOGO VARIANT (CENTERED 98x104 PLAQUE + 4px GAP) ---------- */
@@ -1211,7 +1225,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--pro-bg-deep);
+  background: var(--pro-logo-bg, var(--pro-bg-deep));
   border: 1px solid var(--pro-frame-border);
   border-top: 3px solid var(--pro-accent);
   border-bottom: 6px solid var(--pro-accent-bottom);
@@ -1222,11 +1236,15 @@
 .mlbb-pro-hud.logo-oversized .pro-wing.side-blue .pro-team-logo {
   left: 0;
   padding: 8px;
+  border-top-color: var(--pro-side-blue-accent, var(--pro-accent));
+  border-bottom-color: var(--pro-side-blue-bottom, var(--pro-accent-bottom));
 }
 
 .mlbb-pro-hud.logo-oversized .pro-wing.side-red .pro-team-logo {
   right: 0;
   padding: 8px;
+  border-top-color: var(--pro-side-red-accent, var(--pro-accent));
+  border-bottom-color: var(--pro-side-red-bottom, var(--pro-accent-bottom));
 }
 
 .mlbb-pro-hud.logo-oversized .pro-team-logo img,
@@ -1244,7 +1262,7 @@
   align-items: center;
   justify-content: center;
   padding: 10px 12px;
-  background: var(--pro-bg-deep);
+  background: var(--pro-center-bg, var(--pro-bg-deep));
   border-top: 3px solid var(--pro-accent);
   border-bottom: 6px solid var(--pro-accent-bottom);
   border-left: 0;
@@ -1332,7 +1350,7 @@
   align-items: stretch;
   height: 104px;
   min-width: 0;
-  background: var(--pro-bg-deep);
+  background: var(--pro-stage-bg, var(--pro-bg-deep));
   border-bottom: 0;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
@@ -1346,8 +1364,8 @@
   align-items: center;
   justify-content: center;
   padding: 0 10px;
-  background: var(--pro-accent-fill, var(--pro-accent));
-  color: var(--pro-on-accent, #ffffff);
+  background: var(--pro-season-bg, var(--pro-accent-fill, var(--pro-accent)));
+  color: var(--pro-season-text, var(--pro-on-accent, #ffffff));
   font-family: 'Chakra Petch', sans-serif;
   font-size: 11.5px;
   font-weight: 700;
@@ -1375,7 +1393,7 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: var(--pro-muted);
+  color: var(--pro-day-text, var(--pro-muted));
   text-transform: uppercase;
   line-height: 1;
 }
@@ -1394,7 +1412,7 @@
   font-weight: 700;
   font-style: normal;
   letter-spacing: 0.04em;
-  color: var(--pro-text);
+  color: var(--pro-stage-text, var(--pro-text));
   text-transform: uppercase;
   white-space: nowrap;
   line-height: 1.02;
@@ -1496,8 +1514,8 @@
   display: inline-flex;
   align-items: center;
   padding: 0 12px;
-  background: var(--pro-bg-sub);
-  color: var(--pro-text);
+  background: var(--pro-gold-lead-bg, var(--pro-bg-sub));
+  color: var(--pro-gold-lead-text, var(--pro-text));
   font-family: 'Chakra Petch', sans-serif;
   font-size: 10.5px;
   font-weight: 700;
@@ -1509,8 +1527,8 @@
   display: inline-flex;
   align-items: center;
   padding: 0 13px;
-  background: var(--pro-accent-fill, var(--pro-accent));
-  color: var(--pro-on-accent, #ffffff);
+  background: var(--pro-gold-lead-val-bg, var(--pro-accent-fill, var(--pro-accent)));
+  color: var(--pro-gold-lead-val-text, var(--pro-on-accent, #ffffff));
   font-family: 'Chakra Petch', sans-serif;
   font-size: 12px;
   font-weight: 700;
@@ -1520,8 +1538,8 @@
 
 .pro-gold-lead-chip.lead-blue .pro-gold-lead-val,
 .pro-gold-lead-chip.lead-red .pro-gold-lead-val {
-  background: var(--pro-accent-fill, var(--pro-accent));
-  color: var(--pro-on-accent, #ffffff);
+  background: var(--pro-gold-lead-val-bg, var(--pro-accent-fill, var(--pro-accent)));
+  color: var(--pro-gold-lead-val-text, var(--pro-on-accent, #ffffff));
 }
 
 .pro-sub-center {
@@ -1536,8 +1554,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--pro-accent-fill, var(--pro-accent));
-  color: var(--pro-on-accent, #ffffff);
+  background: var(--pro-clock-bg, var(--pro-accent-fill, var(--pro-accent)));
+  color: var(--pro-clock-text, var(--pro-on-accent, #ffffff));
   clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 14px 100%);
   font-family: 'Chakra Petch', monospace;
   font-size: 18px;
@@ -1564,10 +1582,10 @@
   justify-content: space-between;
   gap: 8px;
   padding: 0 12px;
-  background: var(--pro-bg-sub);
+  background: var(--pro-meta-bg, var(--pro-bg-sub));
   border: 0;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32);
-  color: var(--pro-text);
+  color: var(--pro-meta-text, var(--pro-text));
   font-family: 'Chakra Petch', sans-serif;
   font-size: 10.5px;
   font-weight: 700;
@@ -1593,7 +1611,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--pro-accent);
+  background: var(--pro-live-dot, var(--pro-accent));
   flex: 0 0 6px;
 }
 
@@ -1616,8 +1634,8 @@
   display: inline-flex;
   align-items: center;
   padding: 0 12px;
-  background: var(--pro-accent-fill, var(--pro-accent));
-  color: var(--pro-on-accent, #ffffff);
+  background: var(--pro-caster-tag-bg, var(--pro-accent-fill, var(--pro-accent)));
+  color: var(--pro-caster-tag-text, var(--pro-on-accent, #ffffff));
   font-family: 'Chakra Petch', sans-serif;
   font-size: 10px;
   font-weight: 700;
@@ -1631,8 +1649,8 @@
   align-items: center;
   min-width: 0;
   padding: 0 13px;
-  background: var(--pro-bg-sub);
-  color: var(--pro-text);
+  background: var(--pro-caster-name-bg, var(--pro-bg-sub));
+  color: var(--pro-caster-name-text, var(--pro-text));
   font-family: 'Chakra Petch', sans-serif;
   font-size: 10.5px;
   font-weight: 700;
