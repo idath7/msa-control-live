@@ -8,7 +8,112 @@ import {
 import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-cinema1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-cinema1';
+const EXPECTED_SERVER_VERSION = '20261223-onair1';
+
+// Exact layers that actually render on each overlay (prevents irrelevant / confusing buttons)
+const ONAIR_CONTEXTS = {
+  ingame: {
+    label: 'In-Game',
+    wideKey: 'showScoreboard',
+    buttons: ['showScoreboard', 'showCasterBar', 'showCorners', 'lowerThird', 'sponsors'],
+    shortcuts: [
+      { tab: 'graphics', subtab: 'ingame-hud', label: 'Atur HUD MLBB →' },
+      { tab: 'graphics', subtab: 'lowerthird', label: 'Lower Third →' },
+      { tab: 'graphics', subtab: 'ticker-sponsor', label: 'Sponsor →' }
+    ]
+  },
+  waiting: {
+    label: 'Waiting',
+    wideKey: '',
+    buttons: ['waiting', 'lowerThird', 'ticker', 'sponsors'],
+    shortcuts: [
+      { tab: 'graphics', subtab: 'waiting', label: 'Atur Waiting →' },
+      { tab: 'graphics', subtab: 'lowerthird', label: 'Lower Third →' },
+      { tab: 'graphics', subtab: 'ticker-sponsor', label: 'Ticker & Sponsor →' }
+    ]
+  },
+  draft: {
+    label: 'Draft Pick',
+    wideKey: 'draft',
+    buttons: ['draft', 'lowerThird', 'sponsors'],
+    shortcuts: [
+      { tab: 'graphics', subtab: 'draft', label: 'Kontrol Draft →' },
+      { tab: 'graphics', subtab: 'lowerthird', label: 'Lower Third →' },
+      { tab: 'graphics', subtab: 'ticker-sponsor', label: 'Sponsor →' }
+    ]
+  },
+  roster: {
+    label: 'Roster 5v5',
+    wideKey: '',
+    buttons: ['roster', 'lowerThird', 'ticker', 'sponsors'],
+    shortcuts: [
+      { tab: 'graphics', subtab: 'roster', label: 'Atur Roster →' },
+      { tab: 'graphics', subtab: 'lowerthird', label: 'Lower Third →' },
+      { tab: 'graphics', subtab: 'ticker-sponsor', label: 'Ticker & Sponsor →' }
+    ]
+  },
+  winner: {
+    label: 'Winner',
+    wideKey: '',
+    buttons: ['winner', 'lowerThird', 'ticker', 'sponsors'],
+    shortcuts: [
+      { tab: 'graphics', subtab: 'winner', label: 'Atur Winner →' },
+      { tab: 'graphics', subtab: 'lowerthird', label: 'Lower Third →' },
+      { tab: 'graphics', subtab: 'ticker-sponsor', label: 'Ticker & Sponsor →' }
+    ]
+  },
+  'lower-third': {
+    label: 'Lower Third',
+    wideKey: 'lowerThird',
+    buttons: ['lowerThird', 'ticker', 'sponsors'],
+    shortcuts: [
+      { tab: 'graphics', subtab: 'lowerthird', label: 'Atur Lower Third →' },
+      { tab: 'graphics', subtab: 'ticker-sponsor', label: 'Ticker & Sponsor →' }
+    ]
+  },
+  blank: {
+    label: 'Kosong',
+    wideKey: '',
+    buttons: [],
+    shortcuts: []
+  }
+};
+
+function isProHudModeActive(state) {
+  const hud = state?.ingameHud || {};
+  const profile = state?.activeProfile || {};
+  const useCustom = Boolean(profile.customTemplate?.enabled && profile.customTemplate?.ingameUrl);
+  return Boolean(hud.enabled && (hud.layoutMode || 'mlbb-pro') === 'mlbb-pro' && !useCustom);
+}
+
+function isSponsorShownOnIngame(state) {
+  const sp = state?.sponsors || {};
+  const live = state?.live || {};
+  if (sp.visible === false) return false;
+  return isProHudModeActive(state) ? live.showSponsorOnIngame !== false : live.showSponsorOnIngame === true;
+}
+
+function resolveActiveOnAirContext(previewPath, state) {
+  if (previewPath === '/overlay/master') {
+    const mv = state?.live?.masterView || 'ingame';
+    return {
+      key: ONAIR_CONTEXTS[mv] ? mv : 'ingame',
+      isMaster: true
+    };
+  }
+  const pathToKey = {
+    '/overlay/ingame': 'ingame',
+    '/overlay/waiting': 'waiting',
+    '/overlay/draft': 'draft',
+    '/overlay/roster': 'roster',
+    '/overlay/winner': 'winner',
+    '/overlay/lower-third': 'lower-third'
+  };
+  return {
+    key: pathToKey[previewPath] || 'ingame',
+    isMaster: false
+  };
+}
 let activeThemeCategory = 'all';
 const LAST_VIEW_STORAGE_KEY = 'msa_obs_last_view_v1';
 
@@ -467,6 +572,7 @@ function renderTeamSelectOptions(selectedId, includeManual = true) {
 }
 
 let updatePreviewHiddenHintFn = null;
+let updateOnAirContextFn = null;
 
 function renderLiveTab() {
   const live = appState.live || {};
@@ -543,9 +649,10 @@ function renderLiveTab() {
   const activeSponsorCount = (sp.items || []).filter((i) => i.active !== false).length;
   const spStatusEl = document.getElementById('quickSponsorStatus');
   if (spStatusEl) {
+    const ingameSpOn = isSponsorShownOnIngame(appState);
     spStatusEl.textContent =
       activeSponsorCount > 0
-        ? `${activeSponsorCount} sponsor aktif • ${live.showSponsorOnIngame ? 'Tampil di semua scene' : 'Waiting/Winner/Lower Third'}`
+        ? `${activeSponsorCount} sponsor aktif • ${ingameSpOn ? 'Tampil di In-Game' : 'Tersembunyi di In-Game'}`
         : 'Belum ada sponsor — tambah di Scene & Grafis → Ticker & Sponsor';
   }
 
@@ -555,24 +662,27 @@ function renderLiveTab() {
   setInputSafe('liveCornerLeftLabel', live.cornerLeftLabel || '');
   setInputSafe('liveCornerRightLabel', live.cornerRightLabel || '');
 
-  // Unified Show/Hide Overlay buttons
-  const setVisBtn = (id, isOn) => {
-    const btn = document.getElementById(id);
-    if (!btn) return;
-    btn.classList.toggle('is-on', Boolean(isOn));
-    const badge = btn.querySelector('.vis-state');
-    if (badge) badge.textContent = isOn ? 'TAMPIL' : 'HIDE';
-  };
-  setVisBtn('visBtnScoreboard', live.showScoreboard !== false);
-  setVisBtn('visBtnCaster', live.showCasterBar !== false);
-  setVisBtn('visBtnCorners', live.showCorners !== false && (live.cornerMode || 'off') !== 'off');
-  setVisBtn('visBtnWaiting', appState.waiting?.visible !== false);
-  setVisBtn('visBtnDraft', appState.draft?.visible !== false);
-  setVisBtn('visBtnRoster', appState.roster?.visible !== false);
-  setVisBtn('visBtnWinner', appState.winner?.visible !== false);
-  setVisBtn('visBtnLowerThird', Boolean(lt.visible));
-  setVisBtn('visBtnTicker', Boolean(tk.visible));
-  setVisBtn('visBtnSponsors', Boolean(sp.visible));
+  if (updateOnAirContextFn) {
+    updateOnAirContextFn();
+  } else {
+    const setVisBtn = (id, isOn) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.classList.toggle('is-on', Boolean(isOn));
+      const badge = btn.querySelector('.vis-state');
+      if (badge) badge.textContent = isOn ? 'TAMPIL' : 'HIDE';
+    };
+    setVisBtn('visBtnScoreboard', live.showScoreboard !== false);
+    setVisBtn('visBtnCaster', live.showCasterBar !== false);
+    setVisBtn('visBtnCorners', live.showCorners !== false && (live.cornerMode || 'off') !== 'off');
+    setVisBtn('visBtnWaiting', appState.waiting?.visible !== false);
+    setVisBtn('visBtnDraft', appState.draft?.visible !== false);
+    setVisBtn('visBtnRoster', appState.roster?.visible !== false);
+    setVisBtn('visBtnWinner', appState.winner?.visible !== false);
+    setVisBtn('visBtnLowerThird', Boolean(lt.visible));
+    setVisBtn('visBtnTicker', Boolean(tk.visible));
+    setVisBtn('visBtnSponsors', Boolean(sp.visible));
+  }
 
   // Master switcher pills
   document.querySelectorAll('#masterViewBtns [data-master]').forEach((btn) => {
@@ -2172,9 +2282,112 @@ function bindEvents() {
       currentPreviewPath = targetPath;
       previewFrame.src = `${targetPath}?preview=1`;
     }
+    if (updateOnAirContextFn) updateOnAirContextFn();
     if (updatePreviewHiddenHintFn) updatePreviewHiddenHintFn();
     requestAnimationFrame(updatePreviewScale);
   }
+
+  // Context-aware Kontrol On-Air: only shows & controls layers that apply to the active overlay
+  const onairContextBadge = document.getElementById('onairContextBadge');
+  const onairVisGrid = document.getElementById('onairVisGrid');
+  const onairEmptyHint = document.getElementById('onairEmptyHint');
+  const onairShortcutsLine = document.getElementById('onairShortcutsLine');
+  const VIS_BTN_IDS = {
+    showScoreboard: 'visBtnScoreboard',
+    showCasterBar: 'visBtnCaster',
+    showCorners: 'visBtnCorners',
+    waiting: 'visBtnWaiting',
+    draft: 'visBtnDraft',
+    roster: 'visBtnRoster',
+    winner: 'visBtnWinner',
+    lowerThird: 'visBtnLowerThird',
+    ticker: 'visBtnTicker',
+    sponsors: 'visBtnSponsors'
+  };
+  let lastOnAirShortcutsKey = '';
+
+  updateOnAirContextFn = () => {
+    const { key: ctxKey, isMaster } = resolveActiveOnAirContext(currentPreviewPath, appState);
+    const cfg = ONAIR_CONTEXTS[ctxKey] || ONAIR_CONTEXTS.ingame;
+    if (onairContextBadge) {
+      onairContextBadge.textContent = isMaster ? `Master · ${cfg.label}` : cfg.label;
+    }
+
+    const allowedSet = new Set(cfg.buttons);
+    for (const [visKey, btnId] of Object.entries(VIS_BTN_IDS)) {
+      const btn = document.getElementById(btnId);
+      if (!btn) continue;
+      const shown = allowedSet.has(visKey);
+      btn.hidden = !shown;
+      btn.classList.toggle('vis-btn-wide', shown && cfg.wideKey === visKey);
+    }
+    if (onairVisGrid) {
+      cfg.buttons.forEach((visKey) => {
+        const btn = document.getElementById(VIS_BTN_IDS[visKey]);
+        if (btn) onairVisGrid.appendChild(btn);
+      });
+      onairVisGrid.style.display = cfg.buttons.length > 0 ? 'grid' : 'none';
+    }
+    if (onairEmptyHint) {
+      onairEmptyHint.style.display = cfg.buttons.length === 0 ? 'block' : 'none';
+    }
+
+    if (onairShortcutsLine) {
+      const scKey = cfg.shortcuts.map((s) => `${s.tab}:${s.subtab}:${s.label}`).join('|');
+      if (scKey !== lastOnAirShortcutsKey) {
+        lastOnAirShortcutsKey = scKey;
+        onairShortcutsLine.innerHTML = cfg.shortcuts
+          .map(
+            (s) =>
+              `<button type="button" class="mini-link-btn" data-goto-tab="${escapeHtml(s.tab)}" data-goto-subtab="${escapeHtml(s.subtab)}">${escapeHtml(s.label)}</button>`
+          )
+          .join('');
+      }
+      onairShortcutsLine.style.display = cfg.shortcuts.length > 0 ? 'flex' : 'none';
+    }
+
+    if (!appState) return;
+    const live = appState.live || {};
+    const lt = appState.lowerThird || {};
+    const tk = appState.ticker || {};
+    const sp = appState.sponsors || {};
+    const onStateMap = {
+      showScoreboard: live.showScoreboard !== false,
+      showCasterBar: live.showCasterBar !== false,
+      showCorners: live.showCorners !== false && (live.cornerMode || 'off') !== 'off',
+      waiting: appState.waiting?.visible !== false,
+      draft: appState.draft?.visible !== false,
+      roster: appState.roster?.visible !== false,
+      winner: appState.winner?.visible !== false,
+      lowerThird: ctxKey === 'ingame' ? Boolean(lt.visible) && live.showLowerThirdOnIngame !== false : Boolean(lt.visible),
+      ticker: Boolean(tk.visible),
+      sponsors:
+        ctxKey === 'ingame'
+          ? isSponsorShownOnIngame(appState)
+          : ctxKey === 'draft'
+          ? appState.draft?.showSponsorStrip !== false && sp.visible !== false
+          : Boolean(sp.visible)
+    };
+    const titleMap = {
+      sponsors:
+        ctxKey === 'ingame'
+          ? 'Tampil/sembunyikan sponsor khusus di overlay In-Game'
+          : ctxKey === 'draft'
+          ? 'Tampil/sembunyikan bar sponsor di bawah Draft Pick'
+          : 'Tampil/sembunyikan Sponsor Rotator',
+      lowerThird: ctxKey === 'ingame' ? 'Tampil/sembunyikan Lower Third di overlay In-Game' : 'Tampil/sembunyikan Lower Third'
+    };
+    for (const [visKey, btnId] of Object.entries(VIS_BTN_IDS)) {
+      const btn = document.getElementById(btnId);
+      if (!btn) continue;
+      const isOn = Boolean(onStateMap[visKey]);
+      btn.classList.toggle('is-on', isOn);
+      const badge = btn.querySelector('.vis-state');
+      if (badge) badge.textContent = isOn ? 'TAMPIL' : 'HIDE';
+      if (titleMap[visKey]) btn.title = titleMap[visKey];
+      else btn.removeAttribute('title');
+    }
+  };
 
   // Show helpful hint over Preview monitor if the previewed scene is currently HIDE
   const previewHiddenHint = document.getElementById('previewHiddenHint');
@@ -2434,7 +2647,7 @@ function bindEvents() {
     checkerToggle.checked = savedView.checker;
     previewBox.classList.toggle('checker', savedView.checker);
   }
-  ['onairMoreAccordion', 'ingameAdvancedAccordion', 'draftAdvancedAccordion', 'hudOcrAccordion', 'hudApiAccordion'].forEach(
+  ['ingameAdvancedAccordion', 'draftAdvancedAccordion', 'hudOcrAccordion', 'hudApiAccordion'].forEach(
     (accId) => {
       const det = document.getElementById(accId);
       if (!det) return;
@@ -2495,6 +2708,7 @@ function bindEvents() {
     btn.addEventListener('click', async () => {
       if (!appState) return;
       const key = btn.dataset.visToggle;
+      const { key: ctxKey } = resolveActiveOnAirContext(currentPreviewPath, appState);
       if (key === 'showCorners') {
         const curMode = appState.live.cornerMode || 'off';
         if (curMode === 'off') {
@@ -2504,6 +2718,37 @@ function bindEvents() {
         }
         const next = !(appState.live.showCorners !== false);
         await api('/api/visibility', 'POST', { showCorners: next });
+        return;
+      }
+      if (key === 'sponsors' && ctxKey === 'ingame') {
+        const currentlyOn = isSponsorShownOnIngame(appState);
+        if (currentlyOn) {
+          await api('/api/live', 'PATCH', { showSponsorOnIngame: false });
+          toast('Sponsor In-Game disembunyikan');
+        } else {
+          await api('/api/live', 'PATCH', { showSponsorOnIngame: true });
+          if (appState.sponsors?.visible === false) {
+            await api('/api/visibility', 'POST', { sponsors: true });
+          }
+          const activeCnt = (appState.sponsors?.items || []).filter((i) => i.active !== false).length;
+          if (activeCnt === 0) {
+            toast('Sponsor In-Game aktif, tapi daftar masih kosong — tambah logo/nama di Scene & Grafis → Ticker & Sponsor', true);
+          } else {
+            toast('Sponsor In-Game ditampilkan!');
+          }
+        }
+        return;
+      }
+      if (key === 'sponsors' && ctxKey === 'draft') {
+        await toggleDraftSponsorVisibility();
+        return;
+      }
+      if (key === 'lowerThird' && ctxKey === 'ingame') {
+        const currentlyOn = Boolean(appState.lowerThird?.visible) && appState.live?.showLowerThirdOnIngame !== false;
+        if (!currentlyOn) {
+          await api('/api/live', 'PATCH', { showLowerThirdOnIngame: true });
+        }
+        await api('/api/visibility', 'POST', { lowerThird: !currentlyOn });
         return;
       }
       const curMap = {

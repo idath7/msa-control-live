@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-cinema1');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-onair1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-cinema1');
+    assert.strictEqual(initState.serverVersion, '20261223-onair1');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -1009,6 +1009,25 @@ async function main() {
       const fullUpload = path.join(__dirname, '..', 'data', 'uploads', rel);
       if (fs.existsSync(fullUpload)) fs.unlinkSync(fullUpload);
     }
+    // 8d. Context-aware Kontrol On-Air matrix checks
+    const adminHtmlSrc = fs.readFileSync(path.join(__dirname, '..', 'public/admin.html'), 'utf8');
+    const adminJsSrc = fs.readFileSync(path.join(__dirname, '..', 'public/js/admin.js'), 'utf8');
+    assert.ok(adminHtmlSrc.includes('id="onairContextBadge"'), 'Missing #onairContextBadge');
+    assert.ok(adminHtmlSrc.includes('id="onairEmptyHint"'), 'Missing #onairEmptyHint');
+    assert.ok(!adminHtmlSrc.includes('onairMoreAccordion'), 'Deprecated onairMoreAccordion must be removed');
+    assert.ok(adminJsSrc.includes('const ONAIR_CONTEXTS ='), 'Missing ONAIR_CONTEXTS map');
+    const ctxBlockMatch = adminJsSrc.match(/const ONAIR_CONTEXTS = (\{[\s\S]*?\n\});/);
+    assert.ok(ctxBlockMatch, 'Unable to parse ONAIR_CONTEXTS block');
+    const ctxEval = new Function(`return ${ctxBlockMatch[1]}`)();
+    assert.ok(!ctxEval.ingame.buttons.includes('ticker'), 'In-Game Kontrol On-Air must NOT include ticker');
+    assert.ok(!ctxEval.draft.buttons.includes('ticker'), 'Draft Pick Kontrol On-Air must NOT include ticker');
+    assert.ok(ctxEval.ingame.buttons.includes('showScoreboard') && ctxEval.ingame.buttons.includes('showCorners'));
+    assert.ok(ctxEval.waiting.buttons.includes('waiting') && ctxEval.waiting.buttons.includes('ticker'));
+    assert.ok(ctxEval.roster.buttons.includes('roster') && ctxEval.roster.buttons.includes('ticker'));
+    assert.ok(ctxEval.winner.buttons.includes('winner') && ctxEval.winner.buttons.includes('ticker'));
+    assert.deepStrictEqual(ctxEval.blank.buttons, []);
+    console.log('[Verify] PASS: Context-aware per-overlay Kontrol On-Air matrix verified');
+
     console.log('[Verify] ALL CHECKS PASSED!');
   } finally {
     server.close();

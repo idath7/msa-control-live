@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA Control Desk — Broadcast Console</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-cinema1" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-onair1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -174,19 +174,20 @@
             </div>
           </div>
 
-          <!-- CLEAN ON-AIR LIVE LAYERS (5 CORE LAYERS ONLY; SEPARATE SCENES COLLAPSED) -->
-          <div class="card monitor-onair-card">
+          <!-- CONTEXT-AWARE ON-AIR CONTROLS (ONLY SHOWS LAYERS RELEVANT TO ACTIVE OVERLAY) -->
+          <div class="card monitor-onair-card" id="onairCard">
             <div class="card-head compact-head">
               <div class="card-title">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 <span>Kontrol On-Air</span>
+                <span class="badge onair-context-badge" id="onairContextBadge">In-Game</span>
               </div>
               <div class="btn-row">
                 <button type="button" class="btn btn-xs btn-green" id="btnShowMainOverlays" title="Tampilkan kembali overlay utama">Tampil Utama</button>
                 <button type="button" class="btn btn-xs btn-danger" id="btnHideAllOverlays" title="Sembunyikan semua overlay sekaligus (Alt+X)">Hide All</button>
               </div>
             </div>
-            <div class="vis-grid vis-grid-core">
+            <div class="vis-grid" id="onairVisGrid">
               <button type="button" class="vis-btn" id="visBtnScoreboard" data-vis-toggle="showScoreboard">
                 <span class="vis-left"><span class="vis-dot"></span>Scoreboard</span>
                 <span class="vis-state">TAMPIL</span>
@@ -199,11 +200,27 @@
                 <span class="vis-left"><span class="vis-dot"></span>Kamera Sudut</span>
                 <span class="vis-state">HIDE</span>
               </button>
+              <button type="button" class="vis-btn" id="visBtnWaiting" data-vis-toggle="waiting" hidden>
+                <span class="vis-left"><span class="vis-dot"></span>Waiting</span>
+                <span class="vis-state">TAMPIL</span>
+              </button>
+              <button type="button" class="vis-btn" id="visBtnDraft" data-vis-toggle="draft" hidden>
+                <span class="vis-left"><span class="vis-dot"></span>Draft Pick</span>
+                <span class="vis-state">TAMPIL</span>
+              </button>
+              <button type="button" class="vis-btn" id="visBtnRoster" data-vis-toggle="roster" hidden>
+                <span class="vis-left"><span class="vis-dot"></span>Roster 5v5</span>
+                <span class="vis-state">TAMPIL</span>
+              </button>
+              <button type="button" class="vis-btn" id="visBtnWinner" data-vis-toggle="winner" hidden>
+                <span class="vis-left"><span class="vis-dot"></span>Winner</span>
+                <span class="vis-state">TAMPIL</span>
+              </button>
               <button type="button" class="vis-btn" id="visBtnLowerThird" data-vis-toggle="lowerThird">
                 <span class="vis-left"><span class="vis-dot"></span>Lower Third</span>
                 <span class="vis-state">HIDE</span>
               </button>
-              <button type="button" class="vis-btn" id="visBtnTicker" data-vis-toggle="ticker">
+              <button type="button" class="vis-btn" id="visBtnTicker" data-vis-toggle="ticker" hidden>
                 <span class="vis-left"><span class="vis-dot"></span>Ticker</span>
                 <span class="vis-state">HIDE</span>
               </button>
@@ -212,35 +229,10 @@
                 <span class="vis-state">HIDE</span>
               </button>
             </div>
-            <details class="onair-more" id="onairMoreAccordion">
-              <summary class="onair-more-summary">
-                <span>Visibilitas Scene Terpisah</span>
-                <span class="accordion-caret" aria-hidden="true">▾</span>
-              </summary>
-              <div class="vis-grid vis-grid-secondary">
-                <button type="button" class="vis-btn" id="visBtnWaiting" data-vis-toggle="waiting">
-                  <span class="vis-left"><span class="vis-dot"></span>Waiting</span>
-                  <span class="vis-state">TAMPIL</span>
-                </button>
-                <button type="button" class="vis-btn" id="visBtnDraft" data-vis-toggle="draft">
-                  <span class="vis-left"><span class="vis-dot"></span>Draft Pick</span>
-                  <span class="vis-state">TAMPIL</span>
-                </button>
-                <button type="button" class="vis-btn" id="visBtnRoster" data-vis-toggle="roster">
-                  <span class="vis-left"><span class="vis-dot"></span>Roster 5v5</span>
-                  <span class="vis-state">TAMPIL</span>
-                </button>
-                <button type="button" class="vis-btn" id="visBtnWinner" data-vis-toggle="winner">
-                  <span class="vis-left"><span class="vis-dot"></span>Winner</span>
-                  <span class="vis-state">TAMPIL</span>
-                </button>
-              </div>
-            </details>
-            <div class="onair-shortcuts-line">
-              <button type="button" class="mini-link-btn" data-goto-tab="graphics" data-goto-subtab="draft">⚔️ Kontrol Draft →</button>
-              <button type="button" class="mini-link-btn" data-goto-tab="graphics" data-goto-subtab="lowerthird">📣 Lower Third →</button>
-              <button type="button" class="mini-link-btn" data-goto-tab="graphics" data-goto-subtab="ticker-sponsor">🤝 Sponsor →</button>
+            <div class="onair-empty-hint" id="onairEmptyHint" style="display:none;">
+              Master Switcher sedang di mode <b>Kosong (Blank)</b>. Pilih scene pada Master Switcher di atas untuk menampilkan tombol layer.
             </div>
+            <div class="onair-shortcuts-line" id="onairShortcutsLine"></div>
           </div>
         </aside>
 
@@ -468,7 +460,7 @@
                       <label class="switch"><input type="checkbox" id="quickToggleSponsorIngame" /><span class="slider"></span></label>
                     </div>
                     <p class="muted" style="font-size:11.5px;">
-                      Untuk menyalakan/mematikan <b>Lower Third</b>, <b>Ticker</b>, dan <b>Sponsor</b> utama, gunakan panel <b>Kontrol On-Air</b> di kanan agar tidak membingungkan.
+                      Panel <b>Kontrol On-Air</b> di kanan otomatis hanya menampilkan tombol yang relevan dengan overlay aktif (mis. tanpa <b>Ticker</b> di In-Game dan Draft Pick).
                     </p>
                   </div>
 
@@ -2409,7 +2401,7 @@ Content-Type: application/json
           <div class="guide-step-num">04</div>
           <div>
             <h4>Kontrol Skor &amp; On-Air</h4>
-            <p>Gunakan panel <b>Kontrol On-Air</b> sebagai satu-satunya saklar tampil/sembunyi layer live (Scoreboard, Caster, Kamera Sudut, Lower Third, Ticker, Sponsor).</p>
+            <p>Panel <b>Kontrol On-Air</b> otomatis menyesuaikan tombol tampil/sembunyi sesuai overlay yang sedang dipilih (In-Game tanpa Ticker, Draft Pick tanpa Ticker, Waiting/Roster/Winner lengkap dengan Ticker &amp; Sponsor).</p>
           </div>
         </div>
       </div>
@@ -2432,6 +2424,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-cinema1"></script>
+  <script type="module" src="/js/admin.js?v=20261223-onair1"></script>
 </body>
 </html>
