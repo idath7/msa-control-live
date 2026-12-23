@@ -203,6 +203,7 @@ function createDefaultState() {
       dockTimezone: 'WIB',
       dockStyle: 'gold-esports', // gold-esports | theme
       dockNameMode: 'full', // full | short
+      dockScrim: true, // true = smooth lower gradient scrim | false = pure transparent alpha around dock
       dockMaxCards: 3,
       dockPromoEnabled: false,
       dockPromoTitle: 'SHOWMATCH / OPENING',

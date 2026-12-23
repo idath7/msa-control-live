@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA OBS Live Broadcast Desk</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-dock1" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-alpha1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -545,9 +545,9 @@
                       <div class="field">
                         <label>Isi Frame Video 16:9</label>
                         <select class="select" id="waitVideoSource">
-                          <option value="obs-slot">Lubang Transparan (Source Video/Cam di OBS)</option>
-                          <option value="chroma">Chroma Green (#00FF00 untuk Chroma Key)</option>
-                          <option value="upload">Putar Video Langsung (Upload MP4/WebM)</option>
+                          <option value="obs-slot">Alpha Channel Transparan (Rekomendasi OBS — Tanpa Green Screen)</option>
+                          <option value="upload">Putar Video Langsung (MP4 / WebM Alpha Channel)</option>
+                          <option value="chroma">Chroma Green (#00FF00 — Opsional)</option>
                         </select>
                       </div>
                       <div class="field">
@@ -629,6 +629,13 @@
                           <option value="4">4 Kartu</option>
                         </select>
                       </div>
+                    </div>
+                    <div class="toggle-row">
+                      <div>
+                        <div class="toggle-label">Gradien Gelap Bawah (Scrim)</div>
+                        <div class="toggle-sub">Matikan untuk alpha channel murni di sekitar dock (tanpa bayangan bawah)</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="waitDockScrim" /><span class="slider"></span></label>
                     </div>
                     <div class="toggle-row">
                       <div>
@@ -1569,6 +1576,6 @@
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-dock1"></script>
+  <script type="module" src="/js/admin.js?v=20261223-alpha1"></script>
 </body>
 </html>

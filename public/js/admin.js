@@ -1,6 +1,6 @@
 import { renderQrSvg } from '/js/qrcode.js';
 import { escapeHtml, formatCountdown } from '/js/overlay-common.js';
-import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-dock1';
+import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-alpha1';
 
 let appState = null;
 let networkInfo = null;
@@ -667,6 +667,7 @@ function renderGraphicsTab() {
   setInputSafe('waitDockTimezone', w.dockTimezone ?? 'WIB');
   setInputSafe('waitDockStyle', w.dockStyle || 'gold-esports');
   setInputSafe('waitDockNameMode', w.dockNameMode === 'short' ? 'short' : 'full');
+  setInputSafe('waitDockScrim', w.dockScrim !== false);
   setInputSafe('waitDockMaxCards', String(w.dockMaxCards || 3));
   setInputSafe('waitDockPromoEnabled', Boolean(w.dockPromoEnabled));
   setInputSafe('waitDockPromoTitle', w.dockPromoTitle ?? 'SHOWMATCH / OPENING');
@@ -687,10 +688,10 @@ function renderGraphicsTab() {
     tipEl.style.display = vSource === 'obs-slot' ? 'block' : vSource === 'chroma' ? 'block' : 'none';
     tipEl.innerHTML =
       vSource === 'chroma'
-        ? '💡 Area video berisi hijau solid (<code>#00FF00</code>) — gunakan filter <b>Chroma Key</b> di OBS jika ingin menaruh video di belakangnya.'
+        ? '💡 Area video berisi hijau solid (<code>#00FF00</code>) untuk filter Chroma Key. Jika ingin <b>tanpa green screen</b>, pilih <b>Alpha Channel Transparan</b>.'
         : layoutMode === 'broadcast-dock'
-        ? '💡 Layar penuh otomatis <b>100% transparan</b> (hanya bar countdown emas & kartu jadwal di tepi bawah). Di OBS, letakkan <b>Media Source / Video Venue / Kamera Fullscreen</b> tepat di bawah Browser Source <code>/overlay/waiting</code>.'
-        : '💡 Area dalam frame otomatis <b>100% transparan</b> meski background beranimasi aktif. Di OBS, letakkan <b>Media Source / Video / Kamera</b> tepat di bawah Browser Source <code>/overlay/waiting</code> dan paskan ke dalam frame 16:9.';
+        ? '💡 <b>Alpha Channel (RGBA) aktif otomatis</b> — tidak butuh green screen atau filter Chroma Key! Di OBS, cukup taruh <b>Media Source / Video Venue / Kamera</b> tepat di bawah Browser Source <code>/overlay/waiting</code>.'
+        : '💡 Area dalam frame otomatis <b>Alpha Channel 100% transparan</b> (tanpa green screen) meski animasi background aktif. Di OBS, letakkan <b>Media Source / Video / Kamera</b> tepat di bawah Browser Source <code>/overlay/waiting</code>.';
   }
   document.getElementById('waitVideoMeta').textContent = w.videoUrl
     ? `Terpasang: ${w.videoMeta || w.videoUrl}`
@@ -1763,6 +1764,9 @@ function bindEvents() {
   });
   document.getElementById('waitDockNameMode').addEventListener('change', (e) => {
     api('/api/waiting', 'PATCH', { dockNameMode: e.target.value });
+  });
+  document.getElementById('waitDockScrim').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { dockScrim: e.target.checked });
   });
   document.getElementById('waitDockMaxCards').addEventListener('change', (e) => {
     api('/api/waiting', 'PATCH', { dockMaxCards: Number(e.target.value) || 3 });

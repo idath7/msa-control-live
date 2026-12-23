@@ -459,6 +459,11 @@
   background: #06030d;
 }
 
+.scene-canvas.transparent-bg .waiting-video-frame.source-upload,
+.scene-canvas.layout-broadcast-dock .waiting-video-frame.source-upload {
+  background: transparent;
+}
+
 /* Crisp esports corner brackets */
 .vf-corner {
   position: absolute;
@@ -479,7 +484,7 @@
   height: 100%;
   display: none;
   object-fit: cover;
-  background: #000000;
+  background: transparent;
 }
 
 .waiting-video-el.fit-contain {
@@ -1750,6 +1755,10 @@
 
 .scene-canvas.layout-broadcast-dock.is-hidden .dock-vignette {
   opacity: 0;
+}
+
+.scene-canvas.layout-broadcast-dock.no-dock-scrim .dock-vignette {
+  display: none;
 }
 
 .scene-canvas.layout-broadcast-dock .broadcast-dock {

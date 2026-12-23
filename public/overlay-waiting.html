@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS Waiting / Break Screen</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-dock3" />
-  <link rel="stylesheet" href="/css/overlay-scenes.css?v=20261223-dock3" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-alpha1" />
+  <link rel="stylesheet" href="/css/overlay-scenes.css?v=20261223-alpha1" />
 </head>
 <body>
   <div class="stage-1080" id="stage">
@@ -278,6 +278,7 @@
       const waitingVisible = waiting.visible !== false && isMasterActive;
 
       sceneCanvas.classList.toggle('transparent-bg', Boolean(waiting.transparentBg) || (layoutMode === 'broadcast-dock' && videoSource === 'obs-slot'));
+      sceneCanvas.classList.toggle('no-dock-scrim', waiting.dockScrim === false);
       sceneCanvas.classList.remove('layout-standard', 'layout-video-frame', 'layout-video-focus', 'layout-broadcast-dock');
       sceneCanvas.classList.add(`layout-${layoutMode}`);
       applySceneVisibility(waitingVisible);
