@@ -10,8 +10,8 @@
   --rs-accent: var(--br-accent, #e11d48);
   --rs-blue: var(--br-side-a, #38bdf8);
   --rs-red: var(--br-side-b, #f43f5e);
-  --rs-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --rs-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --rs-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --rs-ease-in: cubic-bezier(0.42, 0, 0.58, 1);
   position: relative;
   width: 1920px;
   height: 1080px;
@@ -22,7 +22,7 @@
   visibility: visible;
   transform: scale(1);
   transform-origin: center center;
-  transition: opacity 0.44s ease 0s, transform 0.62s var(--rs-ease-out) 0s, visibility 0s linear 0s;
+  transition: opacity 0.62s ease 0s, transform 0.9s var(--rs-ease-out) 0s, visibility 0s linear 0s;
 }
 
 .roster-canvas.is-hidden {
@@ -30,7 +30,7 @@
   visibility: hidden;
   pointer-events: none;
   transform: scale(1.03);
-  transition: opacity 0.34s ease 0.16s, transform 0.44s var(--rs-ease-in) 0s, visibility 0s linear 0.52s;
+  transition: opacity 0.48s ease 0.2s, transform 0.62s var(--rs-ease-in) 0s, visibility 0s linear 0.7s;
 }
 
 /* =========================================================
@@ -435,11 +435,15 @@
   color: rgba(255, 255, 255, 0.72);
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.46s var(--rs-ease-out) 0.08s, opacity 0.3s ease 0.08s;
+  transition: transform 0.82s var(--rs-ease-out) 0.1s, opacity 0.52s ease 0.1s;
 }
 
 .roster-stage-pill.visible { display: inline-flex; }
-.roster-canvas.is-hidden .roster-stage-pill { opacity: 0; transform: translate3d(0, -18px, 0); }
+.roster-canvas.is-hidden .roster-stage-pill {
+  opacity: 0;
+  transform: translate3d(0, -24px, 0);
+  transition: transform 0.44s var(--rs-ease-in) 0.08s, opacity 0.32s ease 0.08s;
+}
 .roster-stage-pill span.round { color: #ffffff; }
 
 /* ---------- TOP CENTER EMBLEM / CREST ---------- */
@@ -455,13 +459,13 @@
   align-items: center;
   justify-content: center;
   opacity: 1;
-  transition: transform 0.52s var(--rs-ease-out) 0.05s, opacity 0.34s ease 0.05s;
+  transition: transform 0.88s var(--rs-ease-out) 0.06s, opacity 0.54s ease 0.06s;
 }
 
 .roster-canvas.is-hidden .roster-top-crest {
   opacity: 0;
-  transform: translate3d(-50%, -26px, 0) scale(0.88);
-  transition: transform 0.26s var(--rs-ease-in) 0.08s, opacity 0.2s ease 0.08s;
+  transform: translate3d(-50%, -34px, 0) scale(0.84);
+  transition: transform 0.46s var(--rs-ease-in) 0.08s, opacity 0.34s ease 0.08s;
 }
 
 .roster-top-crest img,
@@ -498,9 +502,9 @@
   clip-path: inset(0 0 0 0);
   transform: translate3d(0, 0, 0);
   transition:
-    clip-path 0.56s var(--rs-ease-out) var(--enter-delay, 0.08s),
-    transform 0.56s var(--rs-ease-out) var(--enter-delay, 0.08s),
-    opacity 0.34s ease var(--enter-delay, 0.08s);
+    clip-path 0.86s var(--rs-ease-out) var(--enter-delay, 0.12s),
+    transform 0.86s var(--rs-ease-out) var(--enter-delay, 0.12s),
+    opacity 0.56s ease var(--enter-delay, 0.12s);
 }
 
 .roster-cards-left .player-card {
@@ -648,6 +652,15 @@
   align-items: center;
   gap: 2px;
   z-index: 3;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.72s var(--rs-ease-out) calc(var(--enter-delay, 0.12s) + 0.22s), opacity 0.48s ease calc(var(--enter-delay, 0.12s) + 0.22s);
+}
+
+.roster-canvas.is-hidden .player-ign-bar {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition: transform 0.38s var(--rs-ease-in) 0s, opacity 0.28s ease 0s;
 }
 
 .roster-canvas.show-player-names .player-ign-bar.has-text {
@@ -756,7 +769,21 @@
   overflow: hidden;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.5s var(--rs-ease-out) 0.24s, opacity 0.34s ease 0.24s;
+  transition: transform 0.84s var(--rs-ease-out) 0.28s, opacity 0.54s ease 0.28s;
+}
+
+.roster-canvas.is-hidden .roster-team-footer.left {
+  opacity: 0;
+  clip-path: inset(0 0 0 100%);
+  transform: translate3d(-72px, 0, 0);
+  transition: clip-path 0.48s var(--rs-ease-in) 0.04s, transform 0.48s var(--rs-ease-in) 0.04s, opacity 0.36s ease 0.04s;
+}
+
+.roster-canvas.is-hidden .roster-team-footer.right {
+  opacity: 0;
+  clip-path: inset(0 100% 0 0);
+  transform: translate3d(72px, 0, 0);
+  transition: clip-path 0.48s var(--rs-ease-in) 0.04s, transform 0.48s var(--rs-ease-in) 0.04s, opacity 0.36s ease 0.04s;
 }
 
 .roster-team-footer.left {

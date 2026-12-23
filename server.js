@@ -30,7 +30,7 @@ const {
   tickIngameHud
 } = require('./src/ingameHudEngine');
 
-const SERVER_VERSION = '20261223-theme1';
+const SERVER_VERSION = '20261223-smooth1';
 
 const PORT = Number(process.env.PORT) || 3456;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -882,6 +882,9 @@ async function handleApi(req, res, parsedUrl) {
   if (pathname === '/api/waiting' && method === 'PATCH') {
     const state = store.mutate((s) => {
       const { timer, ...rest } = body;
+      if (rest.dockMaxCards !== undefined) {
+        rest.dockMaxCards = Math.max(1, Math.min(4, Math.round(Number(rest.dockMaxCards) || 3)));
+      }
       Object.assign(s.waiting, rest);
       if (timer && typeof timer === 'object') {
         Object.assign(s.waiting.timer, timer);

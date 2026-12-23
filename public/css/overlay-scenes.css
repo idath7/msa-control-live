@@ -12,8 +12,8 @@
   --sc-border-soft: var(--br-border-soft, rgba(255, 255, 255, 0.08));
   --sc-accent: var(--br-accent, #e11d48);
   --sc-muted: var(--br-muted, rgba(255, 255, 255, 0.58));
-  --sc-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --sc-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --sc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sc-ease-in: cubic-bezier(0.42, 0, 0.58, 1);
   width: 1920px;
   height: 1080px;
   position: relative;
@@ -31,8 +31,8 @@
   transform: scale(1);
   transform-origin: center center;
   transition:
-    opacity 0.44s ease 0s,
-    transform 0.64s var(--sc-ease-out) 0s,
+    opacity 0.62s ease 0s,
+    transform 0.92s var(--sc-ease-out) 0s,
     visibility 0s linear 0s;
 }
 
@@ -42,9 +42,9 @@
   pointer-events: none;
   transform: scale(1.035);
   transition:
-    opacity 0.34s ease 0.14s,
-    transform 0.46s var(--sc-ease-in) 0s,
-    visibility 0s linear 0.5s;
+    opacity 0.48s ease 0.18s,
+    transform 0.64s var(--sc-ease-in) 0s,
+    visibility 0s linear 0.68s;
 }
 
 .scene-canvas.transparent-bg {
@@ -405,14 +405,14 @@
   opacity: 1;
   clip-path: inset(0 0 0 0);
   transform: translate3d(0, 0, 0);
-  transition: clip-path 0.56s var(--sc-ease-out) 0.04s, transform 0.56s var(--sc-ease-out) 0.04s, opacity 0.32s ease 0.04s;
+  transition: clip-path 0.84s var(--sc-ease-out) 0.08s, transform 0.84s var(--sc-ease-out) 0.08s, opacity 0.52s ease 0.08s;
 }
 
 .scene-canvas.is-hidden .scene-top-bar {
   opacity: 0;
   clip-path: inset(0 100% 0 0);
   transform: translate3d(0, -24px, 0);
-  transition: clip-path 0.28s var(--sc-ease-in) 0.08s, transform 0.28s var(--sc-ease-in) 0.08s, opacity 0.22s ease 0.08s;
+  transition: clip-path 0.48s var(--sc-ease-in) 0.1s, transform 0.48s var(--sc-ease-in) 0.1s, opacity 0.36s ease 0.1s;
 }
 
 .scene-brand {
@@ -709,13 +709,13 @@
   color: rgba(255, 255, 255, 0.9);
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.46s var(--sc-ease-out) 0.08s, opacity 0.3s ease 0.08s;
+  transition: transform 0.84s var(--sc-ease-out) 0.14s, opacity 0.52s ease 0.14s;
 }
 
 .scene-canvas.is-hidden .waiting-status-chip {
   opacity: 0;
-  transform: translate3d(-24px, 0, 0);
-  transition: transform 0.24s var(--sc-ease-in) 0.06s, opacity 0.18s ease 0.06s;
+  transform: translate3d(-28px, 0, 0);
+  transition: transform 0.44s var(--sc-ease-in) 0.08s, opacity 0.32s ease 0.08s;
 }
 
 .waiting-live-dot {
@@ -737,13 +737,13 @@
   color: #ffffff;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.56s var(--sc-ease-out) 0.12s, opacity 0.36s ease 0.12s;
+  transition: transform 0.86s var(--sc-ease-out) 0.2s, opacity 0.56s ease 0.2s;
 }
 
 .scene-canvas.is-hidden .waiting-headline {
   opacity: 0;
   transform: translate3d(0, 36px, 0);
-  transition: transform 0.28s var(--sc-ease-in) 0.04s, opacity 0.18s ease 0.04s;
+  transition: transform 0.46s var(--sc-ease-in) 0.06s, opacity 0.34s ease 0.06s;
 }
 
 .countdown-panel {
@@ -757,14 +757,14 @@
   opacity: 1;
   clip-path: inset(0 0 0 0);
   transform: translate3d(0, 0, 0);
-  transition: clip-path 0.56s var(--sc-ease-out) 0.18s, transform 0.56s var(--sc-ease-out) 0.18s, opacity 0.36s ease 0.18s;
+  transition: clip-path 0.86s var(--sc-ease-out) 0.28s, transform 0.86s var(--sc-ease-out) 0.28s, opacity 0.54s ease 0.28s;
 }
 
 .scene-canvas.is-hidden .countdown-panel {
   opacity: 0;
   clip-path: inset(0 100% 0 0);
   transform: translate3d(-24px, 28px, 0);
-  transition: clip-path 0.26s var(--sc-ease-in) 0.02s, transform 0.26s var(--sc-ease-in) 0.02s, opacity 0.18s ease 0.02s;
+  transition: clip-path 0.46s var(--sc-ease-in) 0.04s, transform 0.46s var(--sc-ease-in) 0.04s, opacity 0.32s ease 0.04s;
 }
 
 .countdown-clock {
@@ -822,14 +822,14 @@
   opacity: 1;
   clip-path: inset(0 0 0 0);
   transform: translate3d(0, 0, 0) scale(1);
-  transition: clip-path 0.56s var(--sc-ease-out) 0.26s, transform 0.56s var(--sc-ease-out) 0.26s, opacity 0.36s ease 0.26s;
+  transition: clip-path 0.88s var(--sc-ease-out) 0.36s, transform 0.88s var(--sc-ease-out) 0.36s, opacity 0.56s ease 0.36s;
 }
 
 .scene-canvas.is-hidden .next-match-card {
   opacity: 0;
   clip-path: inset(100% 0 0 0);
   transform: translate3d(0, 42px, 0) scale(0.98);
-  transition: clip-path 0.26s var(--sc-ease-in) 0s, transform 0.26s var(--sc-ease-in) 0s, opacity 0.18s ease 0s;
+  transition: clip-path 0.46s var(--sc-ease-in) 0.02s, transform 0.46s var(--sc-ease-in) 0.02s, opacity 0.32s ease 0.02s;
 }
 
 .next-match-header {
@@ -984,6 +984,19 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.78s var(--sc-ease-out), opacity 0.52s ease;
+}
+.queue-item:nth-child(1) { transition-delay: 0.26s; }
+.queue-item:nth-child(2) { transition-delay: 0.34s; }
+.queue-item:nth-child(3) { transition-delay: 0.42s; }
+.queue-item:nth-child(4) { transition-delay: 0.5s; }
+.scene-canvas.is-hidden .queue-item {
+  opacity: 0;
+  transform: translate3d(28px, 0, 0);
+  transition-duration: 0.42s;
+  transition-delay: 0s;
 }
 
 .queue-item.is-live {
@@ -1155,13 +1168,13 @@
   text-transform: uppercase;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.44s var(--sc-ease-out) 0.06s, opacity 0.28s ease 0.06s;
+  transition: transform 0.84s var(--sc-ease-out) 0.1s, opacity 0.52s ease 0.1s;
 }
 
 .scene-canvas.is-hidden .winner-kicker {
   opacity: 0;
-  transform: translate3d(0, -16px, 0);
-  transition: transform 0.22s var(--sc-ease-in) 0.1s, opacity 0.18s ease 0.1s;
+  transform: translate3d(0, -22px, 0);
+  transition: transform 0.44s var(--sc-ease-in) 0.08s, opacity 0.32s ease 0.08s;
 }
 
 .winner-spotlight {
@@ -1175,13 +1188,13 @@
 .winner-emblem-wrap {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
-  transition: transform 0.56s var(--sc-ease-out) 0.12s, opacity 0.34s ease 0.12s;
+  transition: transform 0.88s var(--sc-ease-out) 0.2s, opacity 0.56s ease 0.2s;
 }
 
 .scene-canvas.is-hidden .winner-emblem-wrap {
   opacity: 0;
-  transform: translate3d(0, 22px, 0) scale(0.92);
-  transition: transform 0.24s var(--sc-ease-in) 0.08s, opacity 0.18s ease 0.08s;
+  transform: translate3d(0, 32px, 0) scale(0.86);
+  transition: transform 0.46s var(--sc-ease-in) 0.06s, opacity 0.32s ease 0.06s;
 }
 
 .winner-emblem-ring {
@@ -1214,13 +1227,13 @@
   text-transform: uppercase;
   opacity: 1;
   clip-path: inset(0 0 0 0);
-  transition: clip-path 0.48s var(--sc-ease-out) 0.2s, opacity 0.3s ease 0.2s;
+  transition: clip-path 0.84s var(--sc-ease-out) 0.3s, opacity 0.52s ease 0.3s;
 }
 
 .scene-canvas.is-hidden .winner-victory-ribbon {
   opacity: 0;
   clip-path: inset(0 50% 0 50%);
-  transition: clip-path 0.24s var(--sc-ease-in) 0.06s, opacity 0.18s ease 0.06s;
+  transition: clip-path 0.44s var(--sc-ease-in) 0.04s, opacity 0.32s ease 0.04s;
 }
 
 .winner-name-wrap {
@@ -1231,13 +1244,13 @@
   overflow: hidden;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.52s var(--sc-ease-out) 0.26s, opacity 0.34s ease 0.26s;
+  transition: transform 0.86s var(--sc-ease-out) 0.38s, opacity 0.54s ease 0.38s;
 }
 
 .scene-canvas.is-hidden .winner-name-wrap {
   opacity: 0;
-  transform: translate3d(0, 26px, 0);
-  transition: transform 0.24s var(--sc-ease-in) 0.04s, opacity 0.18s ease 0.04s;
+  transform: translate3d(0, 34px, 0);
+  transition: transform 0.44s var(--sc-ease-in) 0.02s, opacity 0.32s ease 0.02s;
 }
 
 .winner-team-name {
@@ -1268,13 +1281,13 @@
   padding: 16px 32px;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.52s var(--sc-ease-out) 0.32s, opacity 0.34s ease 0.32s;
+  transition: transform 0.86s var(--sc-ease-out) 0.46s, opacity 0.54s ease 0.46s;
 }
 
 .scene-canvas.is-hidden .winner-score-bar {
   opacity: 0;
-  transform: translate3d(0, 26px, 0);
-  transition: transform 0.22s var(--sc-ease-in) 0.02s, opacity 0.18s ease 0.02s;
+  transform: translate3d(0, 36px, 0) scale(0.98);
+  transition: transform 0.44s var(--sc-ease-in) 0s, opacity 0.3s ease 0s;
 }
 
 .ws-team {
@@ -1366,15 +1379,15 @@
   padding: 10px 24px 10px 14px;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.48s var(--sc-ease-out) 0.38s, opacity 0.32s ease 0.38s;
+  transition: transform 0.84s var(--sc-ease-out) 0.54s, opacity 0.52s ease 0.54s;
 }
 
 .scene-canvas.is-hidden .winner-mvp-card,
 .scene-canvas.is-hidden .winner-note,
 .scene-canvas.is-hidden .winner-next-teaser {
   opacity: 0;
-  transform: translate3d(0, 20px, 0);
-  transition: transform 0.2s ease 0s, opacity 0.16s ease 0s;
+  transform: translate3d(0, 26px, 0);
+  transition: transform 0.42s var(--sc-ease-in) 0s, opacity 0.3s ease 0s;
 }
 
 .winner-mvp-card.visible { display: inline-flex; }
@@ -1414,7 +1427,7 @@
   color: var(--sc-muted);
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.46s var(--sc-ease-out) 0.42s, opacity 0.3s ease 0.42s;
+  transition: transform 0.82s var(--sc-ease-out) 0.6s, opacity 0.5s ease 0.6s;
 }
 
 .winner-next-teaser {
@@ -1430,7 +1443,7 @@
   letter-spacing: 0.1em;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.46s var(--sc-ease-out) 0.46s, opacity 0.3s ease 0.46s;
+  transition: transform 0.82s var(--sc-ease-out) 0.66s, opacity 0.5s ease 0.66s;
 }
 .winner-next-teaser.visible { display: inline-flex; }
 .winner-next-label { color: var(--sc-accent); text-transform: uppercase; }
@@ -1548,11 +1561,11 @@
   transform: translate3d(0, 0, 0);
   opacity: 1;
   transition:
-    transform 0.52s var(--sc-ease-out),
-    opacity 0.36s ease,
-    bottom 0.42s var(--sc-ease-out),
-    left 0.3s ease,
-    right 0.3s ease;
+    transform 0.84s var(--sc-ease-out),
+    opacity 0.56s ease,
+    bottom 0.62s var(--sc-ease-out),
+    left 0.48s var(--sc-ease-out),
+    right 0.48s var(--sc-ease-out);
 }
 
 /* AUTOMATIC 28px BREATHING GAP ABOVE ACTIVE TICKER! */
@@ -1606,8 +1619,8 @@
   color: #09080e;
 }
 .scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-light-clean .dock-card-badge.is-live {
-  background: var(--dock-accent);
-  color: #ffffff;
+  background: var(--br-accent-fill, var(--dock-accent));
+  color: var(--br-on-accent, #ffffff);
 }
 .scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-light-clean .dock-ribbon-score {
   background: rgba(15, 23, 42, 0.06);
@@ -1640,6 +1653,28 @@
   clip-path: inset(0 100% 0 0);
   transform: translate3d(-44px, 0, 0);
   transition: clip-path 0.24s var(--sc-ease-in) 0s, transform 0.24s var(--sc-ease-in) 0s, opacity 0.18s ease 0s;
+}
+
+.dock-kicker-row,
+.dock-clock,
+.dock-accent-rule,
+.dock-meta-row {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.82s var(--sc-ease-out), opacity 0.52s ease;
+}
+.dock-kicker-row { transition-delay: 0.14s; }
+.dock-clock { transition-delay: 0.22s; }
+.dock-accent-rule { transition-delay: 0.3s; }
+.dock-meta-row { transition-delay: 0.36s; }
+.scene-canvas.layout-broadcast-dock.is-hidden .dock-kicker-row,
+.scene-canvas.layout-broadcast-dock.is-hidden .dock-clock,
+.scene-canvas.layout-broadcast-dock.is-hidden .dock-accent-rule,
+.scene-canvas.layout-broadcast-dock.is-hidden .dock-meta-row {
+  opacity: 0;
+  transform: translate3d(-24px, 0, 0);
+  transition-duration: 0.42s;
+  transition-delay: 0s;
 }
 
 .dock-kicker-row {
@@ -1748,7 +1783,7 @@
   position: relative;
   flex: 1 1 0;
   min-width: 0;
-  max-width: 520px;
+  max-width: 100%;
   height: 146px;
   overflow: hidden;
   background: var(--dock-card-bg);
@@ -1758,19 +1793,39 @@
   clip-path: inset(0 0 0 0);
   transform: translate3d(0, 0, 0) scale(1);
   opacity: 1;
-  transition: clip-path 0.56s var(--sc-ease-out), transform 0.56s var(--sc-ease-out), opacity 0.38s ease;
-  transition-delay: calc(var(--card-idx, 0) * 75ms + 90ms);
+  transition: clip-path 0.84s var(--sc-ease-out), transform 0.84s var(--sc-ease-out), opacity 0.56s ease, flex-basis 0.6s var(--sc-ease-out);
+  transition-delay: calc(var(--card-idx, 0) * 105ms + 140ms);
 }
 
-.dock-cards-row.count-1 .dock-card.is-full-wide { max-width: 1020px; }
-.dock-cards-row.count-2 .dock-card.is-full-wide { max-width: 680px; }
+.dock-cards-row.is-swapping .dock-card {
+  animation: dockCardSwapIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--card-idx, 0) * 85ms);
+}
+
+@keyframes dockCardSwapIn {
+  0% {
+    opacity: 0;
+    clip-path: inset(100% 0 0 0);
+    transform: translate3d(0, 34px, 0) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.dock-cards-row.count-1 .dock-card { max-width: 100%; }
+.dock-cards-row.count-2 .dock-card { max-width: 100%; }
+.dock-cards-row.count-3 .dock-card { max-width: 100%; }
+.dock-cards-row.count-4 .dock-card { max-width: 100%; }
 
 .scene-canvas.layout-broadcast-dock.is-hidden .dock-card {
   clip-path: inset(100% 0 0 0);
-  transform: translate3d(0, 46px, 0) scale(0.97);
+  transform: translate3d(0, 52px, 0) scale(0.97);
   opacity: 0;
-  transition-duration: 0.28s;
-  transition-delay: calc(var(--card-idx, 0) * 30ms);
+  transition-duration: 0.46s;
+  transition-delay: calc(var(--card-idx, 0) * 55ms);
 }
 
 .dock-card.is-live,
@@ -1847,8 +1902,14 @@
 }
 
 .dock-card-badge.is-live {
-  background: var(--dock-accent);
-  color: #ffffff;
+  background: var(--br-accent-fill, var(--dock-accent));
+  color: var(--br-on-accent, #ffffff);
+}
+
+.dock-card-badge.is-final {
+  background: rgba(148, 163, 184, 0.22);
+  color: rgba(226, 232, 240, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.3);
 }
 
 .dock-live-dot {
@@ -1923,8 +1984,8 @@
   bottom: 0;
   width: 2px;
 }
-.dock-ribbon.is-side-a::before { background: #38bdf8; }
-.dock-ribbon.is-side-b::before { background: #f43f5e; }
+.dock-ribbon.is-side-a::before { background: var(--br-side-a, #38bdf8); }
+.dock-ribbon.is-side-b::before { background: var(--br-side-b, #f43f5e); }
 
 .dock-ribbon.is-trailing .dock-team-fullname,
 .dock-ribbon.is-trailing .dock-ribbon-score span {
@@ -2075,19 +2136,35 @@
   min-width: 0;
 }
 
+/* Compact balanced padding when 4 cards share the dock row */
+.dock-cards-row.count-4 .dock-card-inner { padding: 10px 10px 12px; }
+.dock-cards-row.count-4 .dock-ribbon {
+  grid-template-columns: 26px minmax(0, 1fr) 32px;
+  gap: 6px;
+  padding-left: 6px;
+}
+.dock-cards-row.count-4 .dock-ribbon-logo { width: 22px; height: 22px; }
+.dock-cards-row.count-4 .dock-ribbon-logo svg { width: 20px; height: 20px; }
+.dock-cards-row.count-4 .dock-ribbon-score span { font-size: 19px; }
+
 .dock-promo-title {
   font-family: var(--font-team-condensed);
-  font-size: 42px;
-  font-weight: 900;
+  font-size: 36px;
+  font-weight: 700;
   font-style: normal;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--dock-card-text);
-  line-height: 1;
+  line-height: 1.02;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+}
+.dock-cards-row.count-4 .dock-promo-title {
+  font-size: 27px;
 }
 
 .dock-promo-sub {

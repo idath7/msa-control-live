@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-theme1');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-smooth1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-theme1');
+    assert.strictEqual(initState.serverVersion, '20261223-smooth1');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -358,7 +358,12 @@ async function main() {
     assert.strictEqual(st.waiting.dockScrim, false);
     assert.strictEqual(st.waiting.dockPromoTitle, 'SHOWMATCH');
     assert.strictEqual(st.waiting.dockTimezone, 'GMT+7');
-    console.log('[Verify] PASS: Waiting animation, video frame layout, broadcast-dock & HTTP 206 video streaming');
+    const clampHigh = await (await fetch(`${base}/api/waiting`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dockMaxCards: 9 }) })).json();
+    assert.strictEqual(clampHigh.waiting.dockMaxCards, 4, 'dockMaxCards must clamp max to 4');
+    const clampLow = await (await fetch(`${base}/api/waiting`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dockMaxCards: 0 }) })).json();
+    assert.strictEqual(clampLow.waiting.dockMaxCards, 3, 'invalid 0 falls back safely to 3');
+    await fetch(`${base}/api/waiting`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dockMaxCards: 4 }) });
+    console.log('[Verify] PASS: Waiting animation, video frame layout, broadcast-dock, dockMaxCards clamping & HTTP 206 video streaming');
 
     // 5e. Bulk VS matchup & team auto-import (Excel TSV, plain VS, deduplication, auto-time)
     const vsText = [

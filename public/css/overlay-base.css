@@ -33,8 +33,8 @@
   --br-muted: rgba(255, 255, 255, 0.64);
   --br-grid-line: rgba(255, 255, 255, 0.085);
   --br-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
-  --br-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --br-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --br-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --br-ease-in: cubic-bezier(0.42, 0, 0.58, 1);
   --active-ticker-h: 0px;
 
   /* Classic profile theme fallbacks (preserved for Classic In-Game & Theme mode) */
@@ -99,11 +99,11 @@ body {
   visibility: hidden;
   transform: translate3d(var(--lt-offset-x), var(--lt-offset-y), 0);
   transition:
-    opacity 0.26s ease 0.06s,
-    transform 0.34s var(--br-ease-in) 0.04s,
-    bottom 0.42s var(--br-ease-out),
-    top 0.42s var(--br-ease-out),
-    visibility 0s linear 0.38s;
+    opacity 0.42s ease 0.08s,
+    transform 0.56s var(--br-ease-in) 0.06s,
+    bottom 0.62s var(--br-ease-out),
+    top 0.62s var(--br-ease-out),
+    visibility 0s linear 0.64s;
 }
 
 .lt-layer.pos-bottom-center {
@@ -136,10 +136,10 @@ body {
   visibility: visible;
   transform: translate3d(0, 0, 0);
   transition:
-    opacity 0.32s ease 0s,
-    transform 0.52s var(--br-ease-out) 0s,
-    bottom 0.42s var(--br-ease-out),
-    top 0.42s var(--br-ease-out),
+    opacity 0.52s ease 0s,
+    transform 0.84s var(--br-ease-out) 0s,
+    bottom 0.62s var(--br-ease-out),
+    top 0.62s var(--br-ease-out),
     visibility 0s linear 0s;
 }
 
@@ -453,22 +453,24 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
 .lt-subtitle {
   opacity: 0;
   transform: translate3d(0, 8px, 0);
-  transition: opacity 0.2s ease 0s, transform 0.24s ease 0s;
+  transition:
+    opacity 0.36s ease 0s,
+    transform 0.46s var(--br-ease-in) 0s;
 }
 .lt-layer.visible .lt-badge {
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: opacity 0.28s ease 0.12s, transform 0.42s var(--br-ease-out) 0.12s;
+  transition: opacity 0.48s ease 0.22s, transform 0.72s var(--br-ease-out) 0.22s;
 }
 .lt-layer.visible .lt-title {
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: opacity 0.3s ease 0.18s, transform 0.44s var(--br-ease-out) 0.18s;
+  transition: opacity 0.5s ease 0.32s, transform 0.76s var(--br-ease-out) 0.32s;
 }
 .lt-layer.visible .lt-subtitle {
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: opacity 0.3s ease 0.24s, transform 0.44s var(--br-ease-out) 0.24s;
+  transition: opacity 0.5s ease 0.42s, transform 0.76s var(--br-ease-out) 0.42s;
 }
 
 /* Animation 1: SHUTTER WIPE (Default — Draft Pick DNA) */
@@ -544,10 +546,10 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
   opacity: 0;
   visibility: hidden;
   transition:
-    transform 0.34s var(--br-ease-in),
-    opacity 0.24s ease,
-    height 0.28s ease,
-    visibility 0s linear 0.34s;
+    transform 0.56s var(--br-ease-in),
+    opacity 0.42s ease,
+    height 0.42s var(--br-ease-out),
+    visibility 0s linear 0.58s;
 }
 
 .ticker-layer.size-compact { height: 42px; }
@@ -559,9 +561,9 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
   opacity: 1;
   visibility: visible;
   transition:
-    transform 0.46s var(--br-ease-out),
-    opacity 0.28s ease,
-    height 0.28s ease,
+    transform 0.78s var(--br-ease-out),
+    opacity 0.48s ease,
+    height 0.42s var(--br-ease-out),
     visibility 0s linear 0s;
 }
 
@@ -675,11 +677,11 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
   visibility: hidden;
   transform: translate3d(0, 14px, 0);
   transition:
-    opacity 0.24s ease,
-    transform 0.36s var(--br-ease-in),
-    top 0.36s var(--br-ease-out),
-    bottom 0.42s var(--br-ease-out),
-    visibility 0s linear 0.36s;
+    opacity 0.44s ease,
+    transform 0.56s var(--br-ease-in),
+    top 0.58s var(--br-ease-out),
+    bottom 0.62s var(--br-ease-out),
+    visibility 0s linear 0.58s;
   pointer-events: none;
 }
 
@@ -709,10 +711,10 @@ body[data-scene='winner'] .lt-layer.pos-top-right {
   visibility: visible;
   transform: translate3d(0, 0, 0);
   transition:
-    opacity 0.32s ease,
-    transform 0.48s var(--br-ease-out),
-    top 0.36s var(--br-ease-out),
-    bottom 0.42s var(--br-ease-out),
+    opacity 0.52s ease,
+    transform 0.8s var(--br-ease-out),
+    top 0.58s var(--br-ease-out),
+    bottom 0.62s var(--br-ease-out),
     visibility 0s linear 0s;
 }
 

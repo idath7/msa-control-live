@@ -4,11 +4,11 @@ import {
   formatCountdown,
   BROADCAST_THEME_PRESETS,
   buildAccentFillCss
-} from '/js/overlay-common.js?v=20261223-theme1';
-import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-theme1';
+} from '/js/overlay-common.js?v=20261223-smooth1';
+import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-smooth1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-theme1';
+const EXPECTED_SERVER_VERSION = '20261223-smooth1';
 const LAST_VIEW_STORAGE_KEY = 'msa_obs_last_view_v1';
 
 const WAITING_QUICK_PRESETS = {
@@ -862,6 +862,26 @@ function renderGraphicsTab() {
   setInputSafe('waitDockNameMode', w.dockNameMode === 'short' ? 'short' : 'full');
   setInputSafe('waitDockScrim', w.dockScrim !== false);
   setInputSafe('waitDockMaxCards', String(w.dockMaxCards || 3));
+  const dockCardsStatusEl = document.getElementById('waitDockCardsStatus');
+  if (dockCardsStatusEl) {
+    const maxC = Math.max(1, Math.min(4, Number(w.dockMaxCards) || 3));
+    const promoC = w.dockPromoEnabled ? 1 : 0;
+    const showNext = w.showNextMatch !== false;
+    const showQ = w.showQueue !== false;
+    let rem = Math.max(0, maxC - promoC);
+    if (!showNext && !showQ) rem = 0;
+    else if (showNext && !showQ) rem = Math.min(1, rem);
+    const activeCnt = (appState.matches || []).filter((m) => (!showNext && showQ ? m.status === 'upcoming' : m.status === 'live' || m.status === 'upcoming')).length;
+    const finCnt = showQ ? (appState.matches || []).filter((m) => m.status === 'finished').length : 0;
+    const usedActive = Math.min(rem, activeCnt > 0 ? activeCnt : (showNext && rem > 0 ? 1 : 0));
+    const usedFinal = Math.min(Math.max(0, rem - usedActive), finCnt);
+    const shownTotal = promoC + usedActive + usedFinal;
+    const parts = [];
+    if (promoC) parts.push(`${promoC} promo`);
+    if (usedActive) parts.push(`${usedActive} aktif`);
+    if (usedFinal) parts.push(`${usedFinal} FINAL`);
+    dockCardsStatusEl.textContent = `Tampil ${shownTotal}/${maxC} kartu${parts.length ? ` (${parts.join(' + ')})` : ''}`;
+  }
   setInputSafe('waitDockPromoEnabled', Boolean(w.dockPromoEnabled));
   setInputSafe('waitDockPromoTitle', w.dockPromoTitle ?? 'SHOWMATCH / OPENING');
   setInputSafe('waitDockPromoTime', w.dockPromoTime ?? '13:00 WIB');

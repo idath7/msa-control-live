@@ -18,14 +18,14 @@
       pointer-events: none;
       transform: scale(0.985);
       transform-origin: center center;
-      transition: opacity 0.36s ease 0.16s, transform 0.56s cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 0.54s;
+      transition: opacity 0.56s ease 0.2s, transform 0.78s cubic-bezier(0.42, 0, 0.58, 1), visibility 0s linear 0.78s;
     }
     .layer.active {
       opacity: 1;
       visibility: visible;
       z-index: 2;
       transform: scale(1);
-      transition: opacity 0.28s ease 0s, transform 0.62s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0s;
+      transition: opacity 0.48s ease 0s, transform 0.88s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
     }
     /* Broadcast Diagonal Stinger Wipe on Scene Switch */
     .master-stinger {
@@ -53,19 +53,19 @@
       border-right: 8px solid var(--br-accent-2, #38bdf8);
     }
     .master-stinger.is-playing .stinger-blade.accent {
-      animation: stingerSweepAccent 0.78s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+      animation: stingerSweepAccent 1.2s cubic-bezier(0.65, 0, 0.35, 1) forwards;
     }
     .master-stinger.is-playing .stinger-blade.obsidian {
-      animation: stingerSweepCore 0.78s cubic-bezier(0.76, 0, 0.24, 1) 0.05s forwards;
+      animation: stingerSweepCore 1.2s cubic-bezier(0.65, 0, 0.35, 1) 0.08s forwards;
     }
     @keyframes stingerSweepAccent {
       0% { transform: translate3d(-115%, 0, 0) skewX(-14deg); }
-      44%, 56% { transform: translate3d(0%, 0, 0) skewX(-14deg); }
+      42%, 58% { transform: translate3d(0%, 0, 0) skewX(-14deg); }
       100% { transform: translate3d(115%, 0, 0) skewX(-14deg); }
     }
     @keyframes stingerSweepCore {
       0% { transform: translate3d(-115%, 0, 0) skewX(-14deg); }
-      42%, 56% { transform: translate3d(0%, 0, 0) skewX(-14deg); }
+      42%, 58% { transform: translate3d(0%, 0, 0) skewX(-14deg); }
       100% { transform: translate3d(115%, 0, 0) skewX(-14deg); }
     }
   </style>
@@ -82,7 +82,7 @@
   </div>
 
   <script type="module">
-    import { applyTheme, connectOverlayState } from '/js/overlay-common.js?v=20261223-theme1';
+    import { applyTheme, connectOverlayState } from '/js/overlay-common.js?v=20261223-smooth1';
 
     const views = {
       ingame: document.getElementById('view-ingame'),
@@ -123,10 +123,10 @@
         stingerEl.classList.add('is-playing');
         swapTimer = setTimeout(() => {
           applyViewsNow(latestState || state, target);
-        }, 380);
+        }, 620);
         stingerEndTimer = setTimeout(() => {
           stingerEl.classList.remove('is-playing');
-        }, 900);
+        }, 1360);
       } else {
         applyViewsNow(state, target);
       }

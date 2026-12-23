@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS Waiting / Break Screen</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-theme1" />
-  <link rel="stylesheet" href="/css/overlay-scenes.css?v=20261223-theme1" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-smooth1" />
+  <link rel="stylesheet" href="/css/overlay-scenes.css?v=20261223-smooth1" />
 </head>
 <body data-scene="waiting">
   <div class="stage-1080" id="stage">
@@ -152,7 +152,7 @@
       formatCountdown,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-theme1';
+    } from '/js/overlay-common.js?v=20261223-smooth1';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -223,6 +223,7 @@
     let clockOffsetMs = 0;
     let isMasterActive = true;
     let lastSceneShown = null;
+    let lastDockCardsKey = '';
 
     const isPreviewMode = new URLSearchParams(window.location.search).get('preview') === '1';
 
@@ -471,18 +472,25 @@
       const showDockNext = waiting.showNextMatch !== false;
       const showDockQueue = waiting.showQueue !== false;
 
-      // Respect showNextMatch & showQueue toggles in Broadcast Dock cleanly!
+      // Respect Maks. Kartu (1..4) across promo + active matches + recent FINAL recaps when slots remain
       let remainingSlots = Math.max(0, maxDockCards - promoSlotCount);
       if (!showDockNext && !showDockQueue) {
         remainingSlots = 0;
       } else if (showDockNext && !showDockQueue) {
         remainingSlots = Math.min(1, remainingSlots);
       }
-      const dockMatchPool = (state.matches || []).filter((m) => {
+      const activePool = (state.matches || []).filter((m) => {
         if (!showDockNext && showDockQueue) return m.status === 'upcoming';
         return m.status === 'live' || m.status === 'upcoming';
       });
-      const dockMatches = remainingSlots > 0 ? dockMatchPool.slice(0, remainingSlots) : [];
+      const finishedPool = showDockQueue
+        ? (state.matches || []).filter((m) => m.status === 'finished')
+        : [];
+      const dockMatches = remainingSlots > 0 ? activePool.slice(0, remainingSlots) : [];
+      const useFallbackLiveCard = dockMatches.length === 0 && remainingSlots > 0 && showDockNext;
+      const usedCountAfterActive = dockMatches.length + (useFallbackLiveCard ? 1 : 0);
+      const extraRecapSlots = Math.max(0, remainingSlots - usedCountAfterActive);
+      const recapMatches = extraRecapSlots > 0 ? finishedPool.slice(0, extraRecapSlots) : [];
       const spCfg = state.sponsors || {};
       const activeSpCount = (spCfg.items || []).filter((i) => i.active !== false).length;
       const spPos = spCfg.position || 'bottom-right';
@@ -496,7 +504,7 @@
       stage.classList.toggle('focus-has-sponsor-right', focusSponsorRight);
       stage.classList.toggle('focus-has-sponsor-left', focusSponsorLeft);
 
-      const expectedTotalCards = promoSlotCount + (dockMatches.length > 0 ? dockMatches.length : remainingSlots > 0 ? 1 : 0);
+      const expectedTotalCards = promoSlotCount + usedCountAfterActive + recapMatches.length;
       const useWideHorizontalFull =
         dockNameMode === 'full' && (dockSponsorRight || dockSponsorLeft ? expectedTotalCards <= 1 : expectedTotalCards <= 2);
 
@@ -517,7 +525,7 @@
           </div>`);
       }
 
-      function buildDockMatchCard({ stage, bestOf, timeText, isLive, idx, nameA, shortA, colorA, logoHtmlA, scoreA, nameB, shortB, colorB, logoHtmlB, scoreB }) {
+      function buildDockMatchCard({ stage, bestOf, timeText, isLive, isFinal = false, idx, nameA, shortA, colorA, logoHtmlA, scoreA, nameB, shortB, colorB, logoHtmlB, scoreB }) {
         const sA = Number(scoreA) || 0;
         const sB = Number(scoreB) || 0;
         const leadA = sA > sB ? 'is-leading' : sA < sB ? 'is-trailing' : '';
@@ -527,6 +535,8 @@
         const colorStyle = `--card-idx:${idx}; --ta-rgb:${rgbA}; --tb-rgb:${rgbB};`;
         const badgeHtml = isLive
           ? `<span class="dock-card-badge is-live"><span class="dock-live-dot"></span>LIVE</span>`
+          : isFinal
+          ? `<span class="dock-card-badge is-final">FINAL</span>`
           : `<span class="dock-card-badge">${escapeHtml(timeText)}</span>`;
         const metaRight = `BO${Number(bestOf) || 3}`;
 
@@ -614,7 +624,7 @@
           </div>`;
       }
 
-      if (dockMatches.length === 0 && remainingSlots > 0) {
+      if (useFallbackLiveCard) {
         const nameA = (live.teamAName || 'TIM A').toUpperCase();
         const nameB = (live.teamBName || 'TIM B').toUpperCase();
         const shortA = (teamA?.shortName || nameA.slice(0, 6)).toUpperCase();
@@ -638,43 +648,60 @@
             scoreB: live.scoreB
           })
         );
-      } else {
-        for (const m of dockMatches) {
-          const tA = resolveTeamById(state, m.teamAId);
-          const tB = resolveTeamById(state, m.teamBId);
-          const nameA = (tA?.name || 'TBA').toUpperCase();
-          const nameB = (tB?.name || 'TBA').toUpperCase();
-          const shortA = (tA?.shortName || nameA.slice(0, 6)).toUpperCase();
-          const shortB = (tB?.shortName || nameB.slice(0, 6)).toUpperCase();
-          const timeText = m.scheduledTime
-            ? `${m.scheduledTime}${dockTz ? ` ${dockTz}` : ''}`
-            : `HARI ${m.day || live.day}`;
-          cardsHtml.push(
-            buildDockMatchCard({
-              stage: m.stage || live.stage || 'MATCH',
-              bestOf: m.bestOf || 3,
-              timeText,
-              isLive: m.status === 'live',
-              idx: cardsHtml.length,
-              nameA,
-              shortA,
-              colorA: tA?.color || '#38bdf8',
-              logoHtmlA: renderTeamLogoHtml(tA?.logoUrl || '', profile.defaultTeamLogoUrl, shortA),
-              scoreA: m.scoreA,
-              nameB,
-              shortB,
-              colorB: tB?.color || '#e5137e',
-              logoHtmlB: renderTeamLogoHtml(tB?.logoUrl || '', profile.defaultTeamLogoUrl, shortB),
-              scoreB: m.scoreB
-            })
-          );
-        }
+      }
+      for (const m of [...dockMatches, ...recapMatches]) {
+        const tA = resolveTeamById(state, m.teamAId);
+        const tB = resolveTeamById(state, m.teamBId);
+        const nameA = (tA?.name || 'TBA').toUpperCase();
+        const nameB = (tB?.name || 'TBA').toUpperCase();
+        const shortA = (tA?.shortName || nameA.slice(0, 6)).toUpperCase();
+        const shortB = (tB?.shortName || nameB.slice(0, 6)).toUpperCase();
+        const isFinal = m.status === 'finished';
+        const timeText = m.scheduledTime
+          ? `${m.scheduledTime}${dockTz ? ` ${dockTz}` : ''}`
+          : `HARI ${m.day || live.day}`;
+        cardsHtml.push(
+          buildDockMatchCard({
+            stage: m.stage || live.stage || 'MATCH',
+            bestOf: m.bestOf || 3,
+            timeText,
+            isLive: m.status === 'live',
+            isFinal,
+            idx: cardsHtml.length,
+            nameA,
+            shortA,
+            colorA: tA?.color || '#38bdf8',
+            logoHtmlA: renderTeamLogoHtml(tA?.logoUrl || '', profile.defaultTeamLogoUrl, shortA),
+            scoreA: m.scoreA,
+            nameB,
+            shortB,
+            colorB: tB?.color || '#e5137e',
+            logoHtmlB: renderTeamLogoHtml(tB?.logoUrl || '', profile.defaultTeamLogoUrl, shortB),
+            scoreB: m.scoreB
+          })
+        );
       }
 
       const dockCardsRow = document.getElementById('dockCardsRow');
+      const nextCardsKey = JSON.stringify({
+        len: cardsHtml.length,
+        dockNameMode,
+        promo: Boolean(waiting.dockPromoEnabled),
+        maxDockCards,
+        html: cardsHtml.join('')
+      });
       dockCardsRow.className = `dock-cards-row count-${cardsHtml.length}`;
       dockCardsRow.style.display = cardsHtml.length > 0 ? 'flex' : 'none';
-      dockCardsRow.innerHTML = cardsHtml.join('');
+      if (nextCardsKey !== lastDockCardsKey) {
+        const shouldAnimateSwap = lastDockCardsKey !== '';
+        lastDockCardsKey = nextCardsKey;
+        dockCardsRow.innerHTML = cardsHtml.join('');
+        if (shouldAnimateSwap) {
+          dockCardsRow.classList.remove('is-swapping');
+          void dockCardsRow.offsetWidth;
+          dockCardsRow.classList.add('is-swapping');
+        }
+      }
 
       fitWaitingTeamNames();
       updateCountdownDisplay();

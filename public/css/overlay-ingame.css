@@ -557,10 +557,10 @@
   visibility: hidden;
   transform: translateY(270px);
   transition:
-    transform 0.38s cubic-bezier(0.4, 0, 1, 1),
-    opacity 0.28s ease,
-    bottom 0.42s cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 0s linear 0.38s;
+    transform 0.56s cubic-bezier(0.42, 0, 0.58, 1),
+    opacity 0.42s ease,
+    bottom 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.58s;
 }
 
 .corner-slot.is-visible {
@@ -568,9 +568,9 @@
   visibility: visible;
   transform: translateY(0);
   transition:
-    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.32s ease,
-    bottom 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.82s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.52s ease,
+    bottom 0.62s cubic-bezier(0.22, 1, 0.36, 1),
     visibility 0s linear 0s;
 }
 
@@ -891,8 +891,8 @@
   visibility: visible;
   transform: translate3d(0, 0, 0);
   transition:
-    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.32s ease,
+    transform 0.84s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.54s ease,
     visibility 0s linear 0s;
 }
 
@@ -911,25 +911,38 @@
   visibility: hidden;
   transform: translate3d(0, -112px, 0);
   transition:
-    transform 0.34s cubic-bezier(0.4, 0, 1, 1),
-    opacity 0.24s ease,
-    visibility 0s linear 0.34s;
+    transform 0.56s cubic-bezier(0.42, 0, 0.58, 1),
+    opacity 0.4s ease,
+    visibility 0s linear 0.58s;
 }
 
 .pro-wing,
-.pro-center-brand {
-  transition: transform 0.56s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.36s ease;
+.pro-center-brand,
+.pro-right-module,
+.pro-sub-row {
+  transition: transform 0.84s cubic-bezier(0.22, 1, 0.36, 1) 0.08s, opacity 0.54s ease 0.08s;
+}
+.pro-sub-row {
+  transition-delay: 0.2s;
 }
 .mlbb-pro-hud.is-hidden .pro-wing.side-blue {
-  transform: translate3d(-44px, 0, 0);
+  transform: translate3d(-52px, 0, 0);
   opacity: 0;
 }
 .mlbb-pro-hud.is-hidden .pro-wing.side-red {
-  transform: translate3d(44px, 0, 0);
+  transform: translate3d(52px, 0, 0);
   opacity: 0;
 }
 .mlbb-pro-hud.is-hidden .pro-center-brand {
-  transform: translate3d(0, -28px, 0) scale(0.92);
+  transform: translate3d(0, -34px, 0) scale(0.92);
+  opacity: 0;
+}
+.mlbb-pro-hud.is-hidden .pro-right-module {
+  transform: translate3d(44px, 0, 0);
+  opacity: 0;
+}
+.mlbb-pro-hud.is-hidden .pro-sub-row {
+  transform: translate3d(0, -18px, 0);
   opacity: 0;
 }
 
