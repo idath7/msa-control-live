@@ -202,6 +202,7 @@ function createDefaultState() {
       dockLabel: 'COMING UP',
       dockTimezone: 'WIB',
       dockStyle: 'gold-esports', // gold-esports | theme
+      dockNameMode: 'full', // full | short
       dockMaxCards: 3,
       dockPromoEnabled: false,
       dockPromoTitle: 'SHOWMATCH / OPENING',

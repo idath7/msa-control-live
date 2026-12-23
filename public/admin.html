@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA OBS Live Broadcast Desk</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-desk3" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-dock1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -605,16 +605,23 @@
                         <input type="text" class="input" id="waitDockTimezone" placeholder="WIB atau GMT+7" />
                       </div>
                     </div>
-                    <div class="form-grid-2">
+                    <div class="form-grid-3">
                       <div class="field">
                         <label>Gaya Warna Bar</label>
                         <select class="select" id="waitDockStyle">
-                          <option value="gold-esports">Emas &amp; Merah Broadcast</option>
+                          <option value="gold-esports">Emas Broadcast</option>
                           <option value="theme">Ikuti Warna Tema Turnamen</option>
                         </select>
                       </div>
                       <div class="field">
-                        <label>Maks. Kartu di Bar Bawah</label>
+                        <label>Format Nama Tim</label>
+                        <select class="select" id="waitDockNameMode">
+                          <option value="full">Nama Lengkap Tim (Auto-Fit)</option>
+                          <option value="short">Singkatan / Tag</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label>Maks. Kartu</label>
                         <select class="select" id="waitDockMaxCards">
                           <option value="1">1 Kartu</option>
                           <option value="2">2 Kartu</option>
@@ -1562,6 +1569,6 @@
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-desk3"></script>
+  <script type="module" src="/js/admin.js?v=20261223-dock1"></script>
 </body>
 </html>

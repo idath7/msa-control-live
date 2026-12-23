@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS Waiting / Break Screen</title>
-  <link rel="stylesheet" href="/css/overlay-base.css" />
-  <link rel="stylesheet" href="/css/overlay-scenes.css" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-dock1" />
+  <link rel="stylesheet" href="/css/overlay-scenes.css?v=20261223-dock1" />
 </head>
 <body>
   <div class="stage-1080" id="stage">
@@ -117,27 +117,13 @@
         </div>
       </div>
 
-      <!-- FULLSCREEN BROADCAST DOCK OVERLAY (Lower Edge Countdown + Ornate Match Cards) -->
+      <!-- FULLSCREEN BROADCAST DOCK OVERLAY (Uniform Typography + Full/Short Team Name Support) -->
       <div class="dock-vignette" id="dockVignette"></div>
       <div class="broadcast-dock dock-style-gold-esports" id="broadcastDock">
         <div class="dock-countdown-block">
           <div class="dock-kicker" id="dockKicker">COMING UP</div>
           <div class="dock-clock" id="dockClock">05:00</div>
-          <div class="dock-divider" aria-hidden="true">
-            <svg viewBox="0 0 460 14" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="dockGoldLine" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="rgba(232,193,112,0.15)"/>
-                  <stop offset="18%" stop-color="#f3d58d"/>
-                  <stop offset="50%" stop-color="#fff4cc"/>
-                  <stop offset="82%" stop-color="#f3d58d"/>
-                  <stop offset="100%" stop-color="rgba(232,193,112,0.15)"/>
-                </linearGradient>
-              </defs>
-              <path d="M0,7 L212,7 L230,2 L248,7 L460,7" fill="none" stroke="url(#dockGoldLine)" stroke-width="2.2"/>
-              <polygon points="230,4 235,7 230,10 225,7" fill="#fff4cc"/>
-            </svg>
-          </div>
+          <div class="dock-accent-rule" aria-hidden="true"></div>
           <div class="dock-meta-row">
             <span class="dock-stage-text" id="dockStageText">BABAK 8 BESAR</span>
             <span class="dock-emblem" id="dockEmblem"></span>
@@ -197,6 +183,12 @@
           minScaleX: 0.75,
           origin: isRight ? 'right center' : 'left center'
         });
+      });
+      document.querySelectorAll('#dockCardsRow .dock-team-fullname').forEach((el) => {
+        autoFitSingleLine(el, { maxFontPx: 27, minFontPx: 17, minScaleX: 0.72, origin: 'left center' });
+      });
+      document.querySelectorAll('#dockCardsRow .dock-tag-name').forEach((el) => {
+        autoFitSingleLine(el, { maxFontPx: 22, minFontPx: 14, minScaleX: 0.78, origin: 'center center' });
       });
     }
 
@@ -415,40 +407,21 @@
           .join('');
       }
 
-      // Render Broadcast Dock (Fullscreen Lower Edge Countdown + Match Cards)
+      // Render Broadcast Dock (Fullscreen Lower Edge Countdown + Clean Match Cards)
       const dockRoot = document.getElementById('broadcastDock');
       const dockStyle = waiting.dockStyle === 'theme' ? 'theme' : 'gold-esports';
-      dockRoot.className = `broadcast-dock dock-style-${dockStyle}`;
+      const dockNameMode = waiting.dockNameMode === 'short' ? 'short' : 'full';
+      dockRoot.className = `broadcast-dock dock-style-${dockStyle} dock-names-${dockNameMode}`;
       document.getElementById('dockKicker').textContent = (waiting.dockLabel || waiting.headline || 'COMING UP').trim();
-      document.getElementById('dockStageText').textContent = (live.stage || 'TOURNAMENT').toUpperCase();
-      document.getElementById('dockDayText').textContent = `DAY ${live.day ?? 1}`;
+      document.getElementById('dockStageText').textContent = `${(live.stagePrefix || 'BABAK').toUpperCase()} ${(live.stage || '8 BESAR').toUpperCase()}`.trim();
+      document.getElementById('dockDayText').textContent = `HARI ${live.day ?? 1}`;
 
       const dockEmblem = document.getElementById('dockEmblem');
       if (profile.centerLogoUrl) {
         dockEmblem.innerHTML = `<img src="${escapeHtml(profile.centerLogoUrl)}" alt="" />`;
       } else {
-        dockEmblem.innerHTML = `<svg viewBox="0 0 28 32" width="22" height="26"><path d="M14 1 C17 7 23 11 23 18 C23 24.5 18.8 30 14 31 C9.2 30 5 24.5 5 18 C5 13 8 9 10 6 C10.5 10 12 11 12 11 C11.5 7 13 3.5 14 1 Z" fill="url(#dockFlameGrad)"/><defs><linearGradient id="dockFlameGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff4cc"/><stop offset="55%" stop-color="#eab95c"/><stop offset="100%" stop-color="#c92a2a"/></linearGradient></defs></svg>`;
+        dockEmblem.innerHTML = `<span class="dock-meta-dot" aria-hidden="true"></span>`;
       }
-
-      const dockFrameSvg = `
-        <svg class="dock-card-frame" viewBox="0 0 320 144" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="dfStroke" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#ffeab6"/>
-              <stop offset="35%" stop-color="#c99b49"/>
-              <stop offset="68%" stop-color="#fff0c4"/>
-              <stop offset="100%" stop-color="#8c6223"/>
-            </linearGradient>
-          </defs>
-          <polygon points="22,3 298,3 317,22 317,122 298,141 22,141 3,122 3,22" fill="rgba(8,7,11,0.88)" stroke="url(#dfStroke)" stroke-width="2.2"/>
-          <polygon points="26,8 294,8 312,26 312,118 294,136 26,136 8,118 8,26" fill="none" stroke="rgba(243,213,141,0.22)" stroke-width="1"/>
-          <polygon points="160,1 168,5 160,9 152,5" fill="#fff0c4"/>
-          <polygon points="160,135 168,139 160,143 152,139" fill="#fff0c4"/>
-          <polygon points="1,72 6,66 11,72 6,78" fill="#f3d58d"/>
-          <polygon points="319,72 314,66 309,72 314,78" fill="#f3d58d"/>
-        </svg>`;
-
-      const clashSvg = `<svg class="dock-clash-icon" viewBox="0 0 26 28" width="22" height="24"><path d="M16 1 L5 15 L12 15 L9 27 L21 12 L14 12 Z" fill="currentColor"/></svg>`;
 
       const maxDockCards = Math.max(1, Math.min(4, Number(waiting.dockMaxCards) || 3));
       const dockTz = (waiting.dockTimezone || '').trim();
@@ -457,13 +430,73 @@
       if (waiting.dockPromoEnabled) {
         cardsHtml.push(`
           <div class="dock-card is-promo">
-            ${dockFrameSvg}
             <div class="dock-card-inner">
-              <div class="dock-promo-title">${escapeHtml(waiting.dockPromoTitle || 'SPECIAL EVENT')}</div>
-              <div class="dock-promo-time">${escapeHtml(waiting.dockPromoTime || '')}</div>
-              <div class="dock-promo-sub">${escapeHtml(waiting.dockPromoSubtitle || '')}</div>
+              <div class="dock-card-head">
+                <span class="dock-card-stage">SEGMEN KHUSUS</span>
+                ${waiting.dockPromoTime ? `<span class="dock-card-badge">${escapeHtml(waiting.dockPromoTime)}</span>` : ''}
+              </div>
+              <div class="dock-promo-body">
+                <div class="dock-promo-title">${escapeHtml(waiting.dockPromoTitle || 'SHOWMATCH / OPENING')}</div>
+                ${waiting.dockPromoSubtitle ? `<div class="dock-promo-sub">${escapeHtml(waiting.dockPromoSubtitle)}</div>` : ''}
+              </div>
             </div>
           </div>`);
+      }
+
+      function buildDockMatchCard({ stage, bestOf, timeText, isLive, nameA, shortA, logoHtmlA, scoreA, nameB, shortB, logoHtmlB, scoreB }) {
+        const badgeHtml = isLive
+          ? `<span class="dock-card-badge is-live"><span class="dock-live-dot"></span>LIVE</span>`
+          : `<span class="dock-card-badge">${escapeHtml(timeText)}</span>`;
+        const metaRight = `BO${Number(bestOf) || 3}`;
+
+        if (dockNameMode === 'short') {
+          return `
+            <div class="dock-card is-short ${isLive ? 'is-live' : ''}">
+              <div class="dock-card-inner">
+                <div class="dock-card-head">
+                  <span class="dock-card-stage">${escapeHtml(stage)} • ${metaRight}</span>
+                  ${badgeHtml}
+                </div>
+                <div class="dock-short-vs">
+                  <div class="dock-short-team">
+                    <div class="dock-team-logo">${logoHtmlA}</div>
+                    <div class="dock-tag-wrap"><span class="dock-tag-name">${escapeHtml(shortA)}</span></div>
+                  </div>
+                  <div class="dock-short-score">
+                    <span class="dock-score-num">${Number(scoreA) || 0}</span>
+                    <span class="dock-score-sep">:</span>
+                    <span class="dock-score-num">${Number(scoreB) || 0}</span>
+                  </div>
+                  <div class="dock-short-team">
+                    <div class="dock-team-logo">${logoHtmlB}</div>
+                    <div class="dock-tag-wrap"><span class="dock-tag-name">${escapeHtml(shortB)}</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }
+
+        return `
+          <div class="dock-card is-full ${isLive ? 'is-live' : ''}">
+            <div class="dock-card-inner">
+              <div class="dock-card-head">
+                <span class="dock-card-stage">${escapeHtml(stage)} • ${metaRight}</span>
+                ${badgeHtml}
+              </div>
+              <div class="dock-rows">
+                <div class="dock-team-row">
+                  <div class="dock-team-logo-sm">${logoHtmlA}</div>
+                  <div class="dock-name-wrap"><span class="dock-team-fullname">${escapeHtml(nameA)}</span></div>
+                  <div class="dock-row-score">${Number(scoreA) || 0}</div>
+                </div>
+                <div class="dock-team-row">
+                  <div class="dock-team-logo-sm">${logoHtmlB}</div>
+                  <div class="dock-name-wrap"><span class="dock-team-fullname">${escapeHtml(nameB)}</span></div>
+                  <div class="dock-row-score">${Number(scoreB) || 0}</div>
+                </div>
+              </div>
+            </div>
+          </div>`;
       }
 
       const remainingSlots = Math.max(0, maxDockCards - cardsHtml.length);
@@ -472,57 +505,53 @@
         .slice(0, remainingSlots);
 
       if (dockMatches.length === 0 && remainingSlots > 0) {
-        // Fallback to current live scoreboard matchup so dock never looks empty
-        const tagA = (teamA?.shortName || (live.teamAName || 'TIM A').slice(0, 5)).toUpperCase();
-        const tagB = (teamB?.shortName || (live.teamBName || 'TIM B').slice(0, 5)).toUpperCase();
-        cardsHtml.push(`
-          <div class="dock-card is-live">
-            ${dockFrameSvg}
-            <div class="dock-card-inner">
-              <div class="dock-match-stage">${escapeHtml(live.stage || 'LIVE MATCH')}</div>
-              <div class="dock-match-vs">
-                <div class="dock-team-logo">${renderTeamLogoHtml(live.teamALogo, profile.defaultTeamLogoUrl, tagA)}</div>
-                <div class="dock-score-box">
-                  <span class="dock-score-num">${Number(live.scoreA) || 0}</span>
-                  ${clashSvg}
-                  <span class="dock-score-num">${Number(live.scoreB) || 0}</span>
-                </div>
-                <div class="dock-team-logo">${renderTeamLogoHtml(live.teamBLogo, profile.defaultTeamLogoUrl, tagB)}</div>
-              </div>
-              <div class="dock-tags-row"><span>${escapeHtml(tagA)}</span><span>${escapeHtml(tagB)}</span></div>
-              <div class="dock-match-time">BEST OF ${Number(live.bestOf) || 3}</div>
-            </div>
-          </div>`);
+        const nameA = (live.teamAName || 'TIM A').toUpperCase();
+        const nameB = (live.teamBName || 'TIM B').toUpperCase();
+        const shortA = (teamA?.shortName || nameA.slice(0, 6)).toUpperCase();
+        const shortB = (teamB?.shortName || nameB.slice(0, 6)).toUpperCase();
+        cardsHtml.push(
+          buildDockMatchCard({
+            stage: live.stage || 'LIVE MATCH',
+            bestOf: live.bestOf || 3,
+            timeText: 'ON DECK',
+            isLive: true,
+            nameA,
+            shortA,
+            logoHtmlA: renderTeamLogoHtml(live.teamALogo, profile.defaultTeamLogoUrl, shortA),
+            scoreA: live.scoreA,
+            nameB,
+            shortB,
+            logoHtmlB: renderTeamLogoHtml(live.teamBLogo, profile.defaultTeamLogoUrl, shortB),
+            scoreB: live.scoreB
+          })
+        );
       } else {
         for (const m of dockMatches) {
           const tA = resolveTeamById(state, m.teamAId);
           const tB = resolveTeamById(state, m.teamBId);
-          const isLive = m.status === 'live';
-          const tagA = (tA?.shortName || (tA?.name || 'TBA').slice(0, 5)).toUpperCase();
-          const tagB = (tB?.shortName || (tB?.name || 'TBA').slice(0, 5)).toUpperCase();
-          const logoA = renderTeamLogoHtml(tA?.logoUrl || '', profile.defaultTeamLogoUrl, tagA);
-          const logoB = renderTeamLogoHtml(tB?.logoUrl || '', profile.defaultTeamLogoUrl, tagB);
-          const timeStr = m.scheduledTime
-            ? `${m.scheduledTime}${dockTz ? ` (${dockTz})` : ''}`
-            : `BEST OF ${Number(m.bestOf) || 3}`;
-          cardsHtml.push(`
-            <div class="dock-card ${isLive ? 'is-live' : ''}">
-              ${dockFrameSvg}
-              <div class="dock-card-inner">
-                <div class="dock-match-stage">${escapeHtml(m.stage || live.stage || 'MATCH')}</div>
-                <div class="dock-match-vs">
-                  <div class="dock-team-logo">${logoA}</div>
-                  <div class="dock-score-box">
-                    <span class="dock-score-num">${Number(m.scoreA) || 0}</span>
-                    ${clashSvg}
-                    <span class="dock-score-num">${Number(m.scoreB) || 0}</span>
-                  </div>
-                  <div class="dock-team-logo">${logoB}</div>
-                </div>
-                <div class="dock-tags-row"><span>${escapeHtml(tagA)}</span><span>${escapeHtml(tagB)}</span></div>
-                <div class="dock-match-time">${escapeHtml(timeStr)}</div>
-              </div>
-            </div>`);
+          const nameA = (tA?.name || 'TBA').toUpperCase();
+          const nameB = (tB?.name || 'TBA').toUpperCase();
+          const shortA = (tA?.shortName || nameA.slice(0, 6)).toUpperCase();
+          const shortB = (tB?.shortName || nameB.slice(0, 6)).toUpperCase();
+          const timeText = m.scheduledTime
+            ? `${m.scheduledTime}${dockTz ? ` ${dockTz}` : ''}`
+            : `HARI ${m.day || live.day}`;
+          cardsHtml.push(
+            buildDockMatchCard({
+              stage: m.stage || live.stage || 'MATCH',
+              bestOf: m.bestOf || 3,
+              timeText,
+              isLive: m.status === 'live',
+              nameA,
+              shortA,
+              logoHtmlA: renderTeamLogoHtml(tA?.logoUrl || '', profile.defaultTeamLogoUrl, shortA),
+              scoreA: m.scoreA,
+              nameB,
+              shortB,
+              logoHtmlB: renderTeamLogoHtml(tB?.logoUrl || '', profile.defaultTeamLogoUrl, shortB),
+              scoreB: m.scoreB
+            })
+          );
         }
       }
 

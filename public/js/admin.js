@@ -1,6 +1,6 @@
 import { renderQrSvg } from '/js/qrcode.js';
 import { escapeHtml, formatCountdown } from '/js/overlay-common.js';
-import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-desk2';
+import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-dock1';
 
 let appState = null;
 let networkInfo = null;
@@ -666,6 +666,7 @@ function renderGraphicsTab() {
   setInputSafe('waitDockLabel', w.dockLabel ?? 'COMING UP');
   setInputSafe('waitDockTimezone', w.dockTimezone ?? 'WIB');
   setInputSafe('waitDockStyle', w.dockStyle || 'gold-esports');
+  setInputSafe('waitDockNameMode', w.dockNameMode === 'short' ? 'short' : 'full');
   setInputSafe('waitDockMaxCards', String(w.dockMaxCards || 3));
   setInputSafe('waitDockPromoEnabled', Boolean(w.dockPromoEnabled));
   setInputSafe('waitDockPromoTitle', w.dockPromoTitle ?? 'SHOWMATCH / OPENING');
@@ -1759,6 +1760,9 @@ function bindEvents() {
   });
   document.getElementById('waitDockStyle').addEventListener('change', (e) => {
     api('/api/waiting', 'PATCH', { dockStyle: e.target.value });
+  });
+  document.getElementById('waitDockNameMode').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { dockNameMode: e.target.value });
   });
   document.getElementById('waitDockMaxCards').addEventListener('change', (e) => {
     api('/api/waiting', 'PATCH', { dockMaxCards: Number(e.target.value) || 3 });

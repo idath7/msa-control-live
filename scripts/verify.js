@@ -330,6 +330,7 @@ async function main() {
           dockLabel: 'COMING UP',
           dockTimezone: 'GMT+7',
           dockStyle: 'gold-esports',
+          dockNameMode: 'full',
           dockMaxCards: 3,
           dockPromoEnabled: true,
           dockPromoTitle: 'SHOWMATCH',
@@ -339,6 +340,7 @@ async function main() {
       })
     ).json();
     assert.strictEqual(st.waiting.layoutMode, 'broadcast-dock');
+    assert.strictEqual(st.waiting.dockNameMode, 'full');
     assert.strictEqual(st.waiting.dockPromoTitle, 'SHOWMATCH');
     assert.strictEqual(st.waiting.dockTimezone, 'GMT+7');
     console.log('[Verify] PASS: Waiting animation, video frame layout, broadcast-dock & HTTP 206 video streaming');
