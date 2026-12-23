@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>MSA OBS Live Broadcast Desk</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-cam1" />
+  <title>MSA Control Desk — Broadcast Console</title>
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-desk1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -45,6 +45,10 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
           <span class="hide-xs">Preview</span>
         </button>
+        <button type="button" class="btn btn-sm" id="btnOpenGuideModal" title="Panduan alur siaran &amp; shortcut keyboard">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span class="hide-md">Panduan</span>
+        </button>
         <button type="button" class="btn btn-sm" id="btnRestartObsTop" title="Restart server OBS tanpa menutup jendela terminal">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
           <span class="hide-md">Restart</span>
@@ -61,39 +65,44 @@
          ========================================================= -->
     <div class="studio-body">
       <nav class="side-rail" id="navTabs" aria-label="Menu Utama">
-        <button type="button" class="tab-btn active" data-tab="live" title="Live Desk (Skor & On-Air)">
+        <div class="rail-group-label">Siaran Live</div>
+        <button type="button" class="tab-btn active" data-tab="live" title="Live Desk (Skor, Match &amp; On-Air)">
           <span class="nav-ico" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           </span>
           <span class="nav-label"><span class="lbl-full">Live Desk</span><span class="lbl-short">Live</span></span>
         </button>
-        <button type="button" class="tab-btn" data-tab="graphics" title="Scene & Grafis (Waiting, Roster, Winner, LT, Ticker)">
+        <button type="button" class="tab-btn" data-tab="graphics" title="Scene &amp; Grafis (Waiting, Roster, Draft, HUD, Winner, LT, Ticker)">
           <span class="nav-ico" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" opacity="0"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
           </span>
           <span class="nav-label"><span class="lbl-full">Scene &amp; Grafis</span><span class="lbl-short">Scene</span></span>
         </button>
-        <button type="button" class="tab-btn" data-tab="matches" title="Jadwal & Antrian Match">
+
+        <div class="rail-group-label">Persiapan</div>
+        <button type="button" class="tab-btn" data-tab="matches" title="Jadwal &amp; Antrian Match">
           <span class="nav-ico" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
           </span>
           <span class="nav-label">Jadwal</span>
         </button>
-        <button type="button" class="tab-btn" data-tab="teams" title="Database Tim, Roster 5v5 & Caster">
+        <button type="button" class="tab-btn" data-tab="teams" title="Database Tim, Roster 5v5 &amp; Caster">
           <span class="nav-ico" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           </span>
           <span class="nav-label"><span class="lbl-full">Tim &amp; Caster</span><span class="lbl-short">Tim</span></span>
         </button>
         <button type="button" class="tab-btn" data-tab="template" title="Template Custom PNG / SVG / PSD / AI">
           <span class="nav-ico" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
           </span>
           <span class="nav-label">Template</span>
         </button>
-        <button type="button" class="tab-btn" data-tab="setup" title="Pengaturan, URL OBS, Portal Sync & Server">
+
+        <div class="rail-group-label">Sistem</div>
+        <button type="button" class="tab-btn" data-tab="setup" title="Pengaturan, URL OBS, Portal Sync &amp; Server">
           <span class="nav-ico" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </span>
           <span class="nav-label"><span class="lbl-full">Pengaturan</span><span class="lbl-short">Atur</span></span>
         </button>
@@ -145,6 +154,10 @@
 
               <div class="preview-box checker" id="previewBox">
                 <iframe id="previewFrame" src="/overlay/ingame?preview=1" allowtransparency="true"></iframe>
+                <div class="preview-hidden-hint" id="previewHiddenHint" style="display:none;">
+                  <div class="preview-hidden-pill" id="previewHiddenText">Scene sedang disembunyikan (HIDE)</div>
+                  <button type="button" class="btn btn-xs btn-green" id="btnPreviewQuickShow">Tampilkan Sekarang</button>
+                </div>
               </div>
 
               <div class="master-bar">
@@ -164,7 +177,10 @@
           <!-- CLEAN ON-AIR LIVE LAYERS (5 CORE LAYERS ONLY; SEPARATE SCENES COLLAPSED) -->
           <div class="card monitor-onair-card">
             <div class="card-head compact-head">
-              <div class="card-title">👁️ Kontrol On-Air</div>
+              <div class="card-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span>Kontrol On-Air</span>
+              </div>
               <div class="btn-row">
                 <button type="button" class="btn btn-xs btn-green" id="btnShowMainOverlays" title="Tampilkan kembali overlay utama">Tampil Utama</button>
                 <button type="button" class="btn btn-xs btn-danger" id="btnHideAllOverlays" title="Sembunyikan semua overlay sekaligus (Alt+X)">Hide All</button>
@@ -229,33 +245,54 @@
         </aside>
 
         <!-- =======================================================
-             TAB 1: LIVE DESK (3-COL FULL HD / THUMB-FRIENDLY MOBILE)
+             TAB 1: LIVE DESK (BALANCED 2-COLUMN STUDIO CONSOLE)
              ======================================================= -->
         <section class="tab-panel active" id="tab-live">
-          <!-- LEFT COLUMN: SCOREBOARD, MATCH INFO & COLLAPSIBLE IN-GAME OPTIONS -->
+          <!-- LEFT COLUMN (58%): SCOREBOARD DECK, INFO + TIMER, QUEUE & IN-GAME ROUTING -->
           <div class="live-col-score stack">
             <!-- SCOREBOARD DECK -->
             <div class="card scoreboard-card">
               <div class="card-head compact-head">
-                <div class="card-title">🎮 Skor &amp; Tim Live</div>
+                <div class="card-title">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="13" r="1"/><circle cx="18" cy="11" r="1"/></svg>
+                  <span>Active Match &amp; Skor</span>
+                </div>
                 <div class="btn-row">
-                  <button type="button" class="btn btn-xs" id="btnToggleScoreboard">👁️ Scoreboard: ON</button>
-                  <button type="button" class="btn btn-xs" id="btnQuickPortalPush" title="Kirim skor match aktif ke bagan publik Portal Turnamen">☁️ Push Bagan</button>
-                  <button type="button" class="btn btn-xs btn-primary" id="btnFinishNext">✅ Selesai &amp; Next</button>
+                  <button type="button" class="btn btn-xs" id="btnQuickPortalPush" title="Kirim skor match aktif ke bagan publik Portal Turnamen">Push Bagan</button>
+                  <button type="button" class="btn btn-xs btn-primary" id="btnFinishNext">Selesai &amp; Match Berikutnya</button>
                 </div>
               </div>
 
+              <!-- SMART IN-GAME MODE & CONFLICT STATUS BAR -->
+              <div class="desk-mode-bar" id="deskModeBar">
+                <div class="desk-mode-info">
+                  <span class="desk-mode-label">Mode In-Game:</span>
+                  <span class="desk-mode-chip" id="ingameModeChip">Scoreboard Klasik</span>
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-xs" id="btnDisableCustomTplQuick" style="display:none;">Pakai HUD MLBB Pro</button>
+                  <button type="button" class="mini-link-btn" data-goto-tab="graphics" data-goto-subtab="ingame-hud">Atur HUD →</button>
+                </div>
+              </div>
+              <div class="desk-conflict-warn" id="ingameModeConflict" style="display:none;">
+                <span>Custom Template PNG sedang aktif sehingga menutup <b>HUD MLBB Pro</b>. Matikan Custom Template bila ingin menampilkan Kill, Gold, Turret, &amp; Clock.</span>
+              </div>
+
+              <!-- WIDE SIDE-BY-SIDE TEAM CARDS (SUPPORTS LONG SCHOOL NAMES) -->
               <div class="score-deck">
                 <!-- TEAM A (LEFT / BLUE SIDE) -->
                 <div class="team-ctrl-card side-a">
                   <div class="team-ctrl-head">
                     <div class="mini-team-avatar" id="liveAvatarA">A</div>
                     <div class="team-ctrl-sel">
-                      <div class="side-tag side-a-tag">BLUE • KIRI</div>
+                      <div class="side-tag side-a-tag">BLUE SIDE • KIRI</div>
                       <select class="select" id="liveTeamASelect"></select>
                     </div>
                   </div>
-                  <input type="text" class="input team-name-inline" id="liveTeamANameInput" placeholder="Atau ketik nama tim..." />
+                  <div class="field team-override-field">
+                    <label>Teks Tampil di Overlay (Bisa Edit Manual)</label>
+                    <input type="text" class="input team-name-inline" id="liveTeamANameInput" placeholder="Ketik nama sekolah / tim..." />
+                  </div>
                   <div class="score-stepper">
                     <button type="button" class="btn btn-score-minus" id="btnScoreAMinus" aria-label="Kurangi skor tim kiri">−1</button>
                     <div class="score-display-big" id="liveScoreA">0</div>
@@ -263,11 +300,35 @@
                   </div>
                 </div>
 
-                <!-- CENTER SERIES CONTROLS -->
-                <div class="center-ctrl-col">
+                <!-- TEAM B (RIGHT / RED SIDE) -->
+                <div class="team-ctrl-card side-b">
+                  <div class="team-ctrl-head">
+                    <div class="mini-team-avatar" id="liveAvatarB">B</div>
+                    <div class="team-ctrl-sel">
+                      <div class="side-tag side-b-tag">RED SIDE • KANAN</div>
+                      <select class="select" id="liveTeamBSelect"></select>
+                    </div>
+                  </div>
+                  <div class="field team-override-field">
+                    <label>Teks Tampil di Overlay (Bisa Edit Manual)</label>
+                    <input type="text" class="input team-name-inline" id="liveTeamBNameInput" placeholder="Ketik nama sekolah / tim..." />
+                  </div>
+                  <div class="score-stepper">
+                    <button type="button" class="btn btn-score-minus" id="btnScoreBMinus" aria-label="Kurangi skor tim kanan">−1</button>
+                    <div class="score-display-big" id="liveScoreB">0</div>
+                    <button type="button" class="btn btn-score-plus" id="btnScoreBPlus" aria-label="Tambah skor tim kanan">+1</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- HORIZONTAL SERIES CONTROL STRIP -->
+              <div class="series-strip">
+                <div class="series-strip-group">
                   <button type="button" class="btn btn-sm btn-accent" id="btnSwapAll" title="Tukar posisi tim beserta skornya (Alt+S)">⇄ Swap + Skor</button>
                   <button type="button" class="btn btn-sm" id="btnSwapTeamsOnly" title="Tukar posisi tim tanpa menukar skor">⇄ Swap Tim</button>
-                  <button type="button" class="btn btn-sm btn-danger" id="btnResetScores">↺ Reset 0–0</button>
+                  <button type="button" class="btn btn-sm btn-danger" id="btnResetScores">Reset 0–0</button>
+                </div>
+                <div class="series-strip-group">
                   <div class="bo-picker">
                     <button type="button" class="btn btn-xs" data-bo="1">BO1</button>
                     <button type="button" class="btn btn-xs" data-bo="3">BO3</button>
@@ -281,86 +342,112 @@
                     </select>
                   </div>
                 </div>
-
-                <!-- TEAM B (RIGHT / RED SIDE) -->
-                <div class="team-ctrl-card side-b">
-                  <div class="team-ctrl-head">
-                    <div class="mini-team-avatar" id="liveAvatarB">B</div>
-                    <div class="team-ctrl-sel">
-                      <div class="side-tag side-b-tag">RED • KANAN</div>
-                      <select class="select" id="liveTeamBSelect"></select>
-                    </div>
-                  </div>
-                  <input type="text" class="input team-name-inline" id="liveTeamBNameInput" placeholder="Atau ketik nama tim..." />
-                  <div class="score-stepper">
-                    <button type="button" class="btn btn-score-minus" id="btnScoreBMinus" aria-label="Kurangi skor tim kanan">−1</button>
-                    <div class="score-display-big" id="liveScoreB">0</div>
-                    <button type="button" class="btn btn-score-plus" id="btnScoreBPlus" aria-label="Tambah skor tim kanan">+1</button>
-                  </div>
-                </div>
               </div>
 
               <div class="shortcut-strip">
                 <span><span class="kbd">Alt+1</span> +1 Kiri</span>
                 <span><span class="kbd">Alt+2</span> +1 Kanan</span>
                 <span><span class="kbd">Alt+S</span> Swap</span>
-                <span><span class="kbd">Alt+H</span> SB</span>
+                <span><span class="kbd">Alt+H</span> Scoreboard</span>
                 <span><span class="kbd">Alt+C</span> Caster</span>
-                <span><span class="kbd">Alt+L</span> LT</span>
+                <span><span class="kbd">Alt+L</span> Lower Third</span>
                 <span><span class="kbd">Alt+T</span> Ticker</span>
                 <span><span class="kbd">Alt+X</span> Hide All</span>
               </div>
             </div>
 
-            <!-- INFO HARI, BABAK & CASTER -->
-            <div class="card">
-              <div class="card-head compact-head">
-                <div class="card-title">📅 Hari, Babak &amp; Caster</div>
-                <button type="button" class="btn btn-xs" id="btnToggleCasterBar">🎙️ Bar Caster: ON</button>
-              </div>
+            <!-- ROW 2: MATCH INFO (LEFT) + COUNTDOWN WAITING (RIGHT) -->
+            <div class="live-meta-grid">
+              <!-- INFO HARI, BABAK & CASTER -->
+              <div class="card">
+                <div class="card-head compact-head">
+                  <div class="card-title">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    <span>Hari, Babak &amp; Caster</span>
+                  </div>
+                  <span class="muted" style="font-size:11px;">Saklar tampil ada di Kontrol On-Air</span>
+                </div>
 
-              <div class="form-grid-3">
-                <div class="field">
-                  <label>Hari Ke-</label>
-                  <div class="day-stepper">
-                    <button type="button" class="btn btn-sm" id="btnDayMinus">−</button>
-                    <input type="number" class="input" id="liveDayInput" min="1" max="99" />
-                    <button type="button" class="btn btn-sm" id="btnDayPlus">+</button>
+                <div class="form-grid-3">
+                  <div class="field">
+                    <label>Hari Ke-</label>
+                    <div class="day-stepper">
+                      <button type="button" class="btn btn-sm" id="btnDayMinus">−</button>
+                      <input type="number" class="input" id="liveDayInput" min="1" max="99" />
+                      <button type="button" class="btn btn-sm" id="btnDayPlus">+</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>Label Atas</label>
+                    <input type="text" class="input" id="liveStagePrefixInput" placeholder="BABAK" />
+                  </div>
+                  <div class="field">
+                    <label>Nama Babak</label>
+                    <input type="text" class="input" id="liveStageInput" placeholder="8 BESAR" />
                   </div>
                 </div>
-                <div class="field">
-                  <label>Label Atas</label>
-                  <input type="text" class="input" id="liveStagePrefixInput" placeholder="BABAK" />
+
+                <div class="chip-group" id="stagePresetChips" style="margin-top:8px;">
+                  <button type="button" class="chip" data-stage="PENYISIHAN">PENYISIHAN</button>
+                  <button type="button" class="chip" data-stage="16 BESAR">16 BESAR</button>
+                  <button type="button" class="chip" data-stage="8 BESAR">8 BESAR</button>
+                  <button type="button" class="chip" data-stage="SEMIFINAL">SEMIFINAL</button>
+                  <button type="button" class="chip" data-stage="JUARA 3">JUARA 3</button>
+                  <button type="button" class="chip" data-stage="GRAND FINAL">GRAND FINAL</button>
                 </div>
-                <div class="field">
-                  <label>Nama Babak</label>
-                  <input type="text" class="input" id="liveStageInput" placeholder="8 BESAR" />
+
+                <div class="field" style="margin-top:10px;">
+                  <label>Caster On-Air</label>
+                  <div class="chip-group" id="casterQuickChips" style="margin-bottom:5px;"></div>
+                  <div style="display:flex; gap:8px;">
+                    <input type="text" class="input" id="liveCasterInput" placeholder="Contoh: Raka 'Vexa' & Dimas 'Kibo'" />
+                    <button type="button" class="btn btn-sm" id="btnClearCaster">Hapus</button>
+                  </div>
                 </div>
               </div>
 
-              <div class="chip-group" id="stagePresetChips" style="margin-top:8px;">
-                <button type="button" class="chip" data-stage="PENYISIHAN">PENYISIHAN</button>
-                <button type="button" class="chip" data-stage="16 BESAR">16 BESAR</button>
-                <button type="button" class="chip" data-stage="8 BESAR">8 BESAR</button>
-                <button type="button" class="chip" data-stage="SEMIFINAL">SEMIFINAL</button>
-                <button type="button" class="chip" data-stage="JUARA 3">JUARA 3</button>
-                <button type="button" class="chip" data-stage="GRAND FINAL">GRAND FINAL</button>
-              </div>
-
-              <div class="field" style="margin-top:10px;">
-                <label>Caster On-Air</label>
-                <div class="chip-group" id="casterQuickChips" style="margin-bottom:5px;"></div>
-                <div style="display:flex; gap:8px;">
-                  <input type="text" class="input" id="liveCasterInput" placeholder="Contoh: Raka 'Vexa' & Dimas 'Kibo'" />
-                  <button type="button" class="btn btn-sm" id="btnClearCaster">Hapus</button>
+              <!-- QUICK COUNTDOWN CONTROL -->
+              <div class="card countdown-card">
+                <div class="card-head compact-head">
+                  <div class="card-title">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span>Countdown Waiting</span>
+                  </div>
+                  <span class="admin-clock" id="liveAdminClock">05:00</span>
                 </div>
+                <div class="timer-btn-grid">
+                  <button type="button" class="btn btn-sm btn-green" data-timer-action="start">Start</button>
+                  <button type="button" class="btn btn-sm" data-timer-action="pause">Pause</button>
+                  <button type="button" class="btn btn-sm" data-timer-action="reset">Reset</button>
+                  <button type="button" class="btn btn-sm" data-timer-add="60">+1m</button>
+                  <button type="button" class="btn btn-sm" data-timer-add="-60">−1m</button>
+                </div>
+                <div class="timer-presets-row">
+                  <button type="button" class="btn btn-xs" data-timer-set="180">3 Menit</button>
+                  <button type="button" class="btn btn-xs" data-timer-set="300">5 Menit</button>
+                  <button type="button" class="btn btn-xs" data-timer-set="600">10 Menit</button>
+                  <button type="button" class="btn btn-xs" data-timer-set="900">15 Menit</button>
+                </div>
+                <button type="button" class="btn btn-xs" style="margin-top:auto;" data-goto-tab="graphics" data-goto-subtab="waiting">Atur Tampilan &amp; Template Waiting →</button>
               </div>
             </div>
 
-            <!-- COLLAPSIBLE IN-GAME ADVANCED OPTIONS (removes duplication clutter!) -->
+            <!-- FULL-WIDTH UPCOMING QUEUE -->
+            <div class="card queue-side-card">
+              <div class="card-head compact-head">
+                <div class="card-title">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                  <span>Antrian Match Berikutnya</span>
+                </div>
+                <button type="button" class="btn btn-xs" data-goto-tab="matches">Kelola Jadwal →</button>
+              </div>
+              <div class="item-list" id="quickQueueList"></div>
+            </div>
+
+            <!-- COLLAPSIBLE IN-GAME ROUTING & CORNER CAMERA OPTIONS (ZERO DUPLICATION) -->
             <details class="card studio-accordion" id="ingameAdvancedAccordion">
               <summary class="accordion-summary">
-                <span>⚙️ Opsi Lanjutan In-Game (Kotak Sudut, Ticker &amp; Sponsor di Gameplay)</span>
+                <span>Opsi Lanjutan In-Game (Routing Ticker / Sponsor &amp; Frame Kamera Sudut)</span>
                 <span class="accordion-caret" aria-hidden="true">▾</span>
               </summary>
               <div class="accordion-body">
@@ -368,39 +455,21 @@
                   <div class="stack" style="gap:8px;">
                     <div class="toggle-row">
                       <div>
-                        <div class="toggle-label">Tampilkan Ticker di In-Game</div>
-                        <div class="toggle-sub">Muncul di bawah gameplay</div>
+                        <div class="toggle-label">Izinkan Ticker Tampil di In-Game</div>
+                        <div class="toggle-sub">Muncul di bawah gameplay saat Ticker ON</div>
                       </div>
                       <label class="switch"><input type="checkbox" id="quickToggleTickerIngame" /><span class="slider"></span></label>
                     </div>
                     <div class="toggle-row">
                       <div>
-                        <div class="toggle-label">Tampilkan Sponsor di In-Game</div>
+                        <div class="toggle-label">Izinkan Sponsor Tampil di In-Game</div>
                         <div class="toggle-sub" id="quickSponsorStatus">Belum ada sponsor — tambah di Scene &amp; Grafis</div>
                       </div>
                       <label class="switch"><input type="checkbox" id="quickToggleSponsorIngame" /><span class="slider"></span></label>
                     </div>
-                    <div class="toggle-row">
-                      <div>
-                        <div class="toggle-label">Lower Third (Cepat)</div>
-                        <div class="toggle-sub" id="quickLtPreview">—</div>
-                      </div>
-                      <label class="switch"><input type="checkbox" id="quickToggleLt" /><span class="slider"></span></label>
-                    </div>
-                    <div class="toggle-row">
-                      <div>
-                        <div class="toggle-label">Ticker (Cepat)</div>
-                        <div class="toggle-sub">Running Text</div>
-                      </div>
-                      <label class="switch"><input type="checkbox" id="quickToggleTicker" /><span class="slider"></span></label>
-                    </div>
-                    <div class="toggle-row">
-                      <div>
-                        <div class="toggle-label">Sponsor Rotator (Cepat)</div>
-                        <div class="toggle-sub">Saklar utama sponsor</div>
-                      </div>
-                      <label class="switch"><input type="checkbox" id="quickToggleSponsor" /><span class="slider"></span></label>
-                    </div>
+                    <p class="muted" style="font-size:11.5px;">
+                      Untuk menyalakan/mematikan <b>Lower Third</b>, <b>Ticker</b>, dan <b>Sponsor</b> utama, gunakan panel <b>Kontrol On-Air</b> di kanan agar tidak membingungkan.
+                    </p>
                   </div>
 
                   <div class="stack" style="gap:8px;">
@@ -415,8 +484,8 @@
                     </div>
                     <div class="toggle-row">
                       <div>
-                        <div class="toggle-label">Tampilkan Kotak Sudut</div>
-                        <div class="toggle-sub">Hide sementara tanpa ubah mode</div>
+                        <div class="toggle-label">Tampilkan Kamera Sudut</div>
+                        <div class="toggle-sub">Sinkron dengan tombol Kamera Sudut di Kontrol On-Air</div>
                       </div>
                       <label class="switch"><input type="checkbox" id="quickToggleCorners" /><span class="slider"></span></label>
                     </div>
@@ -435,39 +504,6 @@
               </div>
             </details>
           </div>
-
-          <!-- RIGHT COLUMN (ON FULL HD): COUNTDOWN + QUEUE -->
-          <div class="live-col-ops stack">
-            <!-- QUICK COUNTDOWN CONTROL -->
-            <div class="card">
-              <div class="card-head compact-head">
-                <div class="card-title">⏱️ Countdown Waiting</div>
-                <span class="admin-clock" id="liveAdminClock">05:00</span>
-              </div>
-              <div class="timer-btn-grid">
-                <button type="button" class="btn btn-sm btn-green" data-timer-action="start">▶ Start</button>
-                <button type="button" class="btn btn-sm" data-timer-action="pause">⏸ Pause</button>
-                <button type="button" class="btn btn-sm" data-timer-action="reset">↺ Reset</button>
-                <button type="button" class="btn btn-sm" data-timer-add="60">+1m</button>
-                <button type="button" class="btn btn-sm" data-timer-add="-60">−1m</button>
-              </div>
-              <div class="timer-presets-row">
-                <button type="button" class="btn btn-xs" data-timer-set="180">3m</button>
-                <button type="button" class="btn btn-xs" data-timer-set="300">5m</button>
-                <button type="button" class="btn btn-xs" data-timer-set="600">10m</button>
-                <button type="button" class="btn btn-xs" data-timer-set="900">15m</button>
-              </div>
-            </div>
-
-            <!-- QUICK UPCOMING QUEUE -->
-            <div class="card queue-side-card">
-              <div class="card-head compact-head">
-                <div class="card-title">📌 Antrian Match</div>
-                <button type="button" class="btn btn-xs" data-goto-tab="matches">Kelola →</button>
-              </div>
-              <div class="item-list" id="quickQueueList"></div>
-            </div>
-          </div>
         </section>
 
         <!-- =======================================================
@@ -475,15 +511,16 @@
              ======================================================= -->
         <section class="tab-panel" id="tab-graphics">
           <div class="graphics-col-main stack">
-            <!-- INTERNAL SCENE SUB-TABS -->
+            <!-- INTERNAL SCENE SUB-TABS (ORDERED BY REAL BROADCAST RUN-OF-SHOW) -->
             <div class="subtab-bar" role="tablist" data-subtab-group="graphics">
-              <button type="button" class="subtab-btn active" data-subtab="waiting" data-sync-preview="/overlay/waiting">⏳ Waiting</button>
-              <button type="button" class="subtab-btn" data-subtab="draft" data-sync-preview="/overlay/draft">⚔️ Draft Pick</button>
-              <button type="button" class="subtab-btn" data-subtab="ingame-hud" data-sync-preview="/overlay/ingame">🎮 HUD MLBB</button>
-              <button type="button" class="subtab-btn" data-subtab="roster" data-sync-preview="/overlay/roster">👥 Roster 5v5</button>
-              <button type="button" class="subtab-btn" data-subtab="winner" data-sync-preview="/overlay/winner">🏆 Winner</button>
-              <button type="button" class="subtab-btn" data-subtab="lowerthird" data-sync-preview="/overlay/lower-third">📣 Lower Third</button>
-              <button type="button" class="subtab-btn" data-subtab="ticker-sponsor" data-sync-preview="/overlay/lower-third">📜 Ticker &amp; Sponsor</button>
+              <button type="button" class="subtab-btn active" data-subtab="waiting" data-sync-preview="/overlay/waiting">1. Waiting</button>
+              <button type="button" class="subtab-btn" data-subtab="roster" data-sync-preview="/overlay/roster">2. Roster 5v5</button>
+              <button type="button" class="subtab-btn" data-subtab="draft" data-sync-preview="/overlay/draft">3. Draft Pick</button>
+              <button type="button" class="subtab-btn" data-subtab="ingame-hud" data-sync-preview="/overlay/ingame">4. HUD MLBB</button>
+              <button type="button" class="subtab-btn" data-subtab="winner" data-sync-preview="/overlay/winner">5. Winner</button>
+              <span class="subtab-divider" aria-hidden="true"></span>
+              <button type="button" class="subtab-btn" data-subtab="lowerthird" data-sync-preview="/overlay/lower-third">Lower Third</button>
+              <button type="button" class="subtab-btn" data-subtab="ticker-sponsor" data-sync-preview="/overlay/lower-third">Ticker &amp; Sponsor</button>
             </div>
 
             <!-- SUB-PANE 1: WAITING / BREAK -->
@@ -2235,9 +2272,65 @@ Content-Type: application/json
     </div>
   </div>
 
+  <!-- OPERATOR QUICK GUIDE MODAL -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal-card modal-wide">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Panduan Cepat Operator Siaran</div>
+          <div class="muted" style="font-size:12px;">Alur standar menjalankan turnamen live dari persiapan hingga selesai match.</div>
+        </div>
+        <button type="button" class="btn btn-sm" id="btnCloseGuideModal">Tutup</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-step">
+          <div class="guide-step-num">01</div>
+          <div>
+            <h4>Persiapan Data</h4>
+            <p>Masukkan tim, logo, dan 5 foto pemain di menu <b>Tim &amp; Caster</b> (atau tarik dari Portal Turnamen di <b>Pengaturan</b>). Susun jadwal di <b>Jadwal</b>.</p>
+          </div>
+        </div>
+        <div class="guide-step">
+          <div class="guide-step-num">02</div>
+          <div>
+            <h4>Atur Mode In-Game</h4>
+            <p>Pilih <b>1 desain saja</b> di atas: <i>Scoreboard Klasik</i>, <i>HUD MLBB Pro</i> (Scene &amp; Grafis → 4. HUD MLBB), atau <i>Custom Template PNG</i> (menu Template).</p>
+          </div>
+        </div>
+        <div class="guide-step">
+          <div class="guide-step-num">03</div>
+          <div>
+            <h4>Urutan Alur Siaran</h4>
+            <p>Gunakan <b>Master Switcher</b> atau scene terpisah secara berurutan: <b>Waiting → Roster 5v5 → Draft Pick → In-Game → Winner</b>.</p>
+          </div>
+        </div>
+        <div class="guide-step">
+          <div class="guide-step-num">04</div>
+          <div>
+            <h4>Kontrol Skor &amp; On-Air</h4>
+            <p>Gunakan panel <b>Kontrol On-Air</b> sebagai satu-satunya saklar tampil/sembunyi layer live (Scoreboard, Caster, Kamera Sudut, Lower Third, Ticker, Sponsor).</p>
+          </div>
+        </div>
+      </div>
+      <div class="guide-shortcuts">
+        <div class="guide-section-title">Shortcut Keyboard Cepat</div>
+        <div class="guide-kbd-grid">
+          <div><span class="kbd">Alt+1</span> +1 Skor Kiri (Blue)</div>
+          <div><span class="kbd">Alt+2</span> +1 Skor Kanan (Red)</div>
+          <div><span class="kbd">Alt+S</span> Swap Sisi + Skor</div>
+          <div><span class="kbd">Alt+H</span> Toggle Scoreboard</div>
+          <div><span class="kbd">Alt+C</span> Toggle Bar Caster</div>
+          <div><span class="kbd">Alt+L</span> Toggle Lower Third</div>
+          <div><span class="kbd">Alt+T</span> Toggle Ticker</div>
+          <div><span class="kbd">Alt+X</span> Hide All (Clean Feed)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-cam1"></script>
+  <script type="module" src="/js/admin.js?v=20261223-desk1"></script>
 </body>
 </html>

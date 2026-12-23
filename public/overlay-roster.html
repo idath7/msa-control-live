@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS 5v5 Roster / Line-Up VS Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-ux2" />
-  <link rel="stylesheet" href="/css/overlay-roster.css?v=20261223-ux2" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-desk1" />
+  <link rel="stylesheet" href="/css/overlay-roster.css?v=20261223-desk1" />
 </head>
 <body data-scene="roster">
   <div class="stage-1080" id="stage">
@@ -110,7 +110,7 @@
       resolveTeamById,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-ux2';
+    } from '/js/overlay-common.js?v=20261223-desk1';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -146,16 +146,22 @@
     function fitRosterNames() {
       const hideScore = document.getElementById('rosterCanvas')?.classList.contains('hide-score');
       autoFitSingleLine(document.getElementById('rosterNameA'), {
-        maxFontPx: 54,
-        minFontPx: 28,
-        minScaleX: 0.74,
-        origin: hideScore ? 'center center' : 'right center'
+        maxFontPx: 36,
+        minFontPx: 18,
+        hardMinFontPx: 14,
+        minScaleX: 0.86,
+        origin: hideScore ? 'center center' : 'right center',
+        allowWrap: true,
+        maxLines: 2
       });
       autoFitSingleLine(document.getElementById('rosterNameB'), {
-        maxFontPx: 54,
-        minFontPx: 28,
-        minScaleX: 0.74,
-        origin: hideScore ? 'center center' : 'left center'
+        maxFontPx: 36,
+        minFontPx: 18,
+        hardMinFontPx: 14,
+        minScaleX: 0.86,
+        origin: hideScore ? 'center center' : 'left center',
+        allowWrap: true,
+        maxLines: 2
       });
     }
 

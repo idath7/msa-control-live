@@ -844,10 +844,10 @@
   display: inline-block;
   flex: 0 0 auto;
   font-family: var(--font-team-condensed);
-  font-size: 42px;
+  font-size: 34px;
   font-weight: 900;
   font-style: normal;
-  line-height: 1;
+  line-height: 1.04;
   letter-spacing: 0.02em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -958,7 +958,7 @@
   align-items: center;
   gap: 10px;
   font-family: var(--font-team-condensed);
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 900;
   font-style: normal;
   letter-spacing: 0.02em;
@@ -1011,7 +1011,7 @@
 .scene-canvas.layout-video-frame .next-match-versus { gap: 10px; }
 .scene-canvas.layout-video-frame .nm-team { gap: 10px; }
 .scene-canvas.layout-video-frame .nm-logo { width: 46px; height: 46px; flex: 0 0 46px; padding: 5px; }
-.scene-canvas.layout-video-frame .nm-name { font-size: 26px; }
+.scene-canvas.layout-video-frame .nm-name { font-size: 24px; }
 .scene-canvas.layout-video-frame .nm-vs-badge { font-size: 15px; }
 .scene-canvas.layout-video-frame .nm-score-text { font-size: 12px; }
 .scene-canvas.layout-video-frame .queue-panel { padding: 14px 16px; gap: 10px; flex: 1; min-height: 0; overflow: hidden; }
@@ -1180,10 +1180,10 @@
   display: inline-block;
   flex: 0 0 auto;
   font-family: var(--font-team-condensed);
-  font-size: 98px;
+  font-size: 68px;
   font-weight: 900;
   font-style: normal;
-  line-height: 0.94;
+  line-height: 1;
   letter-spacing: 0.02em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -1254,7 +1254,7 @@
   display: inline-block;
   flex: 0 0 auto;
   font-family: var(--font-team-condensed);
-  font-size: 40px;
+  font-size: 32px;
   font-weight: 900;
   font-style: normal;
   letter-spacing: 0.02em;
@@ -1861,6 +1861,7 @@
 .dock-ribbon-logo svg { width: 26px; height: 26px; }
 
 .dock-name-wrap {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   display: flex;
@@ -1870,7 +1871,7 @@
 .dock-team-fullname {
   display: inline-block;
   font-family: var(--font-team-condensed);
-  font-size: 29px;
+  font-size: 24px;
   font-weight: 900;
   font-style: normal;
   line-height: 1;
@@ -1943,7 +1944,7 @@
 .dock-tag-name {
   display: inline-block;
   font-family: var(--font-team-condensed);
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 900;
   font-style: normal;
   letter-spacing: 0.04em;

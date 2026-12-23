@@ -173,10 +173,11 @@ function closeCustomDropdown() {
 
 function positionMenu(triggerBtn, menuEl) {
   const rect = triggerBtn.getBoundingClientRect();
-  const estHeight = Math.min(310, menuEl.scrollHeight || 220);
+  const estHeight = Math.min(320, menuEl.scrollHeight || 240);
   const spaceBelow = window.innerHeight - rect.bottom;
   const openUp = spaceBelow < estHeight + 12 && rect.top > estHeight;
-  const width = Math.max(rect.width, 180);
+  const maxAllowedW = Math.max(200, window.innerWidth - 16);
+  const width = Math.min(maxAllowedW, Math.max(rect.width, 280));
   const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
   menuEl.style.width = `${width}px`;
   menuEl.style.left = `${left}px`;
@@ -279,7 +280,9 @@ function syncSingleSelect(selectEl) {
   const widget = selectWidgets.get(selectEl);
   if (!widget) return;
   const selectedOpt = selectEl.options[selectEl.selectedIndex];
-  widget.labelEl.textContent = selectedOpt ? selectedOpt.textContent : 'Pilih...';
+  const labelText = selectedOpt ? selectedOpt.textContent : 'Pilih...';
+  widget.labelEl.textContent = labelText;
+  widget.triggerBtn.title = labelText;
   widget.triggerBtn.disabled = Boolean(selectEl.disabled);
   if (openMenuState && openMenuState.selectEl === selectEl) {
     const searchVal = openMenuState.menuEl.querySelector('.obs-dd-search')?.value || '';

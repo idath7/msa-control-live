@@ -1,9 +1,9 @@
 import { renderQrSvg } from '/js/qrcode.js';
-import { escapeHtml, formatCountdown } from '/js/overlay-common.js?v=20261223-ux2';
-import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-mpl3';
+import { escapeHtml, formatCountdown } from '/js/overlay-common.js?v=20261223-desk1';
+import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-desk1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-ux2';
+const EXPECTED_SERVER_VERSION = '20261223-desk1';
 const LAST_VIEW_STORAGE_KEY = 'msa_obs_last_view_v1';
 
 const WAITING_QUICK_PRESETS = {
@@ -313,7 +313,7 @@ function teamById(id) {
 
 function renderAvatarHtml(logoUrl, shortText) {
   if (logoUrl) return `<img src="${escapeHtml(logoUrl)}" alt="" />`;
-  return escapeHtml((shortText || 'TM').slice(0, 4).toUpperCase());
+  return escapeHtml(String(shortText || 'TM').slice(0, 5).toUpperCase());
 }
 
 // =========================================================
@@ -433,12 +433,17 @@ function renderTeamSelectOptions(selectedId, includeManual = true) {
   const opts = [];
   if (includeManual) opts.push(`<option value="">— Manual / Tanpa Database —</option>`);
   for (const t of appState.teams || []) {
+    const tagPart = t.shortName && t.shortName.toUpperCase() !== String(t.name || '').toUpperCase()
+      ? ` [${escapeHtml(t.shortName)}]`
+      : '';
     opts.push(
-      `<option value="${escapeHtml(t.id)}" ${t.id === selectedId ? 'selected' : ''}>${escapeHtml(t.name)} (${escapeHtml(t.shortName)})</option>`
+      `<option value="${escapeHtml(t.id)}" ${t.id === selectedId ? 'selected' : ''}>${escapeHtml(t.name)}${tagPart}</option>`
     );
   }
   return opts.join('');
 }
+
+let updatePreviewHiddenHintFn = null;
 
 function renderLiveTab() {
   const live = appState.live || {};
@@ -466,17 +471,29 @@ function renderLiveTab() {
   });
   setInputSafe('liveScoreStyle', live.scoreStyle || 'pips');
 
-  // Scoreboard & caster visibility buttons
-  const sbBtn = document.getElementById('btnToggleScoreboard');
-  const sbOn = live.showScoreboard !== false;
-  sbBtn.textContent = sbOn ? '👁️ Scoreboard: ON' : '🙈 Scoreboard: HIDDEN';
-  sbBtn.classList.toggle('btn-green', sbOn);
-  sbBtn.classList.toggle('btn-danger', !sbOn);
-
-  const cbBtn = document.getElementById('btnToggleCasterBar');
-  const cbOn = live.showCasterBar !== false;
-  cbBtn.textContent = cbOn ? '🎙️ Bar Caster: ON' : '🔇 Bar Caster: OFF';
-  cbBtn.classList.toggle('btn-green', cbOn);
+  // Smart In-Game Mode & Conflict Status Bar
+  const tpl = appState.activeProfile?.customTemplate || {};
+  const hud = appState.ingameHud || {};
+  const useCustom = Boolean(tpl.enabled && tpl.ingameUrl);
+  const hudProWanted = Boolean(hud.enabled && hud.layoutMode === 'mlbb-pro');
+  const modeChip = document.getElementById('ingameModeChip');
+  const conflictEl = document.getElementById('ingameModeConflict');
+  const disableTplBtn = document.getElementById('btnDisableCustomTplQuick');
+  if (modeChip) {
+    modeChip.classList.remove('is-custom', 'is-pro');
+    if (useCustom) {
+      modeChip.textContent = 'Custom Template PNG';
+      modeChip.classList.add('is-custom');
+    } else if (hudProWanted) {
+      modeChip.textContent = 'HUD MLBB Pro';
+      modeChip.classList.add('is-pro');
+    } else {
+      modeChip.textContent = 'Scoreboard Klasik';
+    }
+  }
+  const hasConflict = useCustom && hudProWanted;
+  if (conflictEl) conflictEl.style.display = hasConflict ? 'block' : 'none';
+  if (disableTplBtn) disableTplBtn.style.display = hasConflict ? 'inline-flex' : 'none';
 
   // Day / Stage / Caster
   setInputSafe('liveDayInput', live.day ?? 1);
@@ -497,12 +514,8 @@ function renderLiveTab() {
     })
     .join('');
 
-  // Quick switches
-  setInputSafe('quickToggleLt', Boolean(lt.visible));
-  document.getElementById('quickLtPreview').textContent = lt.title ? `${lt.badge}: ${lt.title}` : 'Belum diisi';
-  setInputSafe('quickToggleTicker', Boolean(tk.visible));
+  // In-Game Routing Switches (non-duplicate)
   setInputSafe('quickToggleTickerIngame', Boolean(live.showTickerOnIngame));
-  setInputSafe('quickToggleSponsor', Boolean(sp.visible));
   setInputSafe('quickToggleSponsorIngame', Boolean(live.showSponsorOnIngame));
   const activeSponsorCount = (sp.items || []).filter((i) => i.active !== false).length;
   const spStatusEl = document.getElementById('quickSponsorStatus');
@@ -542,6 +555,8 @@ function renderLiveTab() {
   document.querySelectorAll('#masterViewBtns [data-master]').forEach((btn) => {
     btn.classList.toggle('active-pill', btn.dataset.master === (live.masterView || 'ingame'));
   });
+
+  if (updatePreviewHiddenHintFn) updatePreviewHiddenHintFn();
 
   // Quick upcoming queue in sidebar
   const upcoming = (appState.matches || []).filter((m) => m.status === 'live' || m.status === 'upcoming').slice(0, 4);
@@ -1976,8 +1991,82 @@ function bindEvents() {
       currentPreviewPath = targetPath;
       previewFrame.src = `${targetPath}?preview=1`;
     }
+    if (updatePreviewHiddenHintFn) updatePreviewHiddenHintFn();
     requestAnimationFrame(updatePreviewScale);
   }
+
+  // Show helpful hint over Preview monitor if the previewed scene is currently HIDE
+  const previewHiddenHint = document.getElementById('previewHiddenHint');
+  const previewHiddenText = document.getElementById('previewHiddenText');
+  const btnPreviewQuickShow = document.getElementById('btnPreviewQuickShow');
+  let quickShowPayload = null;
+  updatePreviewHiddenHintFn = () => {
+    if (!previewHiddenHint || !appState) return;
+    const live = appState.live || {};
+    let isHidden = false;
+    let msg = '';
+    quickShowPayload = null;
+    if (currentPreviewPath === '/overlay/ingame' && live.showScoreboard === false) {
+      isHidden = true;
+      msg = 'Scoreboard In-Game sedang disembunyikan (HIDE)';
+      quickShowPayload = { showScoreboard: true };
+    } else if (currentPreviewPath === '/overlay/waiting' && appState.waiting?.visible === false) {
+      isHidden = true;
+      msg = 'Scene Waiting sedang disembunyikan (HIDE)';
+      quickShowPayload = { waiting: true };
+    } else if (currentPreviewPath === '/overlay/draft' && appState.draft?.visible === false) {
+      isHidden = true;
+      msg = 'Scene Draft Pick sedang disembunyikan (HIDE)';
+      quickShowPayload = { draft: true };
+    } else if (currentPreviewPath === '/overlay/roster' && appState.roster?.visible === false) {
+      isHidden = true;
+      msg = 'Scene Roster 5v5 sedang disembunyikan (HIDE)';
+      quickShowPayload = { roster: true };
+    } else if (currentPreviewPath === '/overlay/winner' && appState.winner?.visible === false) {
+      isHidden = true;
+      msg = 'Scene Winner sedang disembunyikan (HIDE)';
+      quickShowPayload = { winner: true };
+    } else if (
+      currentPreviewPath === '/overlay/lower-third' &&
+      !appState.lowerThird?.visible &&
+      !appState.ticker?.visible &&
+      !appState.sponsors?.visible
+    ) {
+      isHidden = true;
+      msg = 'Lower Third, Ticker & Sponsor sedang HIDE';
+      quickShowPayload = { lowerThird: true };
+    } else if (currentPreviewPath === '/overlay/master' && live.masterView === 'blank') {
+      isHidden = true;
+      msg = 'Master Switcher sedang di mode Kosong (Blank)';
+      quickShowPayload = { __master: 'ingame' };
+    }
+    previewHiddenHint.style.display = isHidden ? 'flex' : 'none';
+    if (previewHiddenText && msg) previewHiddenText.textContent = msg;
+  };
+  if (btnPreviewQuickShow) {
+    btnPreviewQuickShow.onclick = async () => {
+      if (!quickShowPayload) return;
+      if (quickShowPayload.__master) {
+        await api('/api/live', 'PATCH', { masterView: quickShowPayload.__master });
+      } else {
+        await api('/api/visibility', 'POST', quickShowPayload);
+      }
+      toast('Overlay ditampilkan kembali!');
+    };
+  }
+
+  // Operator Quick Guide modal & 1-click disable Custom Template conflict
+  const guideModal = document.getElementById('guideModal');
+  document.getElementById('btnOpenGuideModal').onclick = () => guideModal.classList.add('open');
+  document.getElementById('btnCloseGuideModal').onclick = () => guideModal.classList.remove('open');
+  guideModal.addEventListener('click', (e) => {
+    if (e.target === guideModal) guideModal.classList.remove('open');
+  });
+  document.getElementById('btnDisableCustomTplQuick').onclick = async () => {
+    if (!appState?.activeProfileId) return;
+    await api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', { customTemplate: { enabled: false } });
+    toast('Custom Template dimatikan — HUD MLBB Pro kini aktif di In-Game!');
+  };
 
   function closePreviewDrawer() {
     monitorDock.classList.remove('is-drawer-open');
@@ -2289,14 +2378,6 @@ function bindEvents() {
     api('/api/live', 'PATCH', { scoreStyle: e.target.value });
   });
 
-  // Visibility toggles
-  document.getElementById('btnToggleScoreboard').onclick = () => {
-    api('/api/live', 'PATCH', { showScoreboard: !(appState.live.showScoreboard !== false) });
-  };
-  document.getElementById('btnToggleCasterBar').onclick = () => {
-    api('/api/live', 'PATCH', { showCasterBar: !(appState.live.showCasterBar !== false) });
-  };
-
   // Day / Stage / Caster
   document.getElementById('btnDayMinus').onclick = () => {
     api('/api/live', 'PATCH', { day: Math.max(1, Number(appState.live.day || 1) - 1) });
@@ -2337,21 +2418,9 @@ function bindEvents() {
     api('/api/live', 'PATCH', { casterText: current.join(' & ') });
   });
 
-  // Quick switches & corners
-  document.getElementById('quickToggleLt').addEventListener('change', (e) => {
-    api('/api/lower-third', 'PATCH', { visible: e.target.checked });
-  });
-  document.getElementById('quickToggleTicker').addEventListener('change', (e) => {
-    api('/api/ticker', 'PATCH', { visible: e.target.checked });
-  });
+  // In-Game routing switches & corners (main toggles live in Kontrol On-Air)
   document.getElementById('quickToggleTickerIngame').addEventListener('change', (e) => {
     api('/api/live', 'PATCH', { showTickerOnIngame: e.target.checked });
-  });
-  document.getElementById('quickToggleSponsor').addEventListener('change', async (e) => {
-    await api('/api/sponsors', 'PATCH', { visible: e.target.checked });
-    if (e.target.checked && (appState?.sponsors?.items || []).length === 0) {
-      toast('Daftar sponsor masih kosong — tambah logo/nama di Scene & Grafis → Ticker & Sponsor', true);
-    }
   });
   document.getElementById('quickToggleSponsorIngame').addEventListener('change', (e) => {
     api('/api/live', 'PATCH', { showSponsorOnIngame: e.target.checked });
@@ -4131,6 +4200,11 @@ function bindEvents() {
 
   // Keyboard shortcuts (safe with Alt key so typing in inputs never conflicts)
   window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.getElementById('guideModal')?.classList.remove('open');
+      document.getElementById('qrModal')?.classList.remove('open');
+      return;
+    }
     if (!e.altKey || e.ctrlKey || e.metaKey) return;
     const key = e.key.toLowerCase();
     if (key === '1') {

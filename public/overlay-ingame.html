@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS In-Game Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-cam1" />
-  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261223-cam1" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-desk1" />
+  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261223-desk1" />
 </head>
 <body data-scene="ingame">
   <div class="stage-1080" id="stage">
@@ -289,7 +289,7 @@
       resolveTeamById,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-ux2';
+    } from '/js/overlay-common.js?v=20261223-desk1';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -394,17 +394,17 @@
     }
 
     function fitAllTeamTexts() {
-      autoFitSingleLine(document.getElementById('teamAName'), { maxFontPx: 39, minFontPx: 23, minScaleX: 0.76 });
-      autoFitSingleLine(document.getElementById('teamBName'), { maxFontPx: 39, minFontPx: 23, minScaleX: 0.76 });
-      autoFitSingleLine(document.getElementById('proNameA'), { maxFontPx: 36, minFontPx: 18, minScaleX: 0.72, origin: 'left center' });
-      autoFitSingleLine(document.getElementById('proNameB'), { maxFontPx: 36, minFontPx: 18, minScaleX: 0.72, origin: 'right center' });
-      autoFitSingleLine(document.getElementById('proStageText'), { maxFontPx: 26, minFontPx: 15, minScaleX: 0.76, origin: 'center center' });
+      autoFitSingleLine(document.getElementById('teamAName'), { maxFontPx: 32, minFontPx: 15, minScaleX: 0.85, padPx: 6 });
+      autoFitSingleLine(document.getElementById('teamBName'), { maxFontPx: 32, minFontPx: 15, minScaleX: 0.85, padPx: 6 });
+      autoFitSingleLine(document.getElementById('proNameA'), { maxFontPx: 27, minFontPx: 14, minScaleX: 0.86, origin: 'left center', padPx: 4 });
+      autoFitSingleLine(document.getElementById('proNameB'), { maxFontPx: 27, minFontPx: 14, minScaleX: 0.86, origin: 'right center', padPx: 4 });
+      autoFitSingleLine(document.getElementById('proStageText'), { maxFontPx: 22, minFontPx: 13, minScaleX: 0.86, origin: 'center center' });
       const brandTitleEl = document.querySelector('#proCenterBrand .pro-brand-title');
       if (brandTitleEl) {
-        autoFitSingleLine(brandTitleEl, { maxFontPx: 21, minFontPx: 13, minScaleX: 0.74, origin: 'left center' });
+        autoFitSingleLine(brandTitleEl, { maxFontPx: 20, minFontPx: 13, minScaleX: 0.86, origin: 'left center' });
       }
-      autoFitSingleLine(document.getElementById('cornerLeftTitle'), { maxFontPx: 32, minFontPx: 20, minScaleX: 0.76 });
-      autoFitSingleLine(document.getElementById('cornerRightTitle'), { maxFontPx: 32, minFontPx: 20, minScaleX: 0.76 });
+      autoFitSingleLine(document.getElementById('cornerLeftTitle'), { maxFontPx: 26, minFontPx: 14, minScaleX: 0.86, allowWrap: true, maxLines: 2 });
+      autoFitSingleLine(document.getElementById('cornerRightTitle'), { maxFontPx: 26, minFontPx: 14, minScaleX: 0.86, allowWrap: true, maxLines: 2 });
 
       const tpl = lastRenderedState?.activeProfile?.customTemplate;
       if (tpl?.enabled && tpl?.ingameUrl && tpl?.slots) {
