@@ -1761,6 +1761,12 @@
   display: none;
 }
 
+/* Prevent Sponsor widget from colliding with Broadcast Dock at lower edge */
+.scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-right,
+.scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-left {
+  bottom: 224px;
+}
+
 .scene-canvas.layout-broadcast-dock .broadcast-dock {
   --dock-accent: #f7a600;
   --dock-accent-2: #e5137e;

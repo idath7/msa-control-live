@@ -305,41 +305,92 @@ body {
 }
 
 /* =========================================================
-   SHARED SPONSOR ROTATOR (Directional Edge Slide IN / OUT)
+   SHARED SPONSOR ROTATOR (Frosted Glass Broadcast Style)
+   Matches Broadcast Dock & MSA Studio visual language
    ========================================================= */
+@keyframes sponsorSheen {
+  0%, 70% { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
+  76% { opacity: 0.72; }
+  100% { transform: translateX(320%) skewX(-20deg); opacity: 0; }
+}
+
+@keyframes sponsorProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 .sponsor-layer {
   position: absolute;
   z-index: 52;
-  bottom: 68px;
-  right: 36px;
-  width: 260px;
-  background: linear-gradient(145deg, rgba(20, 10, 42, 0.93), rgba(45, 18, 84, 0.93));
-  border: 2px solid rgba(255, 255, 255, 0.16);
-  border-top: 4px solid var(--wing-border);
-  border-radius: 10px;
-  padding: 10px 14px 12px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  bottom: 52px;
+  right: 48px;
+  width: 288px;
+  overflow: hidden;
+  border-radius: 16px 4px 16px 4px;
+  background: linear-gradient(145deg, rgba(20, 12, 36, 0.78) 0%, rgba(11, 7, 22, 0.9) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 14px 34px rgba(0, 0, 0, 0.48);
+  padding: 10px 16px 12px;
   opacity: 0;
   visibility: hidden;
-  transform: translateX(72px) scale(0.95);
+  transform: translateX(64px) scale(0.96);
   transition: opacity 0.28s ease,
     transform 0.34s cubic-bezier(0.4, 0, 1, 1),
+    bottom 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     visibility 0s linear 0.34s;
   pointer-events: none;
 }
 
+/* Flowing top accent ribbon (gold -> magenta -> fade, no clunky 4-side box) */
+.sponsor-layer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+  background: linear-gradient(90deg, var(--wing-border) 0%, var(--ribbon-accent) 62%, rgba(255, 255, 255, 0.14) 100%);
+  z-index: 3;
+}
+
+.sponsor-sheen {
+  position: absolute;
+  top: -25%;
+  bottom: -25%;
+  left: 0;
+  width: 36%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.085), transparent);
+  pointer-events: none;
+  z-index: 1;
+  animation: sponsorSheen 6.8s ease-in-out infinite;
+}
+
 .sponsor-layer.pos-bottom-left {
   right: auto;
-  left: 36px;
-  transform: translateX(-72px) scale(0.95);
+  left: 48px;
+  border-radius: 4px 16px 4px 16px;
+  transform: translateX(-64px) scale(0.96);
 }
 
 .sponsor-layer.pos-top-left {
   bottom: auto;
   right: auto;
-  top: 24px;
-  left: 24px;
-  transform: translateX(-72px) scale(0.95);
+  top: 32px;
+  left: 48px;
+  border-radius: 4px 16px 4px 16px;
+  transform: translateX(-64px) scale(0.96);
+}
+
+.sponsor-layer.pos-top-right {
+  bottom: auto;
+  left: auto;
+  top: 32px;
+  right: 48px;
+  transform: translateX(64px) scale(0.96);
 }
 
 .sponsor-layer.visible {
@@ -348,48 +399,111 @@ body {
   transform: translateX(0) scale(1);
   transition: opacity 0.34s ease,
     transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+    bottom 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     visibility 0s linear 0s;
 }
 
-.sponsor-label {
-  text-align: center;
-  font-family: 'Chakra Petch', sans-serif;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: var(--stage-label-color);
-  margin-bottom: 8px;
-  text-transform: uppercase;
-}
-
-.sponsor-stage {
-  height: 76px;
+.sponsor-label-row {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.sponsor-kicker-bar {
+  width: 14px;
+  height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--wing-border), var(--ribbon-accent));
+  transform: skewX(-18deg);
+  flex-shrink: 0;
+}
+
+.sponsor-label {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.88);
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sponsor-divider {
   position: relative;
+  z-index: 2;
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0.02));
+  margin-bottom: 8px;
+}
+
+.sponsor-stage {
+  position: relative;
+  z-index: 2;
+  height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   opacity: 1;
-  transform: scale(1);
-  transition: opacity 0.22s ease, transform 0.22s ease;
+  transform: translateY(0) scale(1);
+  transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sponsor-stage.is-swapping {
   opacity: 0;
-  transform: scale(0.92);
+  transform: translateY(8px) scale(0.95);
 }
 
 .sponsor-logo-img {
-  max-width: 220px;
-  max-height: 68px;
+  max-width: 242px;
+  max-height: 66px;
   object-fit: contain;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
 }
 
 .sponsor-name-fallback {
   color: #ffffff;
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  font-family: var(--font-team-condensed);
+  font-size: 32px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.03em;
+  line-height: 1.02;
   text-align: center;
   text-transform: uppercase;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  max-width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.sponsor-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: rgba(255, 255, 255, 0.08);
+  display: none;
+  z-index: 3;
+}
+
+.sponsor-progress.is-multi {
+  display: block;
+}
+
+.sponsor-progress-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--wing-border), var(--ribbon-accent));
+  animation: sponsorProgress var(--sp-duration, 8s) linear infinite;
 }

@@ -272,8 +272,15 @@ export class SharedBroadcastWidgets {
     this.sponsorEl = document.createElement('div');
     this.sponsorEl.className = 'sponsor-layer';
     this.sponsorEl.innerHTML = `
-      <div class="sponsor-label" data-sp-label>SUPPORTED BY</div>
-      <div class="sponsor-stage" data-sp-stage></div>`;
+      <span class="sponsor-sheen" aria-hidden="true"></span>
+      <div class="sponsor-label-row">
+        <span class="sponsor-kicker-bar" aria-hidden="true"></span>
+        <span class="sponsor-label" data-sp-label>SUPPORTED BY</span>
+        <span class="sponsor-kicker-bar" aria-hidden="true"></span>
+      </div>
+      <div class="sponsor-divider" aria-hidden="true"></div>
+      <div class="sponsor-stage" data-sp-stage></div>
+      <div class="sponsor-progress" data-sp-progress><span class="sponsor-progress-fill" data-sp-fill></span></div>`;
 
     this.rootEl.append(this.ltEl, this.tickerEl, this.sponsorEl);
   }
@@ -331,6 +338,19 @@ export class SharedBroadcastWidgets {
       if (this.sponsorTimer) clearInterval(this.sponsorTimer);
       this.sponsorIndex = 0;
 
+      const progressWrap = this.sponsorEl.querySelector('[data-sp-progress]');
+      const progressFill = this.sponsorEl.querySelector('[data-sp-fill]');
+      const intervalSec = Math.max(3, Number(sp.intervalSec) || 8);
+      if (progressWrap) progressWrap.classList.toggle('is-multi', activeSponsors.length > 1);
+
+      const restartProgress = () => {
+        if (!progressFill || activeSponsors.length <= 1) return;
+        progressFill.style.setProperty('--sp-duration', `${intervalSec}s`);
+        progressFill.style.animation = 'none';
+        void progressFill.offsetWidth;
+        progressFill.style.animation = '';
+      };
+
       const renderCurrentSponsor = (animateSwap = false) => {
         const stage = this.sponsorEl.querySelector('[data-sp-stage]');
         if (activeSponsors.length === 0) {
@@ -343,6 +363,7 @@ export class SharedBroadcastWidgets {
             ? `<img src="${escapeHtml(item.logoUrl)}" alt="${escapeHtml(item.name)}" class="sponsor-logo-img" />`
             : `<div class="sponsor-name-fallback">${escapeHtml(item.name)}</div>`;
           stage.classList.remove('is-swapping');
+          restartProgress();
         };
         if (animateSwap) {
           stage.classList.add('is-swapping');
@@ -354,11 +375,10 @@ export class SharedBroadcastWidgets {
 
       renderCurrentSponsor(false);
       if (activeSponsors.length > 1) {
-        const intervalMs = Math.max(3, Number(sp.intervalSec) || 8) * 1000;
         this.sponsorTimer = setInterval(() => {
           this.sponsorIndex = (this.sponsorIndex + 1) % activeSponsors.length;
           renderCurrentSponsor(true);
-        }, intervalMs);
+        }, intervalSec * 1000);
       }
     }
   }

@@ -355,7 +355,7 @@ function renderLiveTab() {
     spStatusEl.textContent =
       activeSponsorCount > 0
         ? `${activeSponsorCount} sponsor aktif • ${live.showSponsorOnIngame ? 'Tampil di semua scene' : 'Waiting/Winner/Lower Third'}`
-        : 'Belum ada sponsor — tambah di tab Waiting, Winner & Ticker';
+        : 'Belum ada sponsor — tambah di Scene & Grafis → Ticker & Sponsor';
   }
 
   // Corner controls
@@ -1388,7 +1388,7 @@ function bindEvents() {
       };
       await api('/api/visibility', 'POST', { [key]: !curMap[key] });
       if (key === 'sponsors' && !curMap.sponsors && (appState.sponsors?.items || []).length === 0) {
-        toast('Sponsor diaktifkan, tapi daftar masih kosong — tambah logo/nama di tab Waiting, Winner & Ticker', true);
+        toast('Sponsor diaktifkan, tapi daftar masih kosong — tambah logo/nama di Scene & Grafis → Ticker & Sponsor', true);
       }
     });
   });
@@ -1489,7 +1489,7 @@ function bindEvents() {
   document.getElementById('quickToggleSponsor').addEventListener('change', async (e) => {
     await api('/api/sponsors', 'PATCH', { visible: e.target.checked });
     if (e.target.checked && (appState?.sponsors?.items || []).length === 0) {
-      toast('Daftar sponsor masih kosong — tambah logo/nama di tab Waiting, Winner & Ticker', true);
+      toast('Daftar sponsor masih kosong — tambah logo/nama di Scene & Grafis → Ticker & Sponsor', true);
     }
   });
   document.getElementById('quickToggleSponsorIngame').addEventListener('change', (e) => {
