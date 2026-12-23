@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS 5v5 Roster / Line-Up VS Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-sp1" />
-  <link rel="stylesheet" href="/css/overlay-roster.css" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-sp2" />
+  <link rel="stylesheet" href="/css/overlay-roster.css?v=20261223-sp2" />
 </head>
-<body>
+<body data-scene="roster">
   <div class="stage-1080" id="stage">
     <div class="roster-canvas card-theme-gold fit-cover-top is-hidden" id="rosterCanvas">
       <!-- ANIMATED GAMING BACKGROUND STAGE (hidden completely when transparentBg is ON) -->
@@ -110,7 +110,7 @@
       resolveTeamById,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-sp1';
+    } from '/js/overlay-common.js?v=20261223-sp2';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -269,6 +269,7 @@
       // Optional Stage pill
       const stagePill = document.getElementById('rosterStagePill');
       stagePill.classList.toggle('visible', Boolean(rosterCfg.showStageBadge));
+      stage.classList.toggle('has-stage-pill', Boolean(rosterCfg.showStageBadge));
       document.getElementById('rosterStageDay').textContent = `HARI ${live.day ?? 1}`;
       document.getElementById('rosterStageRound').textContent = `${live.stagePrefix || 'BABAK'} ${live.stage || ''}`.trim();
 

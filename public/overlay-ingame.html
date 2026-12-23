@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS In-Game Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-sp1" />
-  <link rel="stylesheet" href="/css/overlay-ingame.css" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-sp2" />
+  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261223-sp2" />
 </head>
-<body>
+<body data-scene="ingame">
   <div class="stage-1080" id="stage">
     <!-- TOP SCOREBOARD + EVENT PANEL -->
     <div class="topbar-wrapper is-hidden" id="topbar">
@@ -146,7 +146,7 @@
       resolveTeamById,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-sp1';
+    } from '/js/overlay-common.js?v=20261223-sp2';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -471,6 +471,7 @@
         lastActiveCornerMode = mode;
       }
       const cornersVisible = mode !== 'off' && live.showCorners !== false && isMasterActive;
+      stage.classList.toggle('has-corners', cornersVisible);
       const modeToKeep = mode !== 'off' ? mode : lastActiveCornerMode;
       const cLeft = document.getElementById('cornerLeft');
       const cRight = document.getElementById('cornerRight');

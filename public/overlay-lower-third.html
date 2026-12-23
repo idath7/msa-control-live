@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS Lower Third, Ticker & Sponsor Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-sp1" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-sp2" />
 </head>
-<body>
+<body data-scene="lower-third">
   <div class="stage-1080" id="stage"></div>
 
   <script type="module">
@@ -15,7 +15,7 @@
       applyTheme,
       connectOverlayState,
       SharedBroadcastWidgets
-    } from '/js/overlay-common.js?v=20261223-sp1';
+    } from '/js/overlay-common.js?v=20261223-sp2';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);

@@ -305,205 +305,245 @@ body {
 }
 
 /* =========================================================
-   SHARED SPONSOR ROTATOR (Frosted Glass Broadcast Style)
-   Matches Broadcast Dock & MSA Studio visual language
+   SHARED SPONSOR BUG (Clean Minimal Broadcast Corner Bug)
+   Single source of truth for per-overlay pixel-exact placement
    ========================================================= */
-@keyframes sponsorSheen {
-  0%, 70% { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
-  76% { opacity: 0.72; }
-  100% { transform: translateX(320%) skewX(-20deg); opacity: 0; }
-}
-
-@keyframes sponsorProgress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-
 .sponsor-layer {
   position: absolute;
   z-index: 52;
-  bottom: 52px;
-  right: 48px;
-  width: 288px;
-  overflow: hidden;
-  border-radius: 16px 4px 16px 4px;
-  background: linear-gradient(145deg, rgba(20, 12, 36, 0.78) 0%, rgba(11, 7, 22, 0.9) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
-    0 14px 34px rgba(0, 0, 0, 0.48);
-  padding: 10px 16px 12px;
+  bottom: 56px;
+  right: 56px;
+  min-width: 186px;
+  max-width: 248px;
+  padding: 8px 16px 10px;
+  border-radius: 6px;
+  background: rgba(10, 8, 18, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 2px solid var(--wing-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
   opacity: 0;
   visibility: hidden;
-  transform: translateX(64px) scale(0.96);
-  transition: opacity 0.28s ease,
-    transform 0.34s cubic-bezier(0.4, 0, 1, 1),
-    bottom 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 0.34s;
+  transform: translateY(12px);
+  transition: opacity 0.24s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.25s ease,
+    bottom 0.25s ease,
+    visibility 0s linear 0.28s;
   pointer-events: none;
-}
-
-/* Flowing top accent ribbon (gold -> magenta -> fade, no clunky 4-side box) */
-.sponsor-layer::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3.5px;
-  background: linear-gradient(90deg, var(--wing-border) 0%, var(--ribbon-accent) 62%, rgba(255, 255, 255, 0.14) 100%);
-  z-index: 3;
-}
-
-.sponsor-sheen {
-  position: absolute;
-  top: -25%;
-  bottom: -25%;
-  left: 0;
-  width: 36%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.085), transparent);
-  pointer-events: none;
-  z-index: 1;
-  animation: sponsorSheen 6.8s ease-in-out infinite;
 }
 
 .sponsor-layer.pos-bottom-left {
   right: auto;
-  left: 48px;
-  border-radius: 4px 16px 4px 16px;
-  transform: translateX(-64px) scale(0.96);
+  left: 56px;
 }
 
 .sponsor-layer.pos-top-left {
   bottom: auto;
   right: auto;
   top: 32px;
-  left: 48px;
-  border-radius: 4px 16px 4px 16px;
-  transform: translateX(-64px) scale(0.96);
+  left: 56px;
+  transform: translateY(-12px);
 }
 
 .sponsor-layer.pos-top-right {
   bottom: auto;
   left: auto;
   top: 32px;
-  right: 48px;
-  transform: translateX(64px) scale(0.96);
+  right: 56px;
+  transform: translateY(-12px);
 }
 
 .sponsor-layer.visible {
   opacity: 1;
   visibility: visible;
-  transform: translateX(0) scale(1);
-  transition: opacity 0.34s ease,
-    transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
-    bottom 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+  transform: translateY(0);
+  transition: opacity 0.28s ease,
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.25s ease,
+    bottom 0.25s ease,
     visibility 0s linear 0s;
 }
 
-.sponsor-label-row {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
-.sponsor-kicker-bar {
-  width: 14px;
-  height: 3px;
-  border-radius: 99px;
-  background: linear-gradient(90deg, var(--wing-border), var(--ribbon-accent));
-  transform: skewX(-18deg);
-  flex-shrink: 0;
-}
-
 .sponsor-label {
+  text-align: center;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 12.5px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.16em;
-  color: rgba(255, 255, 255, 0.88);
+  letter-spacing: 0.2em;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.68);
+  margin-bottom: 6px;
   text-transform: uppercase;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sponsor-divider {
-  position: relative;
-  z-index: 2;
-  height: 1px;
-  width: 100%;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0.02));
-  margin-bottom: 8px;
 }
 
 .sponsor-stage {
-  position: relative;
-  z-index: 2;
-  height: 74px;
+  height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
   opacity: 1;
-  transform: translateY(0) scale(1);
-  transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.2s ease;
 }
 
 .sponsor-stage.is-swapping {
   opacity: 0;
-  transform: translateY(8px) scale(0.95);
 }
 
 .sponsor-logo-img {
-  max-width: 242px;
-  max-height: 66px;
+  max-width: 212px;
+  max-height: 46px;
   object-fit: contain;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
 }
 
 .sponsor-name-fallback {
   color: #ffffff;
   font-family: var(--font-team-condensed);
-  font-size: 32px;
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: 0.03em;
-  line-height: 1.02;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
   text-align: center;
   text-transform: uppercase;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
-  max-width: 100%;
+  white-space: nowrap;
   overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  text-overflow: ellipsis;
+  max-width: 216px;
 }
 
-.sponsor-progress {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2.5px;
-  background: rgba(255, 255, 255, 0.08);
-  display: none;
-  z-index: 3;
+/* ---------- PIXEL-PRECISE PER-OVERLAY PLACEMENT (1920x1080) ---------- */
+
+/* 1. IN-GAME (safe around topbar y<=156 & optional bottom corners 400x225+34) */
+body[data-scene='ingame'] .sponsor-layer.pos-top-left {
+  top: 24px;
+  left: 24px;
+}
+body[data-scene='ingame'] .sponsor-layer.pos-top-right {
+  top: 174px;
+  right: 24px;
+}
+body[data-scene='ingame'] .sponsor-layer.pos-bottom-left {
+  bottom: 32px;
+  left: 24px;
+}
+body[data-scene='ingame'] .sponsor-layer.pos-bottom-right {
+  bottom: 32px;
+  right: 24px;
+}
+body[data-scene='ingame'] .stage-1080.has-corners .sponsor-layer.pos-bottom-left,
+body[data-scene='ingame'] .stage-1080.has-corners .sponsor-layer.pos-bottom-right {
+  bottom: 274px;
+}
+body[data-scene='ingame'] .ticker-layer.visible ~ .sponsor-layer.pos-bottom-left,
+body[data-scene='ingame'] .ticker-layer.visible ~ .sponsor-layer.pos-bottom-right {
+  bottom: 62px;
+}
+body[data-scene='ingame'] .stage-1080.has-corners .ticker-layer.visible ~ .sponsor-layer.pos-bottom-left,
+body[data-scene='ingame'] .stage-1080.has-corners .ticker-layer.visible ~ .sponsor-layer.pos-bottom-right {
+  bottom: 274px;
 }
 
-.sponsor-progress.is-multi {
-  display: block;
+/* 2. WAITING (76px grid in standard/video-frame/focus; 58px grid in broadcast-dock) */
+body[data-scene='waiting'] .sponsor-layer.pos-top-left {
+  top: 158px;
+  left: 76px;
+}
+body[data-scene='waiting'] .sponsor-layer.pos-top-right {
+  top: 158px;
+  right: 76px;
+}
+body[data-scene='waiting'] .sponsor-layer.pos-bottom-left {
+  bottom: 64px;
+  left: 76px;
+}
+body[data-scene='waiting'] .sponsor-layer.pos-bottom-right {
+  bottom: 64px;
+  right: 76px;
+}
+body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .sponsor-layer.pos-bottom-left,
+body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .sponsor-layer.pos-bottom-right {
+  bottom: 194px;
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-top-left {
+  top: 36px;
+  left: 58px;
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-top-right {
+  top: 36px;
+  right: 58px;
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-left {
+  bottom: 214px;
+  left: 58px;
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-right {
+  bottom: 214px;
+  right: 58px;
 }
 
-.sponsor-progress-fill {
-  width: 100%;
-  height: 100%;
-  transform-origin: left center;
-  background: linear-gradient(90deg, var(--wing-border), var(--ribbon-accent));
-  animation: sponsorProgress var(--sp-duration, 8s) linear infinite;
+/* 3. ROSTER 5v5 (exact 84px horizontal strip edge & 44px crest top line) */
+body[data-scene='roster'] .sponsor-layer.pos-top-left {
+  top: 44px;
+  left: 84px;
+}
+body[data-scene='roster'] .sponsor-layer.pos-top-right {
+  top: 44px;
+  right: 84px;
+}
+body[data-scene='roster'] .stage-1080.has-stage-pill .sponsor-layer.pos-top-right {
+  top: 98px;
+}
+body[data-scene='roster'] .sponsor-layer.pos-bottom-left {
+  bottom: 44px;
+  left: 84px;
+}
+body[data-scene='roster'] .sponsor-layer.pos-bottom-right {
+  bottom: 44px;
+  right: 84px;
+}
+body[data-scene='roster'] .ticker-layer.visible ~ .sponsor-layer.pos-bottom-left,
+body[data-scene='roster'] .ticker-layer.visible ~ .sponsor-layer.pos-bottom-right {
+  bottom: 62px;
+}
+
+/* 4. WINNER (exact 76px horizontal margin & clear below top bar) */
+body[data-scene='winner'] .sponsor-layer.pos-top-left {
+  top: 158px;
+  left: 76px;
+}
+body[data-scene='winner'] .sponsor-layer.pos-top-right {
+  top: 158px;
+  right: 76px;
+}
+body[data-scene='winner'] .sponsor-layer.pos-bottom-left {
+  bottom: 64px;
+  left: 76px;
+}
+body[data-scene='winner'] .sponsor-layer.pos-bottom-right {
+  bottom: 64px;
+  right: 76px;
+}
+
+/* 5. LOWER THIRD STANDALONE (exact 56px margin, clears 46px ticker & active LT banner) */
+body[data-scene='lower-third'] .sponsor-layer.pos-top-left {
+  top: 36px;
+  left: 56px;
+}
+body[data-scene='lower-third'] .sponsor-layer.pos-top-right {
+  top: 36px;
+  right: 56px;
+}
+body[data-scene='lower-third'] .sponsor-layer.pos-bottom-left {
+  bottom: 64px;
+  left: 56px;
+}
+body[data-scene='lower-third'] .sponsor-layer.pos-bottom-right {
+  bottom: 64px;
+  right: 56px;
+}
+body[data-scene='lower-third'] .lt-layer.pos-bottom-left.visible ~ .sponsor-layer.pos-bottom-left,
+body[data-scene='lower-third'] .lt-layer.pos-bottom-right.visible ~ .sponsor-layer.pos-bottom-right {
+  bottom: 206px;
 }
