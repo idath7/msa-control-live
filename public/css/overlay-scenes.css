@@ -12,8 +12,8 @@
   --sc-border-soft: var(--br-border-soft, rgba(255, 255, 255, 0.08));
   --sc-accent: var(--br-accent, #e11d48);
   --sc-muted: var(--br-muted, rgba(255, 255, 255, 0.58));
-  --sc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --sc-ease-in: cubic-bezier(0.42, 0, 0.58, 1);
+  --sc-ease-out: cubic-bezier(0.28, 0.8, 0.32, 1);
+  --sc-ease-in: cubic-bezier(0.45, 0, 0.55, 1);
   width: 1920px;
   height: 1080px;
   position: relative;
@@ -31,8 +31,8 @@
   transform: scale(1);
   transform-origin: center center;
   transition:
-    opacity 0.62s ease 0s,
-    transform 0.92s var(--sc-ease-out) 0s,
+    opacity 0.92s ease 0s,
+    transform 1.44s var(--sc-ease-out) 0s,
     visibility 0s linear 0s;
 }
 
@@ -42,9 +42,9 @@
   pointer-events: none;
   transform: scale(1.035);
   transition:
-    opacity 0.48s ease 0.18s,
-    transform 0.64s var(--sc-ease-in) 0s,
-    visibility 0s linear 0.68s;
+    opacity 0.78s ease 0.24s,
+    transform 0.98s var(--sc-ease-in) 0s,
+    visibility 0s linear 1.08s;
 }
 
 .scene-canvas.transparent-bg {
@@ -405,14 +405,14 @@
   opacity: 1;
   clip-path: inset(0 0 0 0);
   transform: translate3d(0, 0, 0);
-  transition: clip-path 0.84s var(--sc-ease-out) 0.08s, transform 0.84s var(--sc-ease-out) 0.08s, opacity 0.52s ease 0.08s;
+  transition: clip-path 1.28s var(--sc-ease-out) 0.12s, transform 1.28s var(--sc-ease-out) 0.12s, opacity 0.84s ease 0.12s;
 }
 
 .scene-canvas.is-hidden .scene-top-bar {
   opacity: 0;
   clip-path: inset(0 100% 0 0);
   transform: translate3d(0, -24px, 0);
-  transition: clip-path 0.48s var(--sc-ease-in) 0.1s, transform 0.48s var(--sc-ease-in) 0.1s, opacity 0.36s ease 0.1s;
+  transition: clip-path 0.8s var(--sc-ease-in) 0.12s, transform 0.8s var(--sc-ease-in) 0.12s, opacity 0.62s ease 0.12s;
 }
 
 .scene-brand {
@@ -509,13 +509,13 @@
   pointer-events: none;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.52s var(--sc-ease-out) 0.12s, opacity 0.36s ease 0.12s;
+  transition: transform 1.28s var(--sc-ease-out) 0.22s, opacity 0.84s ease 0.22s;
 }
 
 .scene-canvas.is-hidden .waiting-video-shell {
   opacity: 0;
   transform: translate3d(0, 24px, 0);
-  transition: transform 0.26s var(--sc-ease-in) 0.04s, opacity 0.2s ease 0.04s;
+  transition: transform 0.78s var(--sc-ease-in) 0.06s, opacity 0.58s ease 0.06s;
 }
 
 .scene-canvas.layout-video-frame .waiting-video-shell {
@@ -638,10 +638,14 @@
   z-index: 6;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.48s var(--sc-ease-out) 0.2s, opacity 0.32s ease 0.2s;
+  transition: transform 1.24s var(--sc-ease-out) 0.36s, opacity 0.82s ease 0.36s;
 }
 .scene-canvas.layout-video-frame .waiting-video-caption { display: flex; }
-.scene-canvas.is-hidden .waiting-video-caption { opacity: 0; transform: translate3d(0, 18px, 0); }
+.scene-canvas.is-hidden .waiting-video-caption {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition: transform 0.74s var(--sc-ease-in) 0.04s, opacity 0.56s ease 0.04s;
+}
 
 .vcap-sub {
   display: inline-flex;
@@ -709,13 +713,13 @@
   color: rgba(255, 255, 255, 0.9);
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.84s var(--sc-ease-out) 0.14s, opacity 0.52s ease 0.14s;
+  transition: transform 1.28s var(--sc-ease-out) 0.2s, opacity 0.82s ease 0.2s;
 }
 
 .scene-canvas.is-hidden .waiting-status-chip {
   opacity: 0;
   transform: translate3d(-28px, 0, 0);
-  transition: transform 0.44s var(--sc-ease-in) 0.08s, opacity 0.32s ease 0.08s;
+  transition: transform 0.74s var(--sc-ease-in) 0.1s, opacity 0.58s ease 0.1s;
 }
 
 .waiting-live-dot {
@@ -737,13 +741,13 @@
   color: var(--br-text, #ffffff);
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.86s var(--sc-ease-out) 0.2s, opacity 0.56s ease 0.2s;
+  transition: transform 1.32s var(--sc-ease-out) 0.3s, opacity 0.86s ease 0.3s;
 }
 
 .scene-canvas.is-hidden .waiting-headline {
   opacity: 0;
   transform: translate3d(0, 36px, 0);
-  transition: transform 0.46s var(--sc-ease-in) 0.06s, opacity 0.34s ease 0.06s;
+  transition: transform 0.78s var(--sc-ease-in) 0.08s, opacity 0.58s ease 0.08s;
 }
 
 .countdown-panel {
@@ -757,14 +761,14 @@
   opacity: 1;
   clip-path: inset(0 0 0 0);
   transform: translate3d(0, 0, 0);
-  transition: clip-path 0.86s var(--sc-ease-out) 0.28s, transform 0.86s var(--sc-ease-out) 0.28s, opacity 0.54s ease 0.28s;
+  transition: clip-path 1.32s var(--sc-ease-out) 0.42s, transform 1.32s var(--sc-ease-out) 0.42s, opacity 0.86s ease 0.42s;
 }
 
 .scene-canvas.is-hidden .countdown-panel {
   opacity: 0;
   clip-path: inset(0 100% 0 0);
   transform: translate3d(-24px, 28px, 0);
-  transition: clip-path 0.46s var(--sc-ease-in) 0.04s, transform 0.46s var(--sc-ease-in) 0.04s, opacity 0.32s ease 0.04s;
+  transition: clip-path 0.78s var(--sc-ease-in) 0.06s, transform 0.78s var(--sc-ease-in) 0.06s, opacity 0.58s ease 0.06s;
 }
 
 .countdown-clock {
@@ -822,14 +826,14 @@
   opacity: 1;
   clip-path: inset(0 0 0 0);
   transform: translate3d(0, 0, 0) scale(1);
-  transition: clip-path 0.88s var(--sc-ease-out) 0.36s, transform 0.88s var(--sc-ease-out) 0.36s, opacity 0.56s ease 0.36s;
+  transition: clip-path 1.34s var(--sc-ease-out) 0.54s, transform 1.34s var(--sc-ease-out) 0.54s, opacity 0.88s ease 0.54s;
 }
 
 .scene-canvas.is-hidden .next-match-card {
   opacity: 0;
   clip-path: inset(100% 0 0 0);
   transform: translate3d(0, 42px, 0) scale(0.98);
-  transition: clip-path 0.46s var(--sc-ease-in) 0.02s, transform 0.46s var(--sc-ease-in) 0.02s, opacity 0.32s ease 0.02s;
+  transition: clip-path 0.78s var(--sc-ease-in) 0.04s, transform 0.78s var(--sc-ease-in) 0.04s, opacity 0.56s ease 0.04s;
 }
 
 .next-match-header {
@@ -951,13 +955,13 @@
   gap: 14px;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.52s var(--sc-ease-out) 0.18s, opacity 0.34s ease 0.18s;
+  transition: transform 1.28s var(--sc-ease-out) 0.28s, opacity 0.84s ease 0.28s;
 }
 
 .scene-canvas.is-hidden .queue-panel {
   opacity: 0;
   transform: translate3d(36px, 0, 0);
-  transition: transform 0.26s var(--sc-ease-in) 0.02s, opacity 0.18s ease 0.02s;
+  transition: transform 0.78s var(--sc-ease-in) 0.04s, opacity 0.58s ease 0.04s;
 }
 
 .queue-title {
@@ -986,16 +990,16 @@
   gap: 8px;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.78s var(--sc-ease-out), opacity 0.52s ease;
+  transition: transform 1.2s var(--sc-ease-out), opacity 0.82s ease;
 }
-.queue-item:nth-child(1) { transition-delay: 0.26s; }
-.queue-item:nth-child(2) { transition-delay: 0.34s; }
-.queue-item:nth-child(3) { transition-delay: 0.42s; }
-.queue-item:nth-child(4) { transition-delay: 0.5s; }
+.queue-item:nth-child(1) { transition-delay: 0.34s; }
+.queue-item:nth-child(2) { transition-delay: 0.48s; }
+.queue-item:nth-child(3) { transition-delay: 0.62s; }
+.queue-item:nth-child(4) { transition-delay: 0.76s; }
 .scene-canvas.is-hidden .queue-item {
   opacity: 0;
   transform: translate3d(28px, 0, 0);
-  transition-duration: 0.42s;
+  transition-duration: 0.7s;
   transition-delay: 0s;
 }
 
@@ -1100,7 +1104,7 @@
 
 /* Focus Video-Big Bottom Bar (with automatic Ticker clearance!) */
 .scene-canvas.layout-video-focus .waiting-video-shell {
-  transition: top 0.42s var(--sc-ease-out), transform 0.52s var(--sc-ease-out) 0.12s, opacity 0.36s ease 0.12s;
+  transition: top 0.86s var(--sc-ease-out), transform 1.28s var(--sc-ease-out) 0.22s, opacity 0.84s ease 0.22s;
 }
 .stage-1080.has-ticker .scene-canvas.layout-video-focus .waiting-video-shell {
   top: 138px;
@@ -1113,7 +1117,7 @@
   height: 106px;
   display: block;
   padding: 0;
-  transition: bottom 0.42s var(--sc-ease-out), left 0.3s ease, right 0.3s ease;
+  transition: bottom 0.86s var(--sc-ease-out), left 0.72s var(--sc-ease-out), right 0.72s var(--sc-ease-out);
 }
 .scene-canvas.layout-video-focus .waiting-hero {
   width: 100%;
@@ -1168,13 +1172,13 @@
   text-transform: uppercase;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.84s var(--sc-ease-out) 0.1s, opacity 0.52s ease 0.1s;
+  transition: transform 1.26s var(--sc-ease-out) 0.14s, opacity 0.82s ease 0.14s;
 }
 
 .scene-canvas.is-hidden .winner-kicker {
   opacity: 0;
   transform: translate3d(0, -22px, 0);
-  transition: transform 0.44s var(--sc-ease-in) 0.08s, opacity 0.32s ease 0.08s;
+  transition: transform 0.74s var(--sc-ease-in) 0.1s, opacity 0.56s ease 0.1s;
 }
 
 .winner-spotlight {
@@ -1188,13 +1192,13 @@
 .winner-emblem-wrap {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
-  transition: transform 0.88s var(--sc-ease-out) 0.2s, opacity 0.56s ease 0.2s;
+  transition: transform 1.34s var(--sc-ease-out) 0.3s, opacity 0.86s ease 0.3s;
 }
 
 .scene-canvas.is-hidden .winner-emblem-wrap {
   opacity: 0;
   transform: translate3d(0, 32px, 0) scale(0.86);
-  transition: transform 0.46s var(--sc-ease-in) 0.06s, opacity 0.32s ease 0.06s;
+  transition: transform 0.78s var(--sc-ease-in) 0.08s, opacity 0.58s ease 0.08s;
 }
 
 .winner-emblem-ring {
@@ -1227,13 +1231,13 @@
   text-transform: uppercase;
   opacity: 1;
   clip-path: inset(0 0 0 0);
-  transition: clip-path 0.84s var(--sc-ease-out) 0.3s, opacity 0.52s ease 0.3s;
+  transition: clip-path 1.28s var(--sc-ease-out) 0.44s, opacity 0.82s ease 0.44s;
 }
 
 .scene-canvas.is-hidden .winner-victory-ribbon {
   opacity: 0;
   clip-path: inset(0 50% 0 50%);
-  transition: clip-path 0.44s var(--sc-ease-in) 0.04s, opacity 0.32s ease 0.04s;
+  transition: clip-path 0.76s var(--sc-ease-in) 0.06s, opacity 0.56s ease 0.06s;
 }
 
 .winner-name-wrap {
@@ -1244,13 +1248,13 @@
   overflow: hidden;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.86s var(--sc-ease-out) 0.38s, opacity 0.54s ease 0.38s;
+  transition: transform 1.32s var(--sc-ease-out) 0.56s, opacity 0.86s ease 0.56s;
 }
 
 .scene-canvas.is-hidden .winner-name-wrap {
   opacity: 0;
   transform: translate3d(0, 34px, 0);
-  transition: transform 0.44s var(--sc-ease-in) 0.02s, opacity 0.32s ease 0.02s;
+  transition: transform 0.76s var(--sc-ease-in) 0.04s, opacity 0.56s ease 0.04s;
 }
 
 .winner-team-name {
@@ -1281,13 +1285,13 @@
   padding: 16px 32px;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.86s var(--sc-ease-out) 0.46s, opacity 0.54s ease 0.46s;
+  transition: transform 1.32s var(--sc-ease-out) 0.68s, opacity 0.86s ease 0.68s;
 }
 
 .scene-canvas.is-hidden .winner-score-bar {
   opacity: 0;
   transform: translate3d(0, 36px, 0) scale(0.98);
-  transition: transform 0.44s var(--sc-ease-in) 0s, opacity 0.3s ease 0s;
+  transition: transform 0.76s var(--sc-ease-in) 0.02s, opacity 0.54s ease 0.02s;
 }
 
 .ws-team {
@@ -1375,7 +1379,7 @@
   padding: 10px 24px 10px 14px;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.84s var(--sc-ease-out) 0.54s, opacity 0.52s ease 0.54s;
+  transition: transform 1.28s var(--sc-ease-out) 0.8s, opacity 0.84s ease 0.8s;
 }
 
 .scene-canvas.is-hidden .winner-mvp-card,
@@ -1383,7 +1387,7 @@
 .scene-canvas.is-hidden .winner-next-teaser {
   opacity: 0;
   transform: translate3d(0, 26px, 0);
-  transition: transform 0.42s var(--sc-ease-in) 0s, opacity 0.3s ease 0s;
+  transition: transform 0.72s var(--sc-ease-in) 0s, opacity 0.52s ease 0s;
 }
 
 .winner-mvp-card.visible { display: inline-flex; }
@@ -1423,7 +1427,7 @@
   color: var(--sc-muted);
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.82s var(--sc-ease-out) 0.6s, opacity 0.5s ease 0.6s;
+  transition: transform 1.26s var(--sc-ease-out) 0.9s, opacity 0.82s ease 0.9s;
 }
 
 .winner-next-teaser {
@@ -1439,7 +1443,7 @@
   letter-spacing: 0.1em;
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.82s var(--sc-ease-out) 0.66s, opacity 0.5s ease 0.66s;
+  transition: transform 1.26s var(--sc-ease-out) 1s, opacity 0.82s ease 1s;
 }
 .winner-next-teaser.visible { display: inline-flex; }
 .winner-next-label { color: var(--sc-accent); text-transform: uppercase; }
@@ -1531,7 +1535,7 @@
   ));
   pointer-events: none;
   z-index: 4;
-  transition: opacity 0.4s ease, height 0.42s var(--sc-ease-out);
+  transition: opacity 0.92s ease, height 0.9s var(--sc-ease-out);
 }
 
 .scene-canvas.layout-broadcast-dock.is-hidden .dock-vignette { opacity: 0; }
@@ -1557,11 +1561,11 @@
   transform: translate3d(0, 0, 0);
   opacity: 1;
   transition:
-    transform 0.84s var(--sc-ease-out),
-    opacity 0.56s ease,
-    bottom 0.62s var(--sc-ease-out),
-    left 0.48s var(--sc-ease-out),
-    right 0.48s var(--sc-ease-out);
+    transform 1.28s var(--sc-ease-out),
+    opacity 0.86s ease,
+    bottom 0.9s var(--sc-ease-out),
+    left 0.78s var(--sc-ease-out),
+    right 0.78s var(--sc-ease-out);
 }
 
 /* AUTOMATIC 28px BREATHING GAP ABOVE ACTIVE TICKER! */
@@ -1635,14 +1639,14 @@
   opacity: 1;
   clip-path: inset(0 0 0 0);
   transform: translate3d(0, 0, 0);
-  transition: clip-path 0.56s var(--sc-ease-out) 0.06s, transform 0.56s var(--sc-ease-out) 0.06s, opacity 0.34s ease 0.06s;
+  transition: clip-path 1.28s var(--sc-ease-out) 0.14s, transform 1.28s var(--sc-ease-out) 0.14s, opacity 0.84s ease 0.14s;
 }
 
 .scene-canvas.layout-broadcast-dock.is-hidden .dock-countdown-block {
   opacity: 0;
   clip-path: inset(0 100% 0 0);
   transform: translate3d(-44px, 0, 0);
-  transition: clip-path 0.24s var(--sc-ease-in) 0s, transform 0.24s var(--sc-ease-in) 0s, opacity 0.18s ease 0s;
+  transition: clip-path 0.76s var(--sc-ease-in) 0s, transform 0.76s var(--sc-ease-in) 0s, opacity 0.56s ease 0s;
 }
 
 .dock-kicker-row,
@@ -1651,19 +1655,19 @@
 .dock-meta-row {
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.82s var(--sc-ease-out), opacity 0.52s ease;
+  transition: transform 1.24s var(--sc-ease-out), opacity 0.82s ease;
 }
-.dock-kicker-row { transition-delay: 0.14s; }
-.dock-clock { transition-delay: 0.22s; }
-.dock-accent-rule { transition-delay: 0.3s; }
-.dock-meta-row { transition-delay: 0.36s; }
+.dock-kicker-row { transition-delay: 0.22s; }
+.dock-clock { transition-delay: 0.34s; }
+.dock-accent-rule { transition-delay: 0.46s; }
+.dock-meta-row { transition-delay: 0.56s; }
 .scene-canvas.layout-broadcast-dock.is-hidden .dock-kicker-row,
 .scene-canvas.layout-broadcast-dock.is-hidden .dock-clock,
 .scene-canvas.layout-broadcast-dock.is-hidden .dock-accent-rule,
 .scene-canvas.layout-broadcast-dock.is-hidden .dock-meta-row {
   opacity: 0;
   transform: translate3d(-24px, 0, 0);
-  transition-duration: 0.42s;
+  transition-duration: 0.72s;
   transition-delay: 0s;
 }
 
@@ -1783,13 +1787,13 @@
   clip-path: inset(0 0 0 0);
   transform: translate3d(0, 0, 0) scale(1);
   opacity: 1;
-  transition: clip-path 0.84s var(--sc-ease-out), transform 0.84s var(--sc-ease-out), opacity 0.56s ease, flex-basis 0.6s var(--sc-ease-out);
-  transition-delay: calc(var(--card-idx, 0) * 105ms + 140ms);
+  transition: clip-path 1.3s var(--sc-ease-out), transform 1.3s var(--sc-ease-out), opacity 0.86s ease, flex-basis 0.85s var(--sc-ease-out);
+  transition-delay: calc(var(--card-idx, 0) * 160ms + 220ms);
 }
 
 .dock-cards-row.is-swapping .dock-card {
-  animation: dockCardSwapIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--card-idx, 0) * 85ms);
+  animation: dockCardSwapIn 1.15s cubic-bezier(0.28, 0.8, 0.32, 1) both;
+  animation-delay: calc(var(--card-idx, 0) * 140ms);
 }
 
 @keyframes dockCardSwapIn {
@@ -1814,8 +1818,9 @@
   clip-path: inset(100% 0 0 0);
   transform: translate3d(0, 52px, 0) scale(0.97);
   opacity: 0;
-  transition-duration: 0.46s;
-  transition-delay: calc(var(--card-idx, 0) * 55ms);
+  transition-timing-function: var(--sc-ease-in);
+  transition-duration: 0.76s;
+  transition-delay: calc(var(--card-idx, 0) * 70ms);
 }
 
 .dock-card.is-live,

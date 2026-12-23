@@ -17,7 +17,7 @@
 
 .topbar-wrapper.is-hidden {
   visibility: hidden;
-  transition: visibility 0s linear 0.62s;
+  transition: visibility 0s linear 1.08s;
 }
 
 /* ---------- MATCH SCOREBOARD CENTER-LEFT ASSEMBLY ---------- */
@@ -43,30 +43,30 @@
   clip-path: inset(0 0 0 0);
   opacity: 1;
   transform: translateX(0);
-  transition: background-color 0.3s ease,
-    clip-path 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.14s,
-    transform 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.14s,
-    opacity 0.28s ease 0.14s;
+  transition: background-color 0.35s ease,
+    clip-path 1.28s cubic-bezier(0.28, 0.8, 0.32, 1) 0.22s,
+    transform 1.28s cubic-bezier(0.28, 0.8, 0.32, 1) 0.22s,
+    opacity 0.84s ease 0.22s;
 }
 
 .topbar-wrapper.is-hidden .ribbon-left {
   clip-path: inset(0 0 0 100%);
   transform: translateX(30px);
   opacity: 0;
-  transition: background-color 0.3s ease,
-    clip-path 0.32s cubic-bezier(0.4, 0, 1, 1) 0.1s,
-    transform 0.32s cubic-bezier(0.4, 0, 1, 1) 0.1s,
-    opacity 0.24s ease 0.14s;
+  transition: background-color 0.35s ease,
+    clip-path 0.82s cubic-bezier(0.45, 0, 0.55, 1) 0.1s,
+    transform 0.82s cubic-bezier(0.45, 0, 0.55, 1) 0.1s,
+    opacity 0.62s ease 0.12s;
 }
 
 .topbar-wrapper.is-hidden .ribbon-right {
   clip-path: inset(0 100% 0 0);
   transform: translateX(-30px);
   opacity: 0;
-  transition: background-color 0.3s ease,
-    clip-path 0.32s cubic-bezier(0.4, 0, 1, 1) 0.1s,
-    transform 0.32s cubic-bezier(0.4, 0, 1, 1) 0.1s,
-    opacity 0.24s ease 0.14s;
+  transition: background-color 0.35s ease,
+    clip-path 0.82s cubic-bezier(0.45, 0, 0.55, 1) 0.1s,
+    transform 0.82s cubic-bezier(0.45, 0, 0.55, 1) 0.1s,
+    opacity 0.62s ease 0.12s;
 }
 
 .ribbon-left {
@@ -97,14 +97,14 @@
   box-shadow: 0 3px 10px rgba(229, 19, 126, 0.45);
   opacity: 1;
   transform: translateY(0);
-  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.24s,
-    opacity 0.28s ease 0.24s;
+  transition: transform 1.12s cubic-bezier(0.28, 0.8, 0.32, 1) 0.36s,
+    opacity 0.78s ease 0.36s;
 }
 
 .topbar-wrapper.is-hidden .ribbon-accent-strip {
   opacity: 0;
   transform: translateY(-14px);
-  transition: transform 0.22s ease 0.06s, opacity 0.18s ease 0.06s;
+  transition: transform 0.68s cubic-bezier(0.45, 0, 0.55, 1) 0.08s, opacity 0.52s ease 0.08s;
 }
 
 .ribbon-accent-left {
@@ -126,14 +126,14 @@
   z-index: 6;
   opacity: 1;
   transform: scaleX(1);
-  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.26s,
-    opacity 0.26s ease 0.26s;
+  transition: transform 1.08s cubic-bezier(0.28, 0.8, 0.32, 1) 0.42s,
+    opacity 0.76s ease 0.42s;
 }
 
 .topbar-wrapper.is-hidden .ribbon-gold-trim {
   opacity: 0;
   transform: scaleX(0.2);
-  transition: transform 0.2s ease 0.08s, opacity 0.18s ease 0.08s;
+  transition: transform 0.66s cubic-bezier(0.45, 0, 0.55, 1) 0.1s, opacity 0.5s ease 0.1s;
 }
 
 .ribbon-gold-left {
@@ -256,8 +256,8 @@
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
   opacity: 1;
   transform: translate(0, 0) scale(1);
-  transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.22s,
-    opacity 0.3s ease 0.22s;
+  transition: transform 1.26s cubic-bezier(0.28, 0.8, 0.32, 1) 0.32s,
+    opacity 0.84s ease 0.32s;
 }
 
 .logo-wing-left {
@@ -271,15 +271,15 @@
 .topbar-wrapper.is-hidden .logo-wing-left {
   opacity: 0;
   transform: translate(-96px, -28px) scale(0.92);
-  transition: transform 0.3s cubic-bezier(0.4, 0, 1, 1) 0.04s,
-    opacity 0.22s ease 0.04s;
+  transition: transform 0.8s cubic-bezier(0.45, 0, 0.55, 1) 0.06s,
+    opacity 0.6s ease 0.06s;
 }
 
 .topbar-wrapper.is-hidden .logo-wing-right {
   opacity: 0;
   transform: translate(96px, -28px) scale(0.92);
-  transition: transform 0.3s cubic-bezier(0.4, 0, 1, 1) 0.04s,
-    opacity 0.22s ease 0.04s;
+  transition: transform 0.8s cubic-bezier(0.45, 0, 0.55, 1) 0.06s,
+    opacity 0.6s ease 0.06s;
 }
 
 .wing-bg-svg {
@@ -334,15 +334,15 @@
   align-items: center;
   justify-content: center;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
-  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0s,
-    opacity 0.32s ease 0s;
+  transition: transform 1.32s cubic-bezier(0.28, 0.8, 0.32, 1) 0s,
+    opacity 0.88s ease 0s;
 }
 
 .topbar-wrapper.is-hidden .center-emblem {
   opacity: 0;
   transform: translate(-50%, -140px) scale(0.76);
-  transition: transform 0.32s cubic-bezier(0.4, 0, 1, 1) 0.22s,
-    opacity 0.26s ease 0.22s;
+  transition: transform 0.78s cubic-bezier(0.45, 0, 0.55, 1) 0.24s,
+    opacity 0.6s ease 0.24s;
 }
 
 .center-emblem img,
@@ -363,15 +363,15 @@
   filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.45));
   opacity: 1;
   transform: translateX(0);
-  transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.16s,
-    opacity 0.3s ease 0.16s;
+  transition: transform 1.26s cubic-bezier(0.28, 0.8, 0.32, 1) 0.24s,
+    opacity 0.84s ease 0.24s;
 }
 
 .topbar-wrapper.is-hidden .event-panel {
   opacity: 0;
   transform: translateX(140px);
-  transition: transform 0.32s cubic-bezier(0.4, 0, 1, 1) 0.1s,
-    opacity 0.24s ease 0.1s;
+  transition: transform 0.8s cubic-bezier(0.45, 0, 0.55, 1) 0.14s,
+    opacity 0.6s ease 0.14s;
 }
 
 .event-top-row {
@@ -505,19 +505,19 @@
   color: var(--caster-text);
   opacity: 1;
   transform: translateY(0);
-  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0s,
-    opacity 0.26s ease 0s;
+  transition: transform 1.12s cubic-bezier(0.28, 0.8, 0.32, 1) 0s,
+    opacity 0.78s ease 0s;
 }
 
 .topbar-wrapper.stagger-enter .caster-bar:not(.is-hidden) {
-  transition-delay: 0.3s;
+  transition-delay: 0.48s;
 }
 
 .caster-bar.is-hidden,
 .topbar-wrapper.is-hidden .caster-bar {
   transform: translateY(-34px);
   opacity: 0;
-  transition: transform 0.22s ease 0s, opacity 0.18s ease 0s;
+  transition: transform 0.66s cubic-bezier(0.45, 0, 0.55, 1) 0s, opacity 0.5s ease 0s;
 }
 
 .event-top-row {
@@ -557,10 +557,10 @@
   visibility: hidden;
   transform: translateY(270px);
   transition:
-    transform 0.56s cubic-bezier(0.42, 0, 0.58, 1),
-    opacity 0.42s ease,
-    bottom 0.62s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 0.58s;
+    transform 0.86s cubic-bezier(0.45, 0, 0.55, 1),
+    opacity 0.64s ease,
+    bottom 1.02s cubic-bezier(0.28, 0.8, 0.32, 1),
+    visibility 0s linear 0.94s;
 }
 
 .corner-slot.is-visible {
@@ -568,9 +568,9 @@
   visibility: visible;
   transform: translateY(0);
   transition:
-    transform 0.82s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.52s ease,
-    bottom 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.32s cubic-bezier(0.28, 0.8, 0.32, 1),
+    opacity 0.88s ease,
+    bottom 1.02s cubic-bezier(0.28, 0.8, 0.32, 1),
     visibility 0s linear 0s;
 }
 
@@ -732,7 +732,7 @@
 
 .custom-overlay-layer.is-hidden {
   visibility: hidden;
-  transition: visibility 0s linear 0.56s;
+  transition: visibility 0s linear 1.08s;
 }
 
 .custom-tpl-img {
@@ -745,15 +745,15 @@
   z-index: 5;
   opacity: 1;
   transform: translateY(0) scale(1);
-  transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0s,
-    opacity 0.34s ease 0s;
+  transition: transform 1.28s cubic-bezier(0.28, 0.8, 0.32, 1) 0s,
+    opacity 0.86s ease 0s;
 }
 
 .custom-overlay-layer.is-hidden .custom-tpl-img {
   opacity: 0;
   transform: translateY(-42px) scale(1.012);
-  transition: transform 0.34s cubic-bezier(0.4, 0, 1, 1) 0.14s,
-    opacity 0.28s ease 0.16s;
+  transition: transform 0.82s cubic-bezier(0.45, 0, 0.55, 1) 0.16s,
+    opacity 0.62s ease 0.16s;
 }
 
 .custom-overlay-layer.layer-front .custom-tpl-img {
@@ -769,26 +769,26 @@
   z-index: 20;
   opacity: 1;
   transform: translateY(0) scale(1);
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.14s,
-    opacity 0.28s ease 0.14s;
+  transition: transform 1.16s cubic-bezier(0.28, 0.8, 0.32, 1) 0.22s,
+    opacity 0.82s ease 0.22s;
 }
 
 .custom-slot-logo {
   z-index: 10;
   border-radius: 50%;
-  transition-delay: 0.2s;
+  transition-delay: 0.34s;
 }
 
 .custom-overlay-layer.is-hidden .custom-slot,
 .custom-slot.is-hidden {
   opacity: 0;
   transform: translateY(-18px) scale(0.95);
-  transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1) 0s,
-    opacity 0.2s ease 0s;
+  transition: transform 0.72s cubic-bezier(0.45, 0, 0.55, 1) 0s,
+    opacity 0.54s ease 0s;
 }
 
 .custom-overlay-layer.stagger-enter .custom-slot-caster:not(.is-hidden) {
-  transition-delay: 0.26s;
+  transition-delay: 0.44s;
 }
 
 .custom-overlay-layer:not(.stagger-enter) .custom-slot-caster {
@@ -891,8 +891,8 @@
   visibility: visible;
   transform: translate3d(0, 0, 0);
   transition:
-    transform 0.84s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.54s ease,
+    transform 1.34s cubic-bezier(0.28, 0.8, 0.32, 1),
+    opacity 0.9s ease,
     visibility 0s linear 0s;
 }
 
@@ -911,19 +911,25 @@
   visibility: hidden;
   transform: translate3d(0, -112px, 0);
   transition:
-    transform 0.56s cubic-bezier(0.42, 0, 0.58, 1),
-    opacity 0.4s ease,
-    visibility 0s linear 0.58s;
+    transform 0.88s cubic-bezier(0.45, 0, 0.55, 1),
+    opacity 0.68s ease,
+    visibility 0s linear 0.98s;
 }
 
 .pro-wing,
 .pro-center-brand,
 .pro-right-module,
 .pro-sub-row {
-  transition: transform 0.84s cubic-bezier(0.22, 1, 0.36, 1) 0.08s, opacity 0.54s ease 0.08s;
+  transition: transform 1.28s cubic-bezier(0.28, 0.8, 0.32, 1) 0.16s, opacity 0.84s ease 0.16s;
 }
 .pro-sub-row {
-  transition-delay: 0.2s;
+  transition-delay: 0.32s;
+}
+.mlbb-pro-hud.is-hidden .pro-wing,
+.mlbb-pro-hud.is-hidden .pro-center-brand,
+.mlbb-pro-hud.is-hidden .pro-right-module,
+.mlbb-pro-hud.is-hidden .pro-sub-row {
+  transition: transform 0.78s cubic-bezier(0.45, 0, 0.55, 1) 0s, opacity 0.58s ease 0s;
 }
 .mlbb-pro-hud.is-hidden .pro-wing.side-blue {
   transform: translate3d(-52px, 0, 0);
@@ -1317,7 +1323,7 @@
 }
 
 .pro-sponsor-slot.is-fade-in {
-  animation: proSponsorFade 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: proSponsorFade 0.85s cubic-bezier(0.28, 0.8, 0.32, 1) both;
 }
 
 .pro-sponsor-slot img {
@@ -1362,9 +1368,9 @@
   visibility: hidden;
   transform: translate3d(0, -8px, 0);
   transition:
-    transform 0.34s cubic-bezier(0.4, 0, 1, 1),
-    opacity 0.22s ease,
-    visibility 0s linear 0.34s;
+    transform 0.7s cubic-bezier(0.45, 0, 0.55, 1),
+    opacity 0.52s ease,
+    visibility 0s linear 0.74s;
 }
 
 .pro-gold-lead-chip.is-visible {
@@ -1372,8 +1378,8 @@
   visibility: visible;
   transform: translate3d(0, 0, 0);
   transition:
-    transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.26s ease,
+    transform 0.96s cubic-bezier(0.28, 0.8, 0.32, 1),
+    opacity 0.68s ease,
     visibility 0s linear 0s;
 }
 
@@ -1536,9 +1542,9 @@
   opacity: 0;
   visibility: hidden;
   transition:
-    transform 0.34s cubic-bezier(0.4, 0, 1, 1),
-    opacity 0.22s ease,
-    visibility 0s linear 0.34s;
+    transform 0.7s cubic-bezier(0.45, 0, 0.55, 1),
+    opacity 0.52s ease,
+    visibility 0s linear 0.74s;
 }
 
 .mlbb-gold-pill.lead-blue {
@@ -1554,8 +1560,8 @@
   visibility: visible;
   transform: translate3d(-50%, 0, 0);
   transition:
-    transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.26s ease,
+    transform 0.96s cubic-bezier(0.28, 0.8, 0.32, 1),
+    opacity 0.68s ease,
     visibility 0s linear 0s;
 }
 
@@ -1577,9 +1583,9 @@
   visibility: hidden;
   transform: translate3d(28px, 0, 0);
   transition:
-    transform 0.32s cubic-bezier(0.4, 0, 1, 1),
-    opacity 0.22s ease,
-    visibility 0s linear 0.32s;
+    transform 0.72s cubic-bezier(0.45, 0, 0.55, 1),
+    opacity 0.54s ease,
+    visibility 0s linear 0.76s;
 }
 
 .mlbb-obj-widget.is-lord {
@@ -1596,8 +1602,8 @@
   visibility: visible;
   transform: translate3d(0, 0, 0);
   transition:
-    transform 0.46s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.28s ease,
+    transform 1.02s cubic-bezier(0.28, 0.8, 0.32, 1),
+    opacity 0.7s ease,
     visibility 0s linear 0s;
 }
 
@@ -1669,10 +1675,10 @@
   opacity: 0;
   visibility: hidden;
   transition:
-    transform 0.3s cubic-bezier(0.4, 0, 1, 1),
-    opacity 0.22s ease,
-    top 0.3s ease,
-    visibility 0s linear 0.3s;
+    transform 0.72s cubic-bezier(0.45, 0, 0.55, 1),
+    opacity 0.54s ease,
+    top 0.68s ease,
+    visibility 0s linear 0.76s;
 }
 
 .mlbb-event-popup.is-pro-pos {
@@ -1684,9 +1690,9 @@
   visibility: visible;
   transform: translate3d(-50%, 0, 0);
   transition:
-    transform 0.48s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.28s ease,
-    top 0.3s ease,
+    transform 1.04s cubic-bezier(0.28, 0.8, 0.32, 1),
+    opacity 0.72s ease,
+    top 0.68s ease,
     visibility 0s linear 0s;
 }
 
@@ -1718,7 +1724,7 @@
 }
 
 .mlbb-event-popup.is-popping .mlbb-event-card {
-  animation: mlbbEventShutter 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: mlbbEventShutter 0.96s cubic-bezier(0.28, 0.8, 0.32, 1) both;
 }
 
 .mlbb-event-sheen {
@@ -1733,7 +1739,7 @@
 }
 
 .mlbb-event-popup.is-popping .mlbb-event-sheen {
-  animation: mlbbEventSheenSweep 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+  animation: mlbbEventSheenSweep 1.24s cubic-bezier(0.28, 0.8, 0.32, 1) 0.26s both;
 }
 
 .mlbb-event-accent {
