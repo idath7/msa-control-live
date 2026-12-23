@@ -30,7 +30,7 @@ const {
   tickIngameHud
 } = require('./src/ingameHudEngine');
 
-const SERVER_VERSION = '20261223-weight1';
+const SERVER_VERSION = '20261223-caster1';
 
 const PORT = Number(process.env.PORT) || 3456;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -1283,21 +1283,64 @@ async function handleApi(req, res, parsedUrl) {
     return;
   }
 
-  // Casters CRUD
+  // Casters CRUD (create, rename/replace with live sync, delete with live cleanup)
   if (pathname === '/api/casters' && method === 'POST') {
     const name = String(body.name || '').trim();
     if (!name) throw new Error('Nama caster wajib diisi');
     const state = store.mutate((s) => {
+      const dup = s.casters.find((c) => c.name.trim().toLowerCase() === name.toLowerCase());
+      if (dup) throw new Error(`Preset caster "${dup.name}" sudah ada`);
       s.casters.push({ id: makeId('caster'), name });
     });
     sendJson(res, 200, state);
     return;
   }
 
-  if (pathname.startsWith('/api/casters/') && method === 'DELETE') {
-    const id = pathname.split('/').pop();
+  if (pathname.startsWith('/api/casters/') && method === 'PATCH') {
+    const id = decodeURIComponent(pathname.split('/').pop() || '');
+    const name = String(body.name || '').trim();
+    if (!name) throw new Error('Nama caster wajib diisi');
     const state = store.mutate((s) => {
+      const target = s.casters.find((c) => c.id === id);
+      if (!target) throw new Error('Preset caster tidak ditemukan');
+      const dup = s.casters.find((c) => c.id !== id && c.name.trim().toLowerCase() === name.toLowerCase());
+      if (dup) throw new Error(`Preset caster "${dup.name}" sudah ada`);
+      const oldName = target.name.trim().toLowerCase();
+      target.name = name;
+      if (typeof s.live?.casterText === 'string' && s.live.casterText.trim()) {
+        const parts = s.live.casterText
+          .split('&')
+          .map((p) => p.trim())
+          .filter(Boolean);
+        let changed = false;
+        const nextParts = parts.map((p) => {
+          if (p.toLowerCase() === oldName) {
+            changed = true;
+            return name;
+          }
+          return p;
+        });
+        if (changed) s.live.casterText = nextParts.join(' & ');
+      }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname.startsWith('/api/casters/') && method === 'DELETE') {
+    const id = decodeURIComponent(pathname.split('/').pop() || '');
+    const state = store.mutate((s) => {
+      const target = s.casters.find((c) => c.id === id);
+      if (!target) return;
+      const oldName = target.name.trim().toLowerCase();
       s.casters = s.casters.filter((c) => c.id !== id);
+      if (typeof s.live?.casterText === 'string' && s.live.casterText.trim()) {
+        const nextParts = s.live.casterText
+          .split('&')
+          .map((p) => p.trim())
+          .filter((p) => p && p.toLowerCase() !== oldName);
+        s.live.casterText = nextParts.join(' & ');
+      }
     });
     sendJson(res, 200, state);
     return;

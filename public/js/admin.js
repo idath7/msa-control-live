@@ -8,7 +8,7 @@ import {
 import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-cinema1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-weight1';
+const EXPECTED_SERVER_VERSION = '20261223-caster1';
 
 // Exact layers that actually render on each overlay (prevents irrelevant / confusing buttons)
 const ONAIR_CONTEXTS = {
@@ -634,14 +634,22 @@ function renderLiveTab() {
     ch.classList.toggle('selected', (live.stage || '').toUpperCase() === ch.dataset.stage);
   });
 
-  // Caster quick chips
+  // Caster quick chips (click name to toggle On-Air, ✎ to replace/rename, ✕ to delete preset)
   const activeCasters = (live.casterText || '').split('&').map((x) => x.trim().toLowerCase());
-  document.getElementById('casterQuickChips').innerHTML = (appState.casters || [])
-    .map((c) => {
-      const sel = activeCasters.includes(c.name.toLowerCase());
-      return `<button type="button" class="chip ${sel ? 'selected' : ''}" data-toggle-caster="${escapeHtml(c.name)}">${escapeHtml(c.name)}</button>`;
-    })
-    .join('');
+  const casterList = appState.casters || [];
+  document.getElementById('casterQuickChips').innerHTML = casterList.length
+    ? casterList
+        .map((c) => {
+          const sel = activeCasters.includes(c.name.toLowerCase());
+          return `
+            <span class="caster-chip-pill ${sel ? 'selected' : ''}">
+              <button type="button" class="caster-chip-main" data-toggle-caster="${escapeHtml(c.name)}" title="Klik untuk tampilkan/turunkan caster On-Air">${escapeHtml(c.name)}</button>
+              <button type="button" class="caster-chip-act" data-edit-caster="${escapeHtml(c.id)}" title="Edit / ganti nama caster">✎</button>
+              <button type="button" class="caster-chip-act is-del" data-del-caster="${escapeHtml(c.id)}" title="Hapus preset caster">✕</button>
+            </span>`;
+        })
+        .join('')
+    : `<span class="muted" style="font-size:11.5px;">Belum ada preset caster — klik <b>+ Tambah Preset</b>.</span>`;
 
   // In-Game Routing Switches (non-duplicate)
   setInputSafe('quickToggleTickerIngame', Boolean(live.showTickerOnIngame));
@@ -934,15 +942,19 @@ function renderTeamsTab() {
     })
     .join('');
 
-  document.getElementById('casterDbList').innerHTML = (appState.casters || [])
-    .map(
-      (c) => `
-    <span class="chip" style="display:inline-flex; align-items:center; gap:8px; cursor:default;">
-      ${escapeHtml(c.name)}
-      <button type="button" data-del-caster="${escapeHtml(c.id)}" style="background:none; border:0; color:#fca5a5; cursor:pointer; font-weight:800;">✕</button>
+  const casterDbList = appState.casters || [];
+  document.getElementById('casterDbList').innerHTML = casterDbList.length
+    ? casterDbList
+        .map(
+          (c) => `
+    <span class="caster-chip-pill">
+      <span class="caster-chip-static">${escapeHtml(c.name)}</span>
+      <button type="button" class="caster-chip-act" data-edit-caster="${escapeHtml(c.id)}" title="Edit / ganti nama caster">✎</button>
+      <button type="button" class="caster-chip-act is-del" data-del-caster="${escapeHtml(c.id)}" title="Hapus preset caster">✕</button>
     </span>`
-    )
-    .join('');
+        )
+        .join('')
+    : `<span class="muted" style="font-size:12px;">Belum ada preset caster tersimpan.</span>`;
 }
 
 function renderGraphicsTab() {
@@ -2836,7 +2848,21 @@ function bindEvents() {
   document.getElementById('btnClearCaster').onclick = () => {
     api('/api/live', 'PATCH', { casterText: '' });
   };
+  document.getElementById('btnQuickAddCaster').onclick = async () => {
+    const res = await obsPrompt({
+      title: 'Tambah Preset Caster',
+      confirmLabel: 'Simpan Preset',
+      fields: [
+        { key: 'name', label: 'Nama Caster', value: '', placeholder: "Misal: Raka 'Vexa'" }
+      ]
+    });
+    const name = res?.name?.trim();
+    if (!name) return;
+    await api('/api/casters', 'POST', { name });
+    toast(`Preset caster "${name}" ditambahkan!`);
+  };
   document.getElementById('casterQuickChips').addEventListener('click', (e) => {
+    if (e.target.closest('[data-edit-caster], [data-del-caster]')) return;
     const ch = e.target.closest('[data-toggle-caster]');
     if (!ch) return;
     const picked = ch.dataset.toggleCaster;
@@ -2948,9 +2974,37 @@ function bindEvents() {
       }
       return;
     }
+    const editCasterBtn = e.target.closest('[data-edit-caster]');
+    if (editCasterBtn) {
+      const c = (appState.casters || []).find((x) => x.id === editCasterBtn.dataset.editCaster);
+      if (!c) return;
+      const edited = await obsPrompt({
+        title: 'Edit / Ganti Nama Caster',
+        confirmLabel: 'Simpan Perubahan',
+        fields: [
+          { key: 'name', label: 'Nama Caster Baru', value: c.name, placeholder: "Misal: Dimas 'Kibo'" }
+        ]
+      });
+      const nextName = edited?.name?.trim();
+      if (nextName && nextName !== c.name) {
+        await api(`/api/casters/${encodeURIComponent(c.id)}`, 'PATCH', { name: nextName });
+        toast(`Caster diperbarui menjadi "${nextName}"`);
+      }
+      return;
+    }
     const delCasterBtn = e.target.closest('[data-del-caster]');
     if (delCasterBtn) {
-      await api(`/api/casters/${delCasterBtn.dataset.delCaster}`, 'DELETE');
+      const c = (appState.casters || []).find((x) => x.id === delCasterBtn.dataset.delCaster);
+      if (!c) return;
+      const ok = await obsConfirm({
+        title: 'Hapus Preset Caster',
+        message: `Hapus "${c.name}" dari preset caster? Jika sedang On-Air, nama ini juga otomatis diturunkan dari bar caster.`,
+        confirmLabel: 'Hapus',
+        danger: true
+      });
+      if (!ok) return;
+      await api(`/api/casters/${encodeURIComponent(c.id)}`, 'DELETE');
+      toast(`Preset caster "${c.name}" dihapus`);
       return;
     }
     const firePreset = e.target.closest('[data-fire-lt-preset]');

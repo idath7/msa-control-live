@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA Control Desk — Broadcast Console</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-weight1" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-caster1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -389,11 +389,17 @@
                 </div>
 
                 <div class="field" style="margin-top:10px;">
-                  <label>Caster On-Air</label>
-                  <div class="chip-group" id="casterQuickChips" style="margin-bottom:5px;"></div>
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                    <label style="margin:0;">Caster On-Air</label>
+                    <div class="btn-row" style="gap:6px;">
+                      <button type="button" class="mini-link-btn" id="btnQuickAddCaster" title="Tambah preset caster baru">+ Tambah Preset</button>
+                      <button type="button" class="mini-link-btn" data-goto-tab="teams" title="Buka Database Tim &amp; Caster">Kelola →</button>
+                    </div>
+                  </div>
+                  <div class="chip-group" id="casterQuickChips" style="margin-bottom:6px;"></div>
                   <div style="display:flex; gap:8px;">
                     <input type="text" class="input" id="liveCasterInput" placeholder="Contoh: Raka 'Vexa' & Dimas 'Kibo'" />
-                    <button type="button" class="btn btn-sm" id="btnClearCaster">Hapus</button>
+                    <button type="button" class="btn btn-sm" id="btnClearCaster" title="Kosongkan teks Caster On-Air saat ini (tidak menghapus preset)">Kosongkan</button>
                   </div>
                 </div>
               </div>
@@ -2435,6 +2441,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-weight1"></script>
+  <script type="module" src="/js/admin.js?v=20261223-caster1"></script>
 </body>
 </html>

@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-weight1');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-caster1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-weight1');
+    assert.strictEqual(initState.serverVersion, '20261223-caster1');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -938,6 +938,42 @@ async function main() {
       })
     ).json();
     assert.strictEqual(st.activeProfile.name, 'Test Cup');
+    // Verify Caster preset CRUD (create, duplicate block, rename with live sync, delete with live cleanup)
+    const addCasterRes = await fetch(`${base}/api/casters`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Arif Nova' })
+    });
+    assert.strictEqual(addCasterRes.status, 200);
+    const addedCasterState = await addCasterRes.json();
+    const addedCaster = addedCasterState.casters.find((c) => c.name === 'Arif Nova');
+    assert.ok(addedCaster, 'Added caster must exist');
+    const dupCasterRes = await fetch(`${base}/api/casters`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'arif nova' })
+    });
+    assert.strictEqual(dupCasterRes.status, 400, 'Duplicate caster name must be rejected');
+    await fetch(`${base}/api/live`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ casterText: 'Arif Nova & Budi Pro' })
+    });
+    const patchCasterRes = await fetch(`${base}/api/casters/${encodeURIComponent(addedCaster.id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Arif Neo' })
+    });
+    assert.strictEqual(patchCasterRes.status, 200);
+    const patchedCasterState = await patchCasterRes.json();
+    assert.strictEqual(patchedCasterState.live.casterText, 'Arif Neo & Budi Pro', 'Renaming active caster must sync live.casterText');
+    const delCasterRes = await fetch(`${base}/api/casters/${encodeURIComponent(addedCaster.id)}`, { method: 'DELETE' });
+    assert.strictEqual(delCasterRes.status, 200);
+    const deletedCasterState = await delCasterRes.json();
+    assert.ok(!deletedCasterState.casters.some((c) => c.id === addedCaster.id), 'Deleted caster must be removed');
+    assert.strictEqual(deletedCasterState.live.casterText, 'Budi Pro', 'Deleting active caster must remove it from live.casterText');
+    console.log('[Verify] PASS: Caster preset CRUD (add, dup-guard, rename+sync, delete+cleanup)');
+
     console.log('[Verify] PASS: Bulk teams, countdown timer, and event profiles');
 
     // 7. Verify QR Code generator module
