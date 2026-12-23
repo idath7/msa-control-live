@@ -879,14 +879,17 @@
 .mlbb-pro-hud {
   --pro-accent: #e5192d;
   --pro-accent-fill: #e5192d;
+  --pro-accent-bottom: var(--pro-accent);
   --pro-on-accent: #ffffff;
   --pro-slash-color: rgba(229, 25, 45, 0.16);
   --pro-trim: rgba(255, 255, 255, 0.08);
   --pro-wing-bg-l: linear-gradient(68deg, transparent 42%, var(--pro-slash-color) 42.3%, var(--pro-slash-color) 49.5%, transparent 49.8%), linear-gradient(180deg, #0d0e11 0%, #090a0c 100%);
   --pro-wing-bg-r: linear-gradient(292deg, transparent 42%, var(--pro-slash-color) 42.3%, var(--pro-slash-color) 49.5%, transparent 49.8%), linear-gradient(180deg, #0d0e11 0%, #090a0c 100%);
   --pro-bg-deep: #070709;
+  --pro-sponsor-bg: var(--pro-bg-deep);
   --pro-bg-sub: #08090b;
   --pro-kill-bg: #141518;
+  --pro-frame-border: rgba(255, 255, 255, 0.14);
   --pro-text: #ffffff;
   --pro-muted: rgba(255, 255, 255, 0.72);
   --pro-pip-on: #ffffff;
@@ -1167,7 +1170,7 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
   background: var(--pro-kill-bg);
-  border-bottom: 6px solid var(--pro-accent);
+  border-bottom: 6px solid var(--pro-accent-bottom);
 }
 
 .pro-wing.side-blue .pro-kill-box,
@@ -1209,9 +1212,9 @@
   align-items: center;
   justify-content: center;
   background: var(--pro-bg-deep);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--pro-frame-border);
   border-top: 3px solid var(--pro-accent);
-  border-bottom: 6px solid var(--pro-accent);
+  border-bottom: 6px solid var(--pro-accent-bottom);
   box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5);
   pointer-events: none;
 }
@@ -1243,7 +1246,7 @@
   padding: 10px 12px;
   background: var(--pro-bg-deep);
   border-top: 3px solid var(--pro-accent);
-  border-bottom: 6px solid var(--pro-accent);
+  border-bottom: 6px solid var(--pro-accent-bottom);
   border-left: 0;
   border-right: 0;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
@@ -1403,7 +1406,7 @@
   justify-content: center;
   height: 104px;
   padding: 12px 14px;
-  background: var(--pro-bg-deep);
+  background: var(--pro-sponsor-bg);
   border-top: 3px solid var(--pro-accent);
   border-bottom: 0;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
@@ -1444,7 +1447,7 @@
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: var(--pro-text);
+  color: var(--pro-sponsor-text, var(--pro-text));
   text-transform: uppercase;
   text-align: center;
 }

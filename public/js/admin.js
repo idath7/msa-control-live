@@ -18,7 +18,7 @@ import {
 } from '/js/ui-widgets.js?v=20261223-idsched1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261224-matchctl1';
+const EXPECTED_SERVER_VERSION = '20261224-wec13';
 
 // Per-PC customizable keyboard shortcuts (saved in localStorage so LAN operators don't collide)
 const SHORTCUT_STORAGE_KEY = 'msa_obs_shortcuts_v1';
@@ -1477,6 +1477,51 @@ function renderIngameHudTab() {
   setInputSafe('hudLayoutMode', hud.layoutMode || 'mlbb-pro');
   setInputSafe('hudAccentStyle', hud.accentStyle || 'esports-crimson');
   setInputSafe('hudLogoLayout', hud.logoLayout || 'oversized');
+
+  // Detailed Pro HUD Custom Colors sync
+  const isCustomCol = hud.accentStyle === 'custom';
+  const cc = hud.customColors || {};
+  const colBadge = document.getElementById('hudCustomColorBadge');
+  if (colBadge) {
+    colBadge.textContent = isCustomCol ? 'AKTIF' : 'NONAKTIF (PRESET)';
+    colBadge.style.color = isCustomCol ? '#6ee7b7' : '';
+    colBadge.style.borderColor = isCustomCol ? 'rgba(16,185,129,0.5)' : '';
+  }
+  const colCard = document.getElementById('hudCustomColorsCard');
+  if (colCard) colCard.style.opacity = isCustomCol ? '1' : '0.82';
+  setInputSafe('hudColUseGradient', Boolean(cc.useGradient));
+  const ang = Number.isFinite(Number(cc.gradientAngle)) ? Number(cc.gradientAngle) : 120;
+  const slOp = Number.isFinite(Number(cc.slashOpacity)) ? Number(cc.slashOpacity) : 18;
+  setInputSafe('hudColGradientAngle', ang);
+  setInputSafe('hudColSlashOpacity', slOp);
+  const angLbl = document.getElementById('hudColAngleVal');
+  if (angLbl) angLbl.textContent = `${ang}°`;
+  const slLbl = document.getElementById('hudColSlashVal');
+  if (slLbl) slLbl.textContent = `${slOp}%`;
+  const hudColorDefaults = {
+    accent: '#e5192d',
+    accent2: '#f97316',
+    accentBottom: '#e5192d',
+    onAccent: '#ffffff',
+    bgDeep: '#070709',
+    sponsorBg: '#070709',
+    killBg: '#141518',
+    bgSub: '#08090b',
+    wingBgTop: '#0d0e11',
+    wingBgBottom: '#090a0c',
+    slashColor: '#e5192d',
+    frameBorder: '#2a2c32',
+    text: '#ffffff',
+    muted: '#b8b8be',
+    pipActive: '#ffffff',
+    pipInactive: '#3a3b40'
+  };
+  document.querySelectorAll('[data-hud-color]').forEach((inp) => {
+    const key = inp.dataset.hudColor;
+    const val = /^#[0-9a-fA-F]{6}$/.test(cc[key] || '') ? cc[key] : hudColorDefaults[key];
+    if (document.activeElement !== inp) inp.value = val;
+  });
+
   setInputSafe('hudShowGoldDiffBar', hud.showGoldDiffBar !== false);
   setInputSafe('hudShowObjectiveTimers', hud.showObjectiveTimers !== false);
   setInputSafe('hudShowEventPopups', hud.showEventPopups !== false);
@@ -4228,6 +4273,113 @@ function bindEvents() {
   document.getElementById('hudLogoLayout').addEventListener('change', (e) => {
     api('/api/ingame-hud', 'PATCH', { logoLayout: e.target.value });
   });
+
+  // Detailed Per-Part Pro HUD Color Customization (debounced for smooth dragging)
+  const HUD_PRESET_PALETTES = {
+    crimson: {
+      useGradient: false,
+      gradientAngle: 120,
+      slashOpacity: 18,
+      accent: '#e5192d',
+      accent2: '#f97316',
+      accentBottom: '#e5192d',
+      onAccent: '#ffffff',
+      bgDeep: '#070709',
+      sponsorBg: '#070709',
+      killBg: '#141518',
+      bgSub: '#08090b',
+      wingBgTop: '#0d0e11',
+      wingBgBottom: '#090a0c',
+      slashColor: '#e5192d',
+      frameBorder: '#2a2c32',
+      text: '#ffffff',
+      muted: '#b8b8be',
+      pipActive: '#ffffff',
+      pipInactive: '#3a3b40'
+    },
+    gold: {
+      useGradient: true,
+      gradientAngle: 120,
+      slashOpacity: 18,
+      accent: '#d97706',
+      accent2: '#facc15',
+      accentBottom: '#d97706',
+      onAccent: '#111111',
+      bgDeep: '#070709',
+      sponsorBg: '#070709',
+      killBg: '#141518',
+      bgSub: '#08090b',
+      wingBgTop: '#0e0d0b',
+      wingBgBottom: '#090807',
+      slashColor: '#f59e0b',
+      frameBorder: '#3f341c',
+      text: '#ffffff',
+      muted: '#c5bfb0',
+      pipActive: '#ffffff',
+      pipInactive: '#3c3a35'
+    }
+  };
+  let hudColorTimer = null;
+  let hudColorPending = {};
+  const queueHudColorPatch = (patch) => {
+    hudColorPending = { ...hudColorPending, ...patch };
+    clearTimeout(hudColorTimer);
+    hudColorTimer = setTimeout(() => {
+      const send = hudColorPending;
+      hudColorPending = {};
+      api('/api/ingame-hud', 'PATCH', { accentStyle: 'custom', customColors: send });
+    }, 80);
+  };
+  document.querySelectorAll('[data-hud-color]').forEach((inp) => {
+    inp.addEventListener('input', () => {
+      queueHudColorPatch({ [inp.dataset.hudColor]: inp.value });
+    });
+  });
+  document.getElementById('hudColUseGradient').addEventListener('change', (e) => {
+    api('/api/ingame-hud', 'PATCH', { accentStyle: 'custom', customColors: { useGradient: e.target.checked } });
+  });
+  document.getElementById('hudColGradientAngle').addEventListener('input', (e) => {
+    const lbl = document.getElementById('hudColAngleVal');
+    if (lbl) lbl.textContent = `${e.target.value}°`;
+    queueHudColorPatch({ gradientAngle: Number(e.target.value) });
+  });
+  document.getElementById('hudColSlashOpacity').addEventListener('input', (e) => {
+    const lbl = document.getElementById('hudColSlashVal');
+    if (lbl) lbl.textContent = `${e.target.value}%`;
+    queueHudColorPatch({ slashOpacity: Number(e.target.value) });
+  });
+  document.getElementById('btnHudCopyCrimson').onclick = async () => {
+    await api('/api/ingame-hud', 'PATCH', { accentStyle: 'custom', customColors: HUD_PRESET_PALETTES.crimson });
+    toast('Palet dasar disalin dari Pro Crimson & diaktifkan ke mode Kustom');
+  };
+  document.getElementById('btnHudCopyGold').onclick = async () => {
+    await api('/api/ingame-hud', 'PATCH', { accentStyle: 'custom', customColors: HUD_PRESET_PALETTES.gold });
+    toast('Palet dasar disalin dari Championship Gold & diaktifkan ke mode Kustom');
+  };
+  document.getElementById('btnHudCopyTheme').onclick = async () => {
+    const tc = appState?.activeProfile?.colors || {};
+    const acc = /^#[0-9a-fA-F]{6}$/.test(tc.brAccent || '') ? tc.brAccent : '#06b6d4';
+    const acc2 = /^#[0-9a-fA-F]{6}$/.test(tc.brAccent2 || '') ? tc.brAccent2 : acc;
+    await api('/api/ingame-hud', 'PATCH', {
+      accentStyle: 'custom',
+      customColors: {
+        ...HUD_PRESET_PALETTES.crimson,
+        useGradient: (tc.accentMode || 'solid') !== 'solid',
+        gradientAngle: Number(tc.gradientAngle) || 120,
+        accent: acc,
+        accent2: acc2,
+        accentBottom: acc,
+        slashColor: acc,
+        onAccent: '#ffffff'
+      }
+    });
+    toast('Palet dasar disalin dari Tema Profil aktif & diaktifkan ke mode Kustom');
+  };
+  document.getElementById('btnHudResetColors').onclick = async () => {
+    await api('/api/ingame-hud', 'PATCH', { accentStyle: 'custom', customColors: HUD_PRESET_PALETTES.crimson });
+    toast('Warna kustom Pro HUD direset ke default Crimson & Obsidian');
+  };
+
   document.getElementById('hudShowGoldDiffBar').addEventListener('change', (e) => {
     api('/api/ingame-hud', 'PATCH', { showGoldDiffBar: e.target.checked });
   });

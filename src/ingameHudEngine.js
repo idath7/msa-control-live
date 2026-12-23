@@ -120,16 +120,54 @@ function setActivePopup(hud, opts = {}) {
   };
 }
 
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const HUD_COLOR_KEYS = [
+  'accent',
+  'accent2',
+  'accentBottom',
+  'onAccent',
+  'bgDeep',
+  'sponsorBg',
+  'killBg',
+  'bgSub',
+  'wingBgTop',
+  'wingBgBottom',
+  'slashColor',
+  'frameBorder',
+  'text',
+  'muted',
+  'pipActive',
+  'pipInactive'
+];
+
 function applyIngameHudPatch(hud, body = {}) {
   if (typeof body.enabled === 'boolean') hud.enabled = body.enabled;
   if (typeof body.layoutMode === 'string' && VALID_LAYOUTS.has(body.layoutMode)) {
     hud.layoutMode = body.layoutMode;
   }
-  if (typeof body.accentStyle === 'string' && ['esports-crimson', 'mpl-gold', 'theme'].includes(body.accentStyle)) {
+  if (typeof body.accentStyle === 'string' && ['esports-crimson', 'mpl-gold', 'theme', 'custom'].includes(body.accentStyle)) {
     hud.accentStyle = body.accentStyle;
   }
   if (typeof body.logoLayout === 'string' && ['oversized', 'inline'].includes(body.logoLayout)) {
     hud.logoLayout = body.logoLayout;
+  }
+  if (body.customColors && typeof body.customColors === 'object') {
+    if (!hud.customColors || typeof hud.customColors !== 'object') {
+      hud.customColors = {};
+    }
+    const cc = body.customColors;
+    if (typeof cc.useGradient === 'boolean') hud.customColors.useGradient = cc.useGradient;
+    if (cc.gradientAngle !== undefined) {
+      hud.customColors.gradientAngle = clampInt(cc.gradientAngle, 0, 360, hud.customColors.gradientAngle ?? 120);
+    }
+    if (cc.slashOpacity !== undefined) {
+      hud.customColors.slashOpacity = clampInt(cc.slashOpacity, 0, 60, hud.customColors.slashOpacity ?? 18);
+    }
+    for (const key of HUD_COLOR_KEYS) {
+      if (typeof cc[key] === 'string' && HEX_COLOR_RE.test(cc[key].trim())) {
+        hud.customColors[key] = cc[key].trim().toLowerCase();
+      }
+    }
   }
   if (typeof body.showDraftStrip === 'boolean') hud.showDraftStrip = body.showDraftStrip;
   if (typeof body.showGoldDiffBar === 'boolean') hud.showGoldDiffBar = body.showGoldDiffBar;

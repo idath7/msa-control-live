@@ -1099,6 +1099,7 @@
                         <option value="esports-crimson">Pro Crimson &amp; Obsidian (IESF / MPL)</option>
                         <option value="mpl-gold">Championship Gold &amp; Carbon</option>
                         <option value="theme">Ikuti Warna Tema Profil MSA</option>
+                        <option value="custom">Kustomisasi Detail (Manual)</option>
                       </select>
                     </div>
                     <div class="field">
@@ -1127,6 +1128,72 @@
                       <span class="toggle-label" style="font-size:12px;">Auto-Detect Event API</span>
                       <label class="switch"><input type="checkbox" id="hudAutoDetectEvents" /><span class="slider"></span></label>
                     </div>
+                  </div>
+                </div>
+
+                <!-- CARD 1B: DETAILED PER-PART PRO HUD COLOR CUSTOMIZATION -->
+                <div class="card" id="hudCustomColorsCard">
+                  <div class="card-head compact-head">
+                    <div class="card-title">
+                      <span>🎨 Kustomisasi Warna Pro HUD (Detail)</span>
+                      <span class="badge" id="hudCustomColorBadge">NONAKTIF</span>
+                    </div>
+                    <div class="btn-row" style="gap:6px;">
+                      <button type="button" class="btn btn-xs" id="btnHudCopyCrimson">Salin Crimson</button>
+                      <button type="button" class="btn btn-xs" id="btnHudCopyGold">Salin Gold</button>
+                      <button type="button" class="btn btn-xs" id="btnHudCopyTheme">Salin Tema Aktif</button>
+                      <button type="button" class="btn btn-xs" id="btnHudResetColors">↺ Reset</button>
+                    </div>
+                  </div>
+                  <div class="field-hint" style="margin-bottom:10px;">
+                    Ubah warna mana pun di bawah untuk mengaktifkan mode <b>Kustomisasi Detail</b> secara otomatis (tidak mengubah warna overlay lain / preset tema).
+                  </div>
+
+                  <div class="form-grid-3" style="margin-bottom:10px; align-items:end;">
+                    <div class="toggle-row" style="min-height:38px;">
+                      <span class="toggle-label" style="font-size:12px;">Gradasi Aksen (Season/Jam/Caster)</span>
+                      <label class="switch"><input type="checkbox" id="hudColUseGradient" /><span class="slider"></span></label>
+                    </div>
+                    <div class="field">
+                      <label>Sudut Gradasi: <b id="hudColAngleVal">120°</b></label>
+                      <input type="range" id="hudColGradientAngle" min="0" max="360" step="5" value="120" style="width:100%;" />
+                    </div>
+                    <div class="field">
+                      <label>Opasitas Pita Diagonal: <b id="hudColSlashVal">18%</b></label>
+                      <input type="range" id="hudColSlashOpacity" min="0" max="60" step="2" value="18" style="width:100%;" />
+                    </div>
+                  </div>
+
+                  <div style="font-size:11px; font-weight:700; letter-spacing:0.06em; opacity:0.72; margin:8px 0 5px;">1. AKSEN &amp; GARIS</div>
+                  <div class="color-grid">
+                    <label class="color-item"><span>Aksen Atas &amp; Utama</span><input type="color" id="hudColAccent" data-hud-color="accent" /></label>
+                    <label class="color-item"><span>Akhir Gradasi</span><input type="color" id="hudColAccent2" data-hud-color="accent2" /></label>
+                    <label class="color-item"><span>Garis Bawah 6px</span><input type="color" id="hudColAccentBottom" data-hud-color="accentBottom" /></label>
+                    <label class="color-item"><span>Teks di Atas Aksen</span><input type="color" id="hudColOnAccent" data-hud-color="onAccent" /></label>
+                  </div>
+
+                  <div style="font-size:11px; font-weight:700; letter-spacing:0.06em; opacity:0.72; margin:10px 0 5px;">2. BACKGROUND MODUL</div>
+                  <div class="color-grid">
+                    <label class="color-item"><span>BG Utama (Logo/Tengah/Stage)</span><input type="color" id="hudColBgDeep" data-hud-color="bgDeep" /></label>
+                    <label class="color-item"><span>BG Kotak Sponsor</span><input type="color" id="hudColSponsorBg" data-hud-color="sponsorBg" /></label>
+                    <label class="color-item"><span>BG Kotak Skor Kill</span><input type="color" id="hudColKillBg" data-hud-color="killBg" /></label>
+                    <label class="color-item"><span>BG Meta &amp; Caster</span><input type="color" id="hudColBgSub" data-hud-color="bgSub" /></label>
+                  </div>
+
+                  <div style="font-size:11px; font-weight:700; letter-spacing:0.06em; opacity:0.72; margin:10px 0 5px;">3. SAYAP TIM, PITA &amp; BINGKAI</div>
+                  <div class="color-grid">
+                    <label class="color-item"><span>Sayap Tim (Atas)</span><input type="color" id="hudColWingBgTop" data-hud-color="wingBgTop" /></label>
+                    <label class="color-item"><span>Sayap Tim (Bawah)</span><input type="color" id="hudColWingBgBottom" data-hud-color="wingBgBottom" /></label>
+                    <label class="color-item"><span>Pita Diagonal Sayap</span><input type="color" id="hudColSlashColor" data-hud-color="slashColor" /></label>
+                    <label class="color-item"><span>Bingkai Kotak Logo</span><input type="color" id="hudColFrameBorder" data-hud-color="frameBorder" /></label>
+                  </div>
+
+                  <div style="font-size:11px; font-weight:700; letter-spacing:0.06em; opacity:0.72; margin:10px 0 5px;">4. TEKS &amp; BAR PIPS</div>
+                  <div class="color-grid">
+                    <label class="color-item"><span>Teks Utama</span><input type="color" id="hudColText" data-hud-color="text" /></label>
+                    <label class="color-item"><span>Teks Sekunder</span><input type="color" id="hudColMuted" data-hud-color="muted" /></label>
+                    <label class="color-item"><span>Pip Skor Aktif</span><input type="color" id="hudColPipActive" data-hud-color="pipActive" /></label>
+                    <label class="color-item"><span>Pip Skor Kosong</span><input type="color" id="hudColPipInactive" data-hud-color="pipInactive" /></label>
                   </div>
                 </div>
 
@@ -2661,6 +2728,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261224-wec10"></script>
+  <script type="module" src="/js/admin.js?v=20261224-wec13"></script>
 </body>
 </html>

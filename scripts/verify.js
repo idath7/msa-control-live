@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261224-wec10');
+    assert.strictEqual(healthInfo.serverVersion, '20261224-wec13');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261224-wec10');
+    assert.strictEqual(initState.serverVersion, '20261224-wec13');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -741,6 +741,35 @@ async function main() {
     assert.strictEqual(r.data.ingameHud.logoLayout, 'inline');
     r = await patchHud({ logoLayout: 'oversized' });
     assert.strictEqual(r.data.ingameHud.logoLayout, 'oversized');
+
+    // Detailed custom Pro HUD color overrides & strict hex sanitization
+    r = await patchHud({
+      accentStyle: 'custom',
+      customColors: {
+        useGradient: true,
+        gradientAngle: 135,
+        slashOpacity: 28,
+        accent: '#06b6d4',
+        accent2: '#10b981',
+        accentBottom: '#22d3ee',
+        sponsorBg: '#ffffff',
+        onAccent: '#091018'
+      }
+    });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.ingameHud.accentStyle, 'custom');
+    assert.strictEqual(r.data.ingameHud.customColors.accent, '#06b6d4');
+    assert.strictEqual(r.data.ingameHud.customColors.accentBottom, '#22d3ee');
+    assert.strictEqual(r.data.ingameHud.customColors.sponsorBg, '#ffffff');
+    assert.strictEqual(r.data.ingameHud.customColors.useGradient, true);
+    assert.strictEqual(r.data.ingameHud.customColors.slashOpacity, 28);
+    // Reject invalid CSS injection color strings
+    r = await patchHud({ customColors: { accent: 'red;position:fixed', slashOpacity: 999 } });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.ingameHud.customColors.accent, '#06b6d4');
+    assert.strictEqual(r.data.ingameHud.customColors.slashOpacity, 60);
+    r = await patchHud({ accentStyle: 'mpl-gold' });
+    assert.strictEqual(r.data.ingameHud.accentStyle, 'mpl-gold');
 
     // External API call without key must return 401
     r = await postHud('/api/ingame-hud/telemetry', { source: 'external-api', killsA: 1 });

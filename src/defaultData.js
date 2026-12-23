@@ -85,11 +85,36 @@ function createDefaultDraft() {
   };
 }
 
+function createDefaultHudCustomColors() {
+  return {
+    useGradient: false,
+    gradientAngle: 120,
+    slashOpacity: 18,
+    accent: '#e5192d',
+    accent2: '#f97316',
+    accentBottom: '#e5192d',
+    onAccent: '#ffffff',
+    bgDeep: '#070709',
+    sponsorBg: '#070709',
+    killBg: '#141518',
+    bgSub: '#08090b',
+    wingBgTop: '#0d0e11',
+    wingBgBottom: '#090a0c',
+    slashColor: '#e5192d',
+    frameBorder: '#2a2c32',
+    text: '#ffffff',
+    muted: '#b8b8be',
+    pipActive: '#ffffff',
+    pipInactive: '#3a3b40'
+  };
+}
+
 function createDefaultIngameHud() {
   return {
     enabled: false, // Opsi tambahan untuk Draft Pick (default OFF agar tampilan In-Game klasik tidak berubah)
     layoutMode: 'mlbb-pro', // 'mlbb-pro' (MPL Top Bar Penuh) | 'classic-plus' (Header MSA + Timer/Popup) | 'classic'
-    accentStyle: 'esports-crimson', // 'esports-crimson' | 'mpl-gold' | 'theme'
+    accentStyle: 'esports-crimson', // 'esports-crimson' | 'mpl-gold' | 'theme' | 'custom'
+    customColors: createDefaultHudCustomColors(),
     logoLayout: 'oversized', // 'oversized' (Logo besar naik samping Gold) | 'inline' (Klasik di dalam sayap)
     showDraftStrip: false, // Default OFF (sesuai MPL asli: Spectator MLBB sudah menampilkan bar 5v5 hero di sisi kiri/kanan)
     showGoldDiffBar: true,
