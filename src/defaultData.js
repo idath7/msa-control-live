@@ -209,6 +209,7 @@ function createDefaultState() {
   return {
     version: 1,
     activeProfileId: 'msa-s5',
+    scheduleMode: 'free', // 'database' (lock teams/BO to bracket/schedule) | 'free' (allow full local edit)
     profiles: [
       {
         id: 'msa-s5',

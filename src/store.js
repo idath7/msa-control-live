@@ -93,7 +93,7 @@ class StateStore {
       ...s,
       activeProfile,
       serverTime: Date.now(),
-      serverVersion: '20261223-idsched1'
+      serverVersion: '20261223-mode1'
     };
   }
 
@@ -123,6 +123,7 @@ class StateStore {
 
   syncIntegrity() {
     const s = this.state;
+    s.scheduleMode = s.scheduleMode === 'database' ? 'database' : 'free';
     if (!s.profiles || s.profiles.length === 0) {
       s.profiles = createDefaultState().profiles;
     }

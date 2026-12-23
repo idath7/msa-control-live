@@ -30,7 +30,7 @@ const {
   tickIngameHud
 } = require('./src/ingameHudEngine');
 
-const SERVER_VERSION = '20261223-idsched1';
+const SERVER_VERSION = '20261223-mode1';
 
 const PORT = Number(process.env.PORT) || 3456;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -1535,27 +1535,43 @@ async function handleApi(req, res, parsedUrl) {
     return;
   }
 
+  // Schedule Mode switch: 'database' (lock teams/BO to bracket) | 'free' (full local edit)
+  if (pathname === '/api/schedule-mode' && method === 'PATCH') {
+    const mode = body.mode === 'database' ? 'database' : body.mode === 'free' ? 'free' : '';
+    if (!mode) throw new Error('Mode jadwal tidak valid. Pilih "database" atau "free".');
+    const state = store.mutate((s) => {
+      s.scheduleMode = mode;
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
   if (pathname.startsWith('/api/matches/') && method === 'PATCH') {
     const id = decodeURIComponent(pathname.split('/').pop() || '');
     const state = store.mutate((s) => {
       const m = s.matches.find((x) => x.id === id);
       if (!m) throw new Error('Match tidak ditemukan');
-      const isPortalSynced = Boolean(m.externalId);
+      const isDatabaseMode = s.scheduleMode === 'database';
       const patch = { ...body };
       delete patch.externalId;
       delete patch.id;
 
-      if (isPortalSynced) {
+      if (isDatabaseMode) {
         if (patch.teamAId !== undefined && patch.teamAId !== m.teamAId) {
-          throw new Error('Match ini terhubung ke Bagan Portal (Mode Database). Ganti tim hanya dari Portal Turnamen lalu klik Pull Data.');
+          throw new Error('Mode Database aktif: tim dikunci agar sinkron dengan bagan. Ganti tim di Bagan Portal, atau pindah ke Mode Bebas untuk edit manual.');
         }
         if (patch.teamBId !== undefined && patch.teamBId !== m.teamBId) {
-          throw new Error('Match ini terhubung ke Bagan Portal (Mode Database). Ganti tim hanya dari Portal Turnamen lalu klik Pull Data.');
+          throw new Error('Mode Database aktif: tim dikunci agar sinkron dengan bagan. Ganti tim di Bagan Portal, atau pindah ke Mode Bebas untuk edit manual.');
         }
         if (patch.bestOf !== undefined && Number(patch.bestOf) !== Number(m.bestOf)) {
-          throw new Error('Format BO pada match Mode Database mengikuti Bagan Portal Turnamen.');
+          throw new Error('Mode Database aktif: format BO dikunci agar sinkron dengan bagan.');
         }
       }
+
+      const teamOrFormatChanged =
+        (patch.teamAId !== undefined && patch.teamAId !== m.teamAId) ||
+        (patch.teamBId !== undefined && patch.teamBId !== m.teamBId) ||
+        (patch.bestOf !== undefined && Number(patch.bestOf) !== Number(m.bestOf));
 
       if (patch.bestOf !== undefined) {
         patch.bestOf = [1, 3, 5].includes(Number(patch.bestOf)) ? Number(patch.bestOf) : m.bestOf || 3;
@@ -1572,6 +1588,10 @@ async function handleApi(req, res, parsedUrl) {
         patch.status = ['upcoming', 'live', 'finished'].includes(patch.status) ? patch.status : m.status;
       }
       Object.assign(m, patch);
+      if (!isDatabaseMode && teamOrFormatChanged && m.externalId) {
+        // Detach from Portal bracket when teams/format are manually overridden in Mode Bebas
+        m.externalId = '';
+      }
       if (m.status === 'finished') {
         m.winnerId = m.scoreA > m.scoreB ? m.teamAId : m.scoreB > m.scoreA ? m.teamBId : m.winnerId || '';
       } else {
@@ -1813,6 +1833,9 @@ async function handleApi(req, res, parsedUrl) {
           if (idx >= 0) s.matches[idx] = mm;
           else s.matches.push(mm);
         }
+      }
+      if (mappedMatches.length > 0) {
+        s.scheduleMode = 'database';
       }
 
       // If current live match matches a synced externalId or has no valid match, load first active/upcoming match

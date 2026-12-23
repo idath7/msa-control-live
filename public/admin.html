@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA Control Desk — Broadcast Console</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-idsched1" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-mode1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -1706,6 +1706,18 @@ Content-Type: application/json
              TAB 3: JADWAL & ANTRIAN MATCH
              ======================================================= -->
         <section class="tab-panel" id="tab-matches">
+          <div class="schedule-mode-bar" id="scheduleModeBar">
+            <div class="schedule-mode-left">
+              <div class="mode-seg-group" id="scheduleModeSwitch" role="group" aria-label="Mode Jadwal">
+                <button type="button" class="mode-seg-btn" id="btnScheduleModeDatabase" data-schedule-mode="database">🔒 Mode Database</button>
+                <button type="button" class="mode-seg-btn" id="btnScheduleModeFree" data-schedule-mode="free">✎ Mode Bebas</button>
+              </div>
+              <div class="schedule-mode-desc" id="scheduleModeDesc">
+                <b>Mode Bebas:</b> bebas edit tim, format BO, skor, tanggal &amp; jam (24 jam).
+              </div>
+            </div>
+            <button type="button" class="btn btn-xs" data-goto-tab="setup" data-goto-subtab="portal-sync">☁️ Portal Sync →</button>
+          </div>
           <div class="grid-matches-full">
             <div class="card">
               <div class="card-head">
@@ -2570,6 +2582,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-idsched1"></script>
+  <script type="module" src="/js/admin.js?v=20261223-mode1"></script>
 </body>
 </html>
