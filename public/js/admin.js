@@ -1,6 +1,6 @@
 import { renderQrSvg } from '/js/qrcode.js';
 import { escapeHtml, formatCountdown } from '/js/overlay-common.js';
-import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-ui2';
+import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-desk2';
 
 let appState = null;
 let networkInfo = null;
@@ -245,7 +245,7 @@ function updatePreviewScale() {
   const box = document.getElementById('previewBox');
   const frame = document.getElementById('previewFrame');
   if (!box || !frame) return;
-  const w = box.clientWidth;
+  const w = Math.round(box.getBoundingClientRect().width || box.clientWidth);
   if (w > 0) {
     const scale = w / 1920;
     frame.style.transform = `scale(${scale})`;
@@ -1112,12 +1112,132 @@ setInterval(() => {
 // EVENT LISTENERS
 // =========================================================
 function bindEvents() {
-  // Navigation tabs
+  // Studio shell, navigation rail, docked monitor & internal sub-tabs
+  const studioShell = document.getElementById('studioShell');
+  const monitorDock = document.getElementById('liveMonitorDock');
+  const previewFrame = document.getElementById('previewFrame');
+  const previewSceneLabel = document.getElementById('previewActiveSceneLabel');
+  const btnToggleMobilePreview = document.getElementById('btnToggleMobilePreview');
+  const PREVIEW_SCENE_LABELS = {
+    '/overlay/ingame': 'In-Game',
+    '/overlay/waiting': 'Waiting',
+    '/overlay/roster': 'Roster 5v5',
+    '/overlay/winner': 'Winner',
+    '/overlay/lower-third': 'Lower Third',
+    '/overlay/master': 'Master'
+  };
+  let currentTab = 'live';
+  let currentPreviewPath = '/overlay/ingame';
+  let lastLivePreviewPath = '/overlay/ingame';
+  let lastGraphicsPreviewPath = '/overlay/waiting';
+
+  function setPreviewScene(targetPath, { remember = false } = {}) {
+    if (!targetPath) return;
+    if (remember) {
+      if (currentTab === 'live') lastLivePreviewPath = targetPath;
+      else if (currentTab === 'graphics') lastGraphicsPreviewPath = targetPath;
+    }
+    document.querySelectorAll('[data-preview]').forEach((b) => {
+      b.classList.toggle('active-pill', b.dataset.preview === targetPath);
+    });
+    if (previewSceneLabel) {
+      previewSceneLabel.textContent = PREVIEW_SCENE_LABELS[targetPath] || 'Live';
+    }
+    const openLink = document.getElementById('previewOpenFullLink');
+    if (openLink) openLink.href = targetPath;
+    if (currentPreviewPath !== targetPath) {
+      currentPreviewPath = targetPath;
+      previewFrame.src = `${targetPath}?preview=1`;
+    }
+    requestAnimationFrame(updatePreviewScale);
+  }
+
+  function closePreviewDrawer() {
+    monitorDock.classList.remove('is-drawer-open');
+  }
+
+  function switchSubtab(group, subtabName, { syncPreview = true } = {}) {
+    const bar = document.querySelector(`[data-subtab-group="${group}"]`);
+    if (!bar) return;
+    let activeBtn = null;
+    bar.querySelectorAll('[data-subtab]').forEach((btn) => {
+      const isMatch = btn.dataset.subtab === subtabName;
+      btn.classList.toggle('active', isMatch);
+      if (isMatch) activeBtn = btn;
+    });
+    document.querySelectorAll(`[data-subtab-pane^="${group}:"]`).forEach((pane) => {
+      pane.classList.toggle('active', pane.dataset.subtabPane === `${group}:${subtabName}`);
+    });
+    try {
+      sessionStorage.setItem(`obs_subtab_${group}`, subtabName);
+    } catch {
+      // ignore storage errors
+    }
+    if (group === 'graphics' && activeBtn?.dataset.syncPreview) {
+      lastGraphicsPreviewPath = activeBtn.dataset.syncPreview;
+      if (syncPreview && currentTab === 'graphics') {
+        setPreviewScene(lastGraphicsPreviewPath);
+      }
+    }
+  }
+
+  // Restore saved rail state (desktop)
+  try {
+    if (localStorage.getItem('obs_rail_collapsed') === '1') {
+      studioShell.classList.add('is-rail-collapsed');
+    }
+  } catch {
+    // ignore
+  }
+  document.getElementById('btnToggleRail').onclick = () => {
+    const collapsed = studioShell.classList.toggle('is-rail-collapsed');
+    try {
+      localStorage.setItem('obs_rail_collapsed', collapsed ? '1' : '0');
+    } catch {
+      // ignore
+    }
+    setTimeout(() => {
+      updatePreviewScale();
+      updateTemplateStageScale();
+    }, 180);
+  };
+
+  // Restore saved sub-tabs
+  ['graphics', 'matches', 'setup'].forEach((group) => {
+    try {
+      const saved = sessionStorage.getItem(`obs_subtab_${group}`);
+      if (saved && document.querySelector(`[data-subtab-pane="${group}:${saved}"]`)) {
+        switchSubtab(group, saved, { syncPreview: false });
+      }
+    } catch {
+      // ignore
+    }
+  });
+
+  // Bind internal sub-tab switchers
+  document.querySelectorAll('[data-subtab-group]').forEach((bar) => {
+    const group = bar.dataset.subtabGroup;
+    bar.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-subtab]');
+      if (btn) switchSubtab(group, btn.dataset.subtab, { syncPreview: true });
+    });
+  });
+
+  // Navigation tabs (Left Rail / Mobile Bottom Bar)
   function switchTab(tabName) {
+    currentTab = tabName;
+    studioShell.dataset.activeTab = tabName;
     document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabName}`));
-    if (tabName === 'live') requestAnimationFrame(updatePreviewScale);
-    if (tabName === 'template') requestAnimationFrame(updateTemplateStageScale);
+    if (tabName === 'live' || tabName === 'graphics') {
+      closePreviewDrawer();
+      setPreviewScene(tabName === 'graphics' ? lastGraphicsPreviewPath : lastLivePreviewPath);
+      requestAnimationFrame(updatePreviewScale);
+    }
+    if (tabName === 'template') {
+      requestAnimationFrame(updateTemplateStageScale);
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   document.getElementById('navTabs').addEventListener('click', (e) => {
@@ -1127,8 +1247,37 @@ function bindEvents() {
 
   document.body.addEventListener('click', (e) => {
     const gotoBtn = e.target.closest('[data-goto-tab]');
-    if (gotoBtn) switchTab(gotoBtn.dataset.gotoTab);
+    if (!gotoBtn) return;
+    const targetTab = gotoBtn.dataset.gotoTab;
+    const targetSub = gotoBtn.dataset.gotoSubtab;
+    if (targetSub) switchSubtab(targetTab, targetSub, { syncPreview: false });
+    switchTab(targetTab);
   });
+
+  // Mobile 1-tap preview collapse toggle
+  btnToggleMobilePreview.onclick = () => {
+    const collapsed = monitorDock.classList.toggle('is-mobile-collapsed');
+    btnToggleMobilePreview.textContent = collapsed ? 'Buka ▾' : 'Tutup ▴';
+    if (!collapsed) {
+      updatePreviewScale();
+      requestAnimationFrame(updatePreviewScale);
+      setTimeout(updatePreviewScale, 60);
+    }
+  };
+
+  // Floating preview drawer (for non-docked tabs like Jadwal/Tim/Template/Pengaturan)
+  document.getElementById('btnTogglePreviewDrawer').onclick = () => {
+    const opened = monitorDock.classList.toggle('is-drawer-open');
+    if (opened) {
+      monitorDock.classList.remove('is-mobile-collapsed');
+      btnToggleMobilePreview.textContent = 'Tutup ▴';
+      updatePreviewScale();
+      requestAnimationFrame(updatePreviewScale);
+      setTimeout(updatePreviewScale, 60);
+    }
+  };
+  document.getElementById('btnClosePreviewDrawer').onclick = closePreviewDrawer;
+  document.getElementById('previewDrawerBackdrop').onclick = closePreviewDrawer;
 
   // QR Modal
   const qrModal = document.getElementById('qrModal');
@@ -1159,7 +1308,6 @@ function bindEvents() {
 
   // Preview monitor controls
   const previewBox = document.getElementById('previewBox');
-  const previewFrame = document.getElementById('previewFrame');
   if (typeof ResizeObserver !== 'undefined' && previewBox) {
     new ResizeObserver(updatePreviewScale).observe(previewBox);
   }
@@ -1179,12 +1327,7 @@ function bindEvents() {
 
   document.querySelectorAll('[data-preview]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('[data-preview]').forEach((b) => b.classList.remove('active-pill'));
-      btn.classList.add('active-pill');
-      const targetPath = btn.dataset.preview;
-      previewFrame.src = `${targetPath}?preview=1`;
-      const openLink = document.getElementById('previewOpenFullLink');
-      if (openLink) openLink.href = targetPath;
+      setPreviewScene(btn.dataset.preview, { remember: true });
     });
   });
   document.getElementById('previewCheckerToggle').addEventListener('change', (e) => {

@@ -2,1461 +2,1519 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OBS Live Broadcast Admin</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-ui2" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MSA OBS Live Broadcast Desk</title>
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-desk2" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
-    ⚠️ Anda membuka file ini secara langsung (<code>file://</code>). Jalankan <code>START-ADMIN-OBS.bat</code> di PC Server lalu buka <code>http://&lt;IP-LAN-SERVER&gt;:3456</code> (atau <code>http://localhost:3456</code> di PC Server) agar Live Preview & sinkronisasi OBS berfungsi.
+    ⚠️ Anda membuka file ini secara langsung (<code>file://</code>). Jalankan <code>START-ADMIN-OBS.bat</code> di PC Server lalu buka <code>http://&lt;IP-LAN-SERVER&gt;:3456</code> (atau <code>http://localhost:3456</code> di PC Server) agar Live Preview &amp; sinkronisasi OBS berfungsi.
   </div>
-  <!-- TOP STICKY BAR -->
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark">OBS</div>
-      <div class="brand-info">
-        <h1>OBS LIVE BROADCAST ADMIN</h1>
-        <span id="activeEventSubtitle">MLBB Semarak Aliyah Season 5</span>
-      </div>
-    </div>
-    <div class="topbar-right">
-      <select id="headerProfileSelect" class="profile-quick-select" title="Pindah Profil Turnamen"></select>
-      <div class="status-pills">
-        <span class="status-pill" id="sseStatusPill"><span class="dot"></span><span id="sseStatusText">Menyambungkan...</span></span>
-        <span class="status-pill" id="clientsStatusPill">OBS: 0 • Admin: 1</span>
-      </div>
-      <button class="btn btn-sm" id="btnRestartObsTop" title="Restart server OBS tanpa menutup jendela terminal">🔄 Restart</button>
-      <button class="btn btn-sm btn-primary" id="btnOpenQrModal">📱 Hubungkan HP (QR)</button>
-    </div>
-  </header>
 
-  <!-- TABS -->
-  <nav class="nav-tabs" id="navTabs">
-    <button class="tab-btn active" data-tab="live">⚡ Live Control</button>
-    <button class="tab-btn" data-tab="matches">📋 Jadwal & Antrian</button>
-    <button class="tab-btn" data-tab="teams">🛡️ Tim & Caster</button>
-    <button class="tab-btn" data-tab="graphics">🎬 Waiting, Winner & Ticker</button>
-    <button class="tab-btn" data-tab="template">🖼️ Template Custom (PNG/SVG/PSD/AI)</button>
-    <button class="tab-btn" data-tab="setup">⚙️ Profil Event & OBS URL</button>
-  </nav>
-
-  <main class="main-wrap">
-    <!-- =======================================================
-         TAB 1: LIVE CONTROL
-         ======================================================= -->
-    <section class="tab-panel active" id="tab-live">
-      <div class="grid-live">
-        <!-- LEFT: SCOREBOARD & MATCH CONTROLS -->
-        <div class="stack">
-          <!-- SCOREBOARD DECK -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">🎮 Kontrol Skor & Tim Live</div>
-              <div class="btn-row">
-                <button class="btn btn-sm" id="btnToggleScoreboard">👁️ Scoreboard: ON</button>
-                <button class="btn btn-sm" id="btnQuickPortalPush" title="Kirim skor match aktif ke bagan publik Portal Turnamen">☁️ Push ke Bagan</button>
-                <button class="btn btn-sm btn-primary" id="btnFinishNext">✅ Selesai & Match Berikutnya</button>
-              </div>
-            </div>
-
-            <div class="score-deck">
-              <!-- TEAM A (LEFT) -->
-              <div class="team-ctrl-card side-a">
-                <div class="team-ctrl-head">
-                  <div class="mini-team-avatar" id="liveAvatarA">A</div>
-                  <div style="flex:1; min-width:0;">
-                    <div class="muted" style="font-size:11px; font-weight:700;">TIM KIRI (BLUE SIDE)</div>
-                    <select class="select" id="liveTeamASelect" style="margin-top:3px;"></select>
-                  </div>
-                </div>
-                <input type="text" class="input" id="liveTeamANameInput" placeholder="Atau ketik nama tim langsung..." />
-                <div class="score-stepper">
-                  <button class="btn btn-score-minus" id="btnScoreAMinus">−1</button>
-                  <div class="score-display-big" id="liveScoreA">0</div>
-                  <button class="btn btn-score-plus" id="btnScoreAPlus">+1</button>
-                </div>
-              </div>
-
-              <!-- CENTER CONTROLS -->
-              <div class="center-ctrl-col">
-                <button class="btn btn-accent" id="btnSwapAll" title="Tukar posisi tim beserta skornya (Alt+S)">⇄ Swap Sisi + Skor</button>
-                <button class="btn" id="btnSwapTeamsOnly" title="Tukar posisi tim tanpa menukar skor">⇄ Swap Tim Saja</button>
-                <button class="btn btn-danger" id="btnResetScores">↺ Reset Skor 0-0</button>
-                <div class="field" style="margin-top:4px;">
-                  <label style="text-align:center;">Format Series</label>
-                  <div class="btn-row" style="justify-content:center;">
-                    <button class="btn btn-sm" data-bo="1">BO1</button>
-                    <button class="btn btn-sm" data-bo="3">BO3</button>
-                    <button class="btn btn-sm" data-bo="5">BO5</button>
-                  </div>
-                </div>
-                <div class="field">
-                  <label style="text-align:center;">Tampilan Skor</label>
-                  <select class="select" id="liveScoreStyle">
-                    <option value="pips">Bar Pips (// \\)</option>
-                    <option value="numbers">Angka (1 - 0)</option>
-                    <option value="both">Pips + Angka</option>
-                  </select>
-                </div>
-              </div>
-
-              <!-- TEAM B (RIGHT) -->
-              <div class="team-ctrl-card side-b">
-                <div class="team-ctrl-head">
-                  <div class="mini-team-avatar" id="liveAvatarB">B</div>
-                  <div style="flex:1; min-width:0;">
-                    <div class="muted" style="font-size:11px; font-weight:700;">TIM KANAN (RED SIDE)</div>
-                    <select class="select" id="liveTeamBSelect" style="margin-top:3px;"></select>
-                  </div>
-                </div>
-                <input type="text" class="input" id="liveTeamBNameInput" placeholder="Atau ketik nama tim langsung..." />
-                <div class="score-stepper">
-                  <button class="btn btn-score-minus" id="btnScoreBMinus">−1</button>
-                  <div class="score-display-big" id="liveScoreB">0</div>
-                  <button class="btn btn-score-plus" id="btnScoreBPlus">+1</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="muted" style="margin-top:12px; display:flex; flex-wrap:wrap; gap:12px;">
-              <span>Shortcut PC:</span>
-              <span><span class="kbd">Alt+1</span> +1 Kiri</span>
-              <span><span class="kbd">Alt+2</span> +1 Kanan</span>
-              <span><span class="kbd">Alt+S</span> Swap Sisi</span>
-              <span><span class="kbd">Alt+H</span> Scoreboard</span>
-              <span><span class="kbd">Alt+C</span> Caster</span>
-              <span><span class="kbd">Alt+L</span> Lower Third</span>
-              <span><span class="kbd">Alt+T</span> Ticker</span>
-              <span><span class="kbd">Alt+X</span> Hide All</span>
-            </div>
-          </div>
-
-          <!-- INFO HARI, BABAK & CASTER -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">📅 Info Hari, Babak & Caster</div>
-              <button class="btn btn-sm" id="btnToggleCasterBar">🎙️ Bar Caster: ON</button>
-            </div>
-
-            <div class="form-grid-3">
-              <div class="field">
-                <label>Hari Ke-</label>
-                <div style="display:flex; gap:6px;">
-                  <button class="btn btn-sm" id="btnDayMinus">−</button>
-                  <input type="number" class="input" id="liveDayInput" min="1" max="99" style="text-align:center; font-weight:800;" />
-                  <button class="btn btn-sm" id="btnDayPlus">+</button>
-                </div>
-              </div>
-              <div class="field">
-                <label>Label Atas</label>
-                <input type="text" class="input" id="liveStagePrefixInput" placeholder="BABAK" />
-              </div>
-              <div class="field">
-                <label>Nama Babak / Round</label>
-                <input type="text" class="input" id="liveStageInput" placeholder="8 BESAR" />
-              </div>
-            </div>
-
-            <div class="field" style="margin-top:10px;">
-              <label>Pilih Cepat Babak</label>
-              <div class="chip-group" id="stagePresetChips">
-                <button class="chip" data-stage="PENYISIHAN">PENYISIHAN</button>
-                <button class="chip" data-stage="16 BESAR">16 BESAR</button>
-                <button class="chip" data-stage="8 BESAR">8 BESAR</button>
-                <button class="chip" data-stage="SEMIFINAL">SEMIFINAL</button>
-                <button class="chip" data-stage="JUARA 3">JUARA 3</button>
-                <button class="chip" data-stage="GRAND FINAL">GRAND FINAL</button>
-              </div>
-            </div>
-
-            <div class="field" style="margin-top:12px;">
-              <label>Nama Caster On-Air (klik cepat atau ketik)</label>
-              <div class="chip-group" id="casterQuickChips" style="margin-bottom:6px;"></div>
-              <div style="display:flex; gap:8px;">
-                <input type="text" class="input" id="liveCasterInput" placeholder="Contoh: Raka 'Vexa' & Dimas 'Kibo'" />
-                <button class="btn btn-sm" id="btnClearCaster">Kosongkan</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- QUICK ON-AIR GRAPHICS & CORNER BOXES -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">🎛️ Saklar Cepat On-Air & Area Bawah</div>
-            </div>
-
-            <div class="grid-2">
-              <div class="stack" style="gap:10px;">
-                <div class="toggle-row">
-                  <div>
-                    <div class="toggle-label">Lower Third (Pengumuman)</div>
-                    <div class="toggle-sub" id="quickLtPreview">—</div>
-                  </div>
-                  <label class="switch"><input type="checkbox" id="quickToggleLt" /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row">
-                  <div>
-                    <div class="toggle-label">Running Text / Ticker</div>
-                    <div class="toggle-sub">Tampil di Waiting & Lower Third</div>
-                  </div>
-                  <label class="switch"><input type="checkbox" id="quickToggleTicker" /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row">
-                  <div>
-                    <div class="toggle-label">Tampilkan Ticker di In-Game</div>
-                    <div class="toggle-sub">Opsional di bawah gameplay</div>
-                  </div>
-                  <label class="switch"><input type="checkbox" id="quickToggleTickerIngame" /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row">
-                  <div>
-                    <div class="toggle-label">Sponsor Rotator</div>
-                    <div class="toggle-sub" id="quickSponsorStatus">Belum ada sponsor — tambah di tab Waiting, Winner & Ticker</div>
-                  </div>
-                  <label class="switch"><input type="checkbox" id="quickToggleSponsor" /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row">
-                  <div>
-                    <div class="toggle-label">Tampilkan Sponsor di In-Game</div>
-                    <div class="toggle-sub">Munculkan kotak sponsor di scene gameplay</div>
-                  </div>
-                  <label class="switch"><input type="checkbox" id="quickToggleSponsorIngame" /><span class="slider"></span></label>
-                </div>
-              </div>
-
-              <div class="stack" style="gap:10px;">
-                <div class="field">
-                  <label>Mode Kotak Kiri & Kanan Bawah (In-Game)</label>
-                  <select class="select" id="liveCornerMode">
-                    <option value="off">Off — Transparan Penuh (Rekomendasi OBS)</option>
-                    <option value="cam-frame">Frame Kamera Tim (Border + Label, Tengah Transparan)</option>
-                    <option value="placeholder">Solid Pink & Biru (Seperti Template Gambar / Chroma)</option>
-                    <option value="branded">Blok Logo Tim & Event (Penutup Map / Cam)</option>
-                  </select>
-                </div>
-                <div class="toggle-row">
-                  <div>
-                    <div class="toggle-label">Tampilkan Kotak Sudut / Cam Frame</div>
-                    <div class="toggle-sub">Hide sementara tanpa menghapus mode pilihan</div>
-                  </div>
-                  <label class="switch"><input type="checkbox" id="quickToggleCorners" /><span class="slider"></span></label>
-                </div>
-                <div class="form-grid-2">
-                  <div class="field">
-                    <label>Label Sudut Kiri</label>
-                    <input type="text" class="input" id="liveCornerLeftLabel" placeholder="BLUE SIDE CAM" />
-                  </div>
-                  <div class="field">
-                    <label>Label Sudut Kanan</label>
-                    <input type="text" class="input" id="liveCornerRightLabel" placeholder="RED SIDE CAM" />
-                  </div>
-                </div>
-              </div>
-            </div>
+  <div class="studio-shell" id="studioShell" data-active-tab="live">
+    <!-- =========================================================
+         TOP COMMAND BAR (1-LINE COMPACT)
+         ========================================================= -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="rail-collapse-btn" id="btnToggleRail" title="Perkecil / Perbesar Sidebar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="brand">
+          <div class="brand-mark">MSA</div>
+          <div class="brand-info">
+            <h1>OBS CONTROL DESK</h1>
+            <span id="activeEventSubtitle">MLBB Semarak Aliyah Season 5</span>
           </div>
         </div>
+      </div>
 
-        <!-- RIGHT: LIVE PREVIEW MONITOR & QUICK COUNTDOWN / QUEUE -->
-        <div class="stack">
-          <!-- LIVE MONITOR -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">📺 Live Overlay Preview</div>
+      <div class="topbar-right">
+        <div class="topbar-profile-wrap">
+          <select id="headerProfileSelect" class="profile-quick-select" title="Pindah Profil Turnamen"></select>
+        </div>
+        <div class="status-pills">
+          <span class="status-pill" id="sseStatusPill"><span class="dot"></span><span id="sseStatusText">Menyambungkan...</span></span>
+          <span class="status-pill status-pill-clients" id="clientsStatusPill">OBS: 0 • Admin: 1</span>
+        </div>
+        <button type="button" class="btn btn-sm topbar-preview-btn" id="btnTogglePreviewDrawer" title="Buka / Tutup Live Overlay Preview">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span class="hide-xs">Preview</span>
+        </button>
+        <button type="button" class="btn btn-sm" id="btnRestartObsTop" title="Restart server OBS tanpa menutup jendela terminal">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          <span class="hide-md">Restart</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnOpenQrModal" title="Hubungkan HP / PC lain via QR Code">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/><line x1="21" y1="14" x2="21" y2="14.01"/><line x1="21" y1="21" x2="17" y2="21"/></svg>
+          <span class="hide-xs">QR LAN</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         STUDIO BODY (LEFT RAIL / MOBILE BOTTOM BAR + WORKSPACE)
+         ========================================================= -->
+    <div class="studio-body">
+      <nav class="side-rail" id="navTabs" aria-label="Menu Utama">
+        <button type="button" class="tab-btn active" data-tab="live" title="Live Desk (Skor & On-Air)">
+          <span class="nav-ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </span>
+          <span class="nav-label"><span class="lbl-full">Live Desk</span><span class="lbl-short">Live</span></span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="graphics" title="Scene & Grafis (Waiting, Roster, Winner, LT, Ticker)">
+          <span class="nav-ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" opacity="0"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+          </span>
+          <span class="nav-label"><span class="lbl-full">Scene &amp; Grafis</span><span class="lbl-short">Scene</span></span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="matches" title="Jadwal & Antrian Match">
+          <span class="nav-ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          </span>
+          <span class="nav-label">Jadwal</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="teams" title="Database Tim, Roster 5v5 & Caster">
+          <span class="nav-ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </span>
+          <span class="nav-label"><span class="lbl-full">Tim &amp; Caster</span><span class="lbl-short">Tim</span></span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="template" title="Template Custom PNG / SVG / PSD / AI">
+          <span class="nav-ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </span>
+          <span class="nav-label">Template</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="setup" title="Pengaturan, URL OBS, Portal Sync & Server">
+          <span class="nav-ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </span>
+          <span class="nav-label"><span class="lbl-full">Pengaturan</span><span class="lbl-short">Atur</span></span>
+        </button>
+
+        <div class="rail-footer">
+          <div class="rail-tip">Multi-PC LAN</div>
+          <div class="rail-kbd">Alt+1/2 • S • X</div>
+        </div>
+      </nav>
+
+      <main class="workspace-area" id="workspaceArea">
+        <!-- =======================================================
+             PERSISTENT DOCKED MONITOR & ON-AIR MATRIX
+             (1 iframe, never reloaded; visible in Live & Graphics,
+              or floating drawer when toggled from any tab)
+             ======================================================= -->
+        <aside class="monitor-dock is-mobile-collapsed" id="liveMonitorDock" aria-label="Live Monitor & On-Air">
+          <div class="drawer-backdrop" id="previewDrawerBackdrop"></div>
+
+          <!-- PREVIEW MONITOR CARD -->
+          <div class="card monitor-preview-card">
+            <div class="card-head monitor-head">
+              <div class="card-title">
+                <span class="onair-pulse" aria-hidden="true"></span>
+                <span>Live Preview</span>
+                <span class="badge monitor-active-badge" id="previewActiveSceneLabel">In-Game</span>
+              </div>
               <div class="btn-row">
-                <label style="display:flex; align-items:center; gap:6px; font-size:12px; cursor:pointer;">
-                  <input type="checkbox" id="previewCheckerToggle" checked /> Grid
+                <label class="grid-toggle-pill" title="Tampilkan / sembunyikan grid transparansi">
+                  <input type="checkbox" id="previewCheckerToggle" checked />
+                  <span>Grid</span>
                 </label>
-                <a id="previewOpenFullLink" href="/overlay/ingame" target="_blank" class="btn btn-sm" title="Buka overlay di tab penuh">↗ Tab Penuh</a>
+                <a id="previewOpenFullLink" href="/overlay/ingame" target="_blank" class="btn btn-xs" title="Buka overlay di tab penuh">↗ Tab</a>
+                <button type="button" class="btn btn-xs mobile-preview-toggle-btn" id="btnToggleMobilePreview">Buka ▾</button>
+                <button type="button" class="btn btn-xs drawer-close-btn" id="btnClosePreviewDrawer" title="Tutup Preview">✕</button>
               </div>
             </div>
-            <div class="btn-row" style="margin-bottom:10px;">
-              <button class="btn btn-sm active-pill" data-preview="/overlay/ingame">In-Game</button>
-              <button class="btn btn-sm" data-preview="/overlay/waiting">Waiting</button>
-              <button class="btn btn-sm" data-preview="/overlay/roster">Roster 5v5</button>
-              <button class="btn btn-sm" data-preview="/overlay/winner">Winner</button>
-              <button class="btn btn-sm" data-preview="/overlay/lower-third">Lower Third</button>
-              <button class="btn btn-sm" data-preview="/overlay/master">Master</button>
-            </div>
-            <div class="preview-box checker" id="previewBox">
-              <iframe id="previewFrame" src="/overlay/ingame?preview=1" allowtransparency="true"></iframe>
-            </div>
 
-            <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
-              <div class="muted" style="margin-bottom:6px; font-weight:700;">MASTER SCENE SWITCHER (khusus URL <code>/overlay/master</code>)</div>
-              <div class="btn-row" id="masterViewBtns">
-                <button class="btn btn-sm" data-master="ingame">🎮 In-Game</button>
-                <button class="btn btn-sm" data-master="waiting">⏳ Waiting</button>
-                <button class="btn btn-sm" data-master="roster">👥 Roster 5v5</button>
-                <button class="btn btn-sm" data-master="winner">🏆 Winner</button>
-                <button class="btn btn-sm" data-master="blank">⬛ Kosong</button>
+            <div class="monitor-preview-body" id="monitorPreviewBody">
+              <div class="scene-chip-bar" id="previewSceneButtons">
+                <button type="button" class="btn btn-xs active-pill" data-preview="/overlay/ingame">In-Game</button>
+                <button type="button" class="btn btn-xs" data-preview="/overlay/waiting">Waiting</button>
+                <button type="button" class="btn btn-xs" data-preview="/overlay/roster">Roster 5v5</button>
+                <button type="button" class="btn btn-xs" data-preview="/overlay/winner">Winner</button>
+                <button type="button" class="btn btn-xs" data-preview="/overlay/lower-third">Lower Third</button>
+                <button type="button" class="btn btn-xs" data-preview="/overlay/master">Master</button>
+              </div>
+
+              <div class="preview-box checker" id="previewBox">
+                <iframe id="previewFrame" src="/overlay/ingame?preview=1" allowtransparency="true"></iframe>
+              </div>
+
+              <div class="master-bar">
+                <div class="master-bar-label">MASTER SWITCHER <code>/overlay/master</code></div>
+                <div class="master-btn-grid" id="masterViewBtns">
+                  <button type="button" class="btn btn-xs" data-master="ingame">🎮 In-Game</button>
+                  <button type="button" class="btn btn-xs" data-master="waiting">⏳ Waiting</button>
+                  <button type="button" class="btn btn-xs" data-master="roster">👥 Roster</button>
+                  <button type="button" class="btn btn-xs" data-master="winner">🏆 Winner</button>
+                  <button type="button" class="btn btn-xs" data-master="blank">⬛ Kosong</button>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- UNIFIED SHOW / HIDE OVERLAY CONTROLS -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">👁️ Tampil / Sembunyikan Overlay</div>
+          <!-- UNIFIED 3x3 SHOW / HIDE ON-AIR MATRIX -->
+          <div class="card monitor-onair-card">
+            <div class="card-head compact-head">
+              <div class="card-title">👁️ Kontrol On-Air</div>
               <div class="btn-row">
-                <button class="btn btn-sm btn-green" id="btnShowMainOverlays" title="Tampilkan kembali overlay utama">Tampil Utama</button>
-                <button class="btn btn-sm btn-danger" id="btnHideAllOverlays" title="Sembunyikan semua overlay sekaligus (Alt+X)">Hide All</button>
+                <button type="button" class="btn btn-xs btn-green" id="btnShowMainOverlays" title="Tampilkan kembali overlay utama">Tampil Utama</button>
+                <button type="button" class="btn btn-xs btn-danger" id="btnHideAllOverlays" title="Sembunyikan semua overlay sekaligus (Alt+X)">Hide All</button>
               </div>
             </div>
             <div class="vis-grid">
               <button type="button" class="vis-btn" id="visBtnScoreboard" data-vis-toggle="showScoreboard">
                 <span class="vis-left"><span class="vis-dot"></span>Scoreboard</span>
-                <span class="vis-state">ON</span>
+                <span class="vis-state">TAMPIL</span>
               </button>
               <button type="button" class="vis-btn" id="visBtnCaster" data-vis-toggle="showCasterBar">
                 <span class="vis-left"><span class="vis-dot"></span>Bar Caster</span>
-                <span class="vis-state">ON</span>
+                <span class="vis-state">TAMPIL</span>
               </button>
               <button type="button" class="vis-btn" id="visBtnCorners" data-vis-toggle="showCorners">
                 <span class="vis-left"><span class="vis-dot"></span>Kotak Sudut</span>
-                <span class="vis-state">ON</span>
+                <span class="vis-state">HIDE</span>
               </button>
               <button type="button" class="vis-btn" id="visBtnWaiting" data-vis-toggle="waiting">
-                <span class="vis-left"><span class="vis-dot"></span>Waiting Screen</span>
-                <span class="vis-state">ON</span>
+                <span class="vis-left"><span class="vis-dot"></span>Waiting</span>
+                <span class="vis-state">TAMPIL</span>
               </button>
               <button type="button" class="vis-btn" id="visBtnRoster" data-vis-toggle="roster">
                 <span class="vis-left"><span class="vis-dot"></span>Roster 5v5</span>
-                <span class="vis-state">ON</span>
+                <span class="vis-state">TAMPIL</span>
               </button>
               <button type="button" class="vis-btn" id="visBtnWinner" data-vis-toggle="winner">
-                <span class="vis-left"><span class="vis-dot"></span>Winner Screen</span>
-                <span class="vis-state">ON</span>
+                <span class="vis-left"><span class="vis-dot"></span>Winner</span>
+                <span class="vis-state">TAMPIL</span>
               </button>
               <button type="button" class="vis-btn" id="visBtnLowerThird" data-vis-toggle="lowerThird">
                 <span class="vis-left"><span class="vis-dot"></span>Lower Third</span>
-                <span class="vis-state">OFF</span>
+                <span class="vis-state">HIDE</span>
               </button>
               <button type="button" class="vis-btn" id="visBtnTicker" data-vis-toggle="ticker">
-                <span class="vis-left"><span class="vis-dot"></span>Running Ticker</span>
-                <span class="vis-state">OFF</span>
+                <span class="vis-left"><span class="vis-dot"></span>Ticker</span>
+                <span class="vis-state">HIDE</span>
               </button>
               <button type="button" class="vis-btn" id="visBtnSponsors" data-vis-toggle="sponsors">
                 <span class="vis-left"><span class="vis-dot"></span>Sponsor</span>
-                <span class="vis-state">OFF</span>
+                <span class="vis-state">HIDE</span>
               </button>
             </div>
-            <div class="muted" style="margin-top:8px;">
-              Klik tombol untuk menampilkan (animasi masuk) atau menyembunyikan (animasi keluar) overlay secara realtime di OBS.
+            <div class="onair-shortcuts-line">
+              <button type="button" class="mini-link-btn" data-goto-tab="graphics" data-goto-subtab="lowerthird">📣 Edit Lower Third →</button>
+              <button type="button" class="mini-link-btn" data-goto-tab="graphics" data-goto-subtab="ticker-sponsor">🤝 Edit Ticker/Sponsor →</button>
             </div>
           </div>
+        </aside>
 
-          <!-- QUICK COUNTDOWN CONTROL -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">⏱️ Quick Countdown (Waiting Screen)</div>
-              <span class="admin-clock" id="liveAdminClock">05:00</span>
-            </div>
-            <div class="btn-row" style="margin-bottom:8px;">
-              <button class="btn btn-sm btn-green" data-timer-action="start">▶ Start</button>
-              <button class="btn btn-sm" data-timer-action="pause">⏸ Pause</button>
-              <button class="btn btn-sm" data-timer-action="reset">↺ Reset</button>
-              <button class="btn btn-sm" data-timer-add="60">+1m</button>
-              <button class="btn btn-sm" data-timer-add="-60">−1m</button>
-            </div>
-            <div class="btn-row">
-              <button class="btn btn-sm" data-timer-set="180">3 Menit</button>
-              <button class="btn btn-sm" data-timer-set="300">5 Menit</button>
-              <button class="btn btn-sm" data-timer-set="600">10 Menit</button>
-              <button class="btn btn-sm" data-timer-set="900">15 Menit</button>
-            </div>
-          </div>
-
-          <!-- QUICK UPCOMING QUEUE -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">📌 Antrian Match Berikutnya</div>
-              <button class="btn btn-sm" data-goto-tab="matches">Kelola Semua →</button>
-            </div>
-            <div class="item-list" id="quickQueueList"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================
-         TAB 2: JADWAL & ANTRIAN MATCH
-         ======================================================= -->
-    <section class="tab-panel" id="tab-matches">
-      <div class="grid-live">
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">📋 Daftar Antrian & Riwayat Match</div>
-            <div class="btn-row">
-              <select class="select" id="matchFilterSelect" style="width:auto; padding:6px 10px;">
-                <option value="all">Semua Status</option>
-                <option value="active">Live & Upcoming</option>
-                <option value="finished">Sudah Selesai</option>
-              </select>
-              <button class="btn btn-sm" id="btnExportMatchesCsv">⬇️ Export CSV</button>
-            </div>
-          </div>
-          <div class="item-list" id="matchQueueFullList"></div>
-        </div>
-
-        <div class="stack">
-          <!-- BULK IMPORT PESERTA & JADWAL VS (COPY-PASTE EXCEL / WORD / WHATSAPP) -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">⚡ Import Peserta & Jadwal VS (Paste Tabel)</div>
-              <button type="button" class="btn btn-sm" id="btnBulkMatchClear">Kosongkan</button>
-            </div>
-            <div class="stack" style="gap:10px;">
-              <div class="field">
-                <label>Paste langsung dari Excel / Google Sheets / Word (format: TIM KIRI [Tab/VS] TIM KANAN)</label>
-                <textarea class="textarea" id="bulkMatchesText" style="min-height:112px; font-family:ui-monospace,Consolas,monospace; font-size:12.5px;" placeholder="MTS AL-AMIN GUMELAR&#9;VS&#9;SMPN 1 JENGGAWAH A&#10;SMPN 6 JEMBER&#9;VS&#9;SMPN 1 PANTI A&#10;SMPN 1 RAMBIPUJI A&#9;VS&#9;MTS AL-AMIEN AMBULU A&#10;SMPN 1 BALUNG A&#9;VS&#9;SMPN 1 PUGER A"></textarea>
-              </div>
-              <div class="muted" style="font-size:11.5px;">
-                💡 Mendukung copy-paste tabel 3 kolom (<code>TIM A | VS | TIM B</code>), 2 kolom Excel, maupun teks <code>TIM A VS TIM B</code>. Tim baru otomatis masuk Database Tim (tanpa duplikat).
+        <!-- =======================================================
+             TAB 1: LIVE DESK (3-COL FULL HD / THUMB-FRIENDLY MOBILE)
+             ======================================================= -->
+        <section class="tab-panel active" id="tab-live">
+          <!-- LEFT COLUMN: SCOREBOARD, MATCH INFO & COLLAPSIBLE IN-GAME OPTIONS -->
+          <div class="live-col-score stack">
+            <!-- SCOREBOARD DECK -->
+            <div class="card scoreboard-card">
+              <div class="card-head compact-head">
+                <div class="card-title">🎮 Skor &amp; Tim Live</div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-xs" id="btnToggleScoreboard">👁️ Scoreboard: ON</button>
+                  <button type="button" class="btn btn-xs" id="btnQuickPortalPush" title="Kirim skor match aktif ke bagan publik Portal Turnamen">☁️ Push Bagan</button>
+                  <button type="button" class="btn btn-xs btn-primary" id="btnFinishNext">✅ Selesai &amp; Next</button>
+                </div>
               </div>
 
-              <!-- LIVE PREVIEW TABEL MATCHUP -->
-              <div id="bulkMatchPreviewWrap" class="vs-preview-wrap" style="display:none;">
-                <table class="vs-preview-table">
-                  <thead>
-                    <tr>
-                      <th style="width:32px; text-align:center;">#</th>
-                      <th style="text-align:right;">Tim Kiri</th>
-                      <th style="width:44px; text-align:center;">VS</th>
-                      <th style="text-align:left;">Tim Kanan</th>
-                      <th style="width:62px; text-align:center;">Jam</th>
-                    </tr>
-                  </thead>
-                  <tbody id="bulkMatchPreviewBody"></tbody>
-                </table>
+              <div class="score-deck">
+                <!-- TEAM A (LEFT / BLUE SIDE) -->
+                <div class="team-ctrl-card side-a">
+                  <div class="team-ctrl-head">
+                    <div class="mini-team-avatar" id="liveAvatarA">A</div>
+                    <div class="team-ctrl-sel">
+                      <div class="side-tag side-a-tag">BLUE • KIRI</div>
+                      <select class="select" id="liveTeamASelect"></select>
+                    </div>
+                  </div>
+                  <input type="text" class="input team-name-inline" id="liveTeamANameInput" placeholder="Atau ketik nama tim..." />
+                  <div class="score-stepper">
+                    <button type="button" class="btn btn-score-minus" id="btnScoreAMinus" aria-label="Kurangi skor tim kiri">−1</button>
+                    <div class="score-display-big" id="liveScoreA">0</div>
+                    <button type="button" class="btn btn-score-plus" id="btnScoreAPlus" aria-label="Tambah skor tim kiri">+1</button>
+                  </div>
+                </div>
+
+                <!-- CENTER SERIES CONTROLS -->
+                <div class="center-ctrl-col">
+                  <button type="button" class="btn btn-sm btn-accent" id="btnSwapAll" title="Tukar posisi tim beserta skornya (Alt+S)">⇄ Swap + Skor</button>
+                  <button type="button" class="btn btn-sm" id="btnSwapTeamsOnly" title="Tukar posisi tim tanpa menukar skor">⇄ Swap Tim</button>
+                  <button type="button" class="btn btn-sm btn-danger" id="btnResetScores">↺ Reset 0–0</button>
+                  <div class="bo-picker">
+                    <button type="button" class="btn btn-xs" data-bo="1">BO1</button>
+                    <button type="button" class="btn btn-xs" data-bo="3">BO3</button>
+                    <button type="button" class="btn btn-xs" data-bo="5">BO5</button>
+                  </div>
+                  <div class="score-style-wrap">
+                    <select class="select" id="liveScoreStyle" title="Tampilan Skor di Overlay">
+                      <option value="pips">Bar Pips (// \\)</option>
+                      <option value="numbers">Angka (1 - 0)</option>
+                      <option value="both">Pips + Angka</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- TEAM B (RIGHT / RED SIDE) -->
+                <div class="team-ctrl-card side-b">
+                  <div class="team-ctrl-head">
+                    <div class="mini-team-avatar" id="liveAvatarB">B</div>
+                    <div class="team-ctrl-sel">
+                      <div class="side-tag side-b-tag">RED • KANAN</div>
+                      <select class="select" id="liveTeamBSelect"></select>
+                    </div>
+                  </div>
+                  <input type="text" class="input team-name-inline" id="liveTeamBNameInput" placeholder="Atau ketik nama tim..." />
+                  <div class="score-stepper">
+                    <button type="button" class="btn btn-score-minus" id="btnScoreBMinus" aria-label="Kurangi skor tim kanan">−1</button>
+                    <div class="score-display-big" id="liveScoreB">0</div>
+                    <button type="button" class="btn btn-score-plus" id="btnScoreBPlus" aria-label="Tambah skor tim kanan">+1</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="shortcut-strip">
+                <span><span class="kbd">Alt+1</span> +1 Kiri</span>
+                <span><span class="kbd">Alt+2</span> +1 Kanan</span>
+                <span><span class="kbd">Alt+S</span> Swap</span>
+                <span><span class="kbd">Alt+H</span> SB</span>
+                <span><span class="kbd">Alt+C</span> Caster</span>
+                <span><span class="kbd">Alt+L</span> LT</span>
+                <span><span class="kbd">Alt+T</span> Ticker</span>
+                <span><span class="kbd">Alt+X</span> Hide All</span>
+              </div>
+            </div>
+
+            <!-- INFO HARI, BABAK & CASTER -->
+            <div class="card">
+              <div class="card-head compact-head">
+                <div class="card-title">📅 Hari, Babak &amp; Caster</div>
+                <button type="button" class="btn btn-xs" id="btnToggleCasterBar">🎙️ Bar Caster: ON</button>
               </div>
 
               <div class="form-grid-3">
                 <div class="field">
-                  <label>Format</label>
-                  <select class="select" id="bulkMatchBo">
-                    <option value="1">BO1</option>
-                    <option value="3" selected>BO3</option>
-                    <option value="5">BO5</option>
-                  </select>
-                </div>
-                <div class="field">
                   <label>Hari Ke-</label>
-                  <input type="number" class="input" id="bulkMatchDay" value="9" min="1" />
+                  <div class="day-stepper">
+                    <button type="button" class="btn btn-sm" id="btnDayMinus">−</button>
+                    <input type="number" class="input" id="liveDayInput" min="1" max="99" />
+                    <button type="button" class="btn btn-sm" id="btnDayPlus">+</button>
+                  </div>
                 </div>
                 <div class="field">
-                  <label>Babak / Stage</label>
-                  <input type="text" class="input" id="bulkMatchStage" placeholder="8 BESAR" />
-                </div>
-              </div>
-
-              <div class="form-grid-2">
-                <div class="field">
-                  <label>Jam Mulai (Opsional)</label>
-                  <input type="text" class="input" id="bulkMatchStartTime" placeholder="13:00" />
+                  <label>Label Atas</label>
+                  <input type="text" class="input" id="liveStagePrefixInput" placeholder="BABAK" />
                 </div>
                 <div class="field">
-                  <label>Jeda Antar Match (Menit)</label>
-                  <input type="number" class="input" id="bulkMatchInterval" value="60" min="5" max="360" />
+                  <label>Nama Babak</label>
+                  <input type="text" class="input" id="liveStageInput" placeholder="8 BESAR" />
                 </div>
               </div>
 
-              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
-                <input type="checkbox" id="bulkMatchLoadFirst" />
-                Muat match pertama langsung ke Live Scoreboard setelah import
-              </label>
+              <div class="chip-group" id="stagePresetChips" style="margin-top:8px;">
+                <button type="button" class="chip" data-stage="PENYISIHAN">PENYISIHAN</button>
+                <button type="button" class="chip" data-stage="16 BESAR">16 BESAR</button>
+                <button type="button" class="chip" data-stage="8 BESAR">8 BESAR</button>
+                <button type="button" class="chip" data-stage="SEMIFINAL">SEMIFINAL</button>
+                <button type="button" class="chip" data-stage="JUARA 3">JUARA 3</button>
+                <button type="button" class="chip" data-stage="GRAND FINAL">GRAND FINAL</button>
+              </div>
 
-              <button type="button" class="btn btn-accent btn-lg" id="btnBulkImportMatches">⚡ Import Peserta & Buat Jadwal</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">➕ Tambah Match Manual (Satuan)</div>
-            </div>
-            <form id="addMatchForm" class="stack" style="gap:12px;">
-              <div class="field">
-                <label>Tim Kiri (Team A)</label>
-                <select class="select" id="newMatchTeamA" required></select>
-              </div>
-              <div class="field">
-                <label>Tim Kanan (Team B)</label>
-                <select class="select" id="newMatchTeamB" required></select>
-              </div>
-              <div class="form-grid-3">
-                <div class="field">
-                  <label>Format</label>
-                  <select class="select" id="newMatchBo">
-                    <option value="1">BO1</option>
-                    <option value="3" selected>BO3</option>
-                    <option value="5">BO5</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label>Hari Ke-</label>
-                  <input type="number" class="input" id="newMatchDay" value="9" min="1" />
-                </div>
-                <div class="field">
-                  <label>Jam (Opsional)</label>
-                  <input type="text" class="input" id="newMatchTime" placeholder="14:30" />
-                </div>
-              </div>
-              <div class="field">
-                <label>Babak / Stage</label>
-                <input type="text" class="input" id="newMatchStage" placeholder="8 BESAR" />
-              </div>
-              <div class="field">
-                <label>Catatan (Opsional)</label>
-                <input type="text" class="input" id="newMatchNotes" placeholder="Contoh: Quarter Final 2" />
-              </div>
-              <button type="submit" class="btn btn-primary btn-lg">+ Tambahkan ke Jadwal</button>
-            </form>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================
-         TAB 3: DATABASE TIM & CASTER
-         ======================================================= -->
-    <section class="tab-panel" id="tab-teams">
-      <div class="stack">
-        <div class="grid-2">
-          <!-- ADD SINGLE TEAM -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">➕ Tambah Tim Baru</div>
-            </div>
-            <form id="addTeamForm" class="stack" style="gap:12px;">
-              <div class="form-grid-2">
-                <div class="field">
-                  <label>Nama Tim / Sekolah</label>
-                  <input type="text" class="input" id="newTeamName" placeholder="Contoh: MTS MIFUL RAMBIPUJI" required />
-                </div>
-                <div class="field">
-                  <label>Singkatan / Tag (3-5 huruf)</label>
-                  <input type="text" class="input" id="newTeamShort" placeholder="MFR" maxlength="8" />
-                </div>
-              </div>
-              <div class="form-grid-2">
-                <div class="field">
-                  <label>Upload Logo Tim (PNG/JPG/WebP/SVG)</label>
-                  <input type="file" class="input" id="newTeamLogoFile" accept="image/*" />
-                </div>
-                <div class="field">
-                  <label>Warna Identitas</label>
-                  <input type="color" class="input" id="newTeamColor" value="#f59e0b" style="height:42px; padding:4px;" />
-                </div>
-              </div>
-              <button type="submit" class="btn btn-primary">Simpan Tim ke Database</button>
-            </form>
-          </div>
-
-          <!-- BULK IMPORT TEAMS & CASTERS -->
-          <div class="stack">
-            <div class="card">
-              <div class="card-head">
-                <div class="card-title">⚡ Import Banyak Tim Sekaligus</div>
-              </div>
-              <div class="field">
-                <label>Paste 1 nama tim per baris (opsional: NAMA TIM | TAG)</label>
-                <textarea class="textarea" id="bulkTeamsText" placeholder="SMAN 1 JEMBER | SMA1&#10;SMKN 2 JEMBER | SMK2&#10;MAN 1 JEMBER | MAN1"></textarea>
-              </div>
-              <button class="btn btn-accent" id="btnBulkImportTeams" style="margin-top:10px;">Import Semua Tim</button>
-              <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-                <span class="muted" style="font-size:12px;">Punya tabel jadwal <b>TIM A VS TIM B</b> dari Excel?</span>
-                <button type="button" class="btn btn-sm btn-primary" data-goto-tab="matches">📋 Import Tabel VS →</button>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="card-head">
-                <div class="card-title">🎙️ Database Caster</div>
-              </div>
-              <form id="addCasterForm" style="display:flex; gap:8px; margin-bottom:10px;">
-                <input type="text" class="input" id="newCasterName" placeholder="Nama Caster (mis: Raka 'Vexa')" required />
-                <button type="submit" class="btn btn-primary">Tambah</button>
-              </form>
-              <div class="chip-group" id="casterDbList"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- TEAM GRID -->
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">🛡️ Daftar Tim Tersimpan (<span id="teamCountLabel">0</span>)</div>
-          </div>
-          <div class="team-grid" id="teamCardsGrid"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================
-         TAB 4: WAITING, WINNER, LOWER THIRD, TICKER & SPONSOR
-         ======================================================= -->
-    <section class="tab-panel" id="tab-graphics">
-      <div class="grid-2">
-        <!-- WAITING / BREAK CONTROLS -->
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">⏳ Waiting / Break Screen</div>
-            <div class="btn-row">
-              <button class="btn btn-sm btn-green" id="btnToggleWaitingMain">Tampilkan On-Air</button>
-              <a href="/overlay/waiting" target="_blank" class="btn btn-sm">Buka Overlay ↗</a>
-            </div>
-          </div>
-          <div class="stack" style="gap:12px;">
-            <div class="form-grid-2">
-              <div class="field">
-                <label>Judul Besar (Headline)</label>
-                <input type="text" class="input" id="waitHeadline" placeholder="SEGERA DIMULAI" />
-              </div>
-              <div class="field">
-                <label>Sub-Judul (Badge)</label>
-                <input type="text" class="input" id="waitSubheadline" placeholder="PERTANDINGAN BERIKUTNYA" />
-              </div>
-            </div>
-
-            <div class="chip-group" id="waitHeadlineChips">
-              <button class="chip" data-wait-hl="SEGERA DIMULAI">SEGERA DIMULAI</button>
-              <button class="chip" data-wait-hl="ISTIRAHAT / BREAK">ISTIRAHAT / BREAK</button>
-              <button class="chip" data-wait-hl="PERSIAPAN MATCH">PERSIAPAN MATCH</button>
-              <button class="chip" data-wait-hl="TECHNICAL PAUSE">TECHNICAL PAUSE</button>
-            </div>
-
-            <div class="form-grid-2" style="align-items:end;">
-              <div class="field">
-                <label>Set Durasi Custom (Menit)</label>
+              <div class="field" style="margin-top:10px;">
+                <label>Caster On-Air</label>
+                <div class="chip-group" id="casterQuickChips" style="margin-bottom:5px;"></div>
                 <div style="display:flex; gap:8px;">
-                  <input type="number" class="input" id="waitCustomMinutes" value="5" min="1" max="180" />
-                  <button class="btn btn-primary" id="btnSetCustomTimer">Set Timer</button>
+                  <input type="text" class="input" id="liveCasterInput" placeholder="Contoh: Raka 'Vexa' & Dimas 'Kibo'" />
+                  <button type="button" class="btn btn-sm" id="btnClearCaster">Hapus</button>
                 </div>
               </div>
-              <div style="text-align:right;">
-                <div class="muted">Timer Saat Ini</div>
-                <div class="admin-clock" id="graphicsAdminClock">05:00</div>
+            </div>
+
+            <!-- COLLAPSIBLE IN-GAME ADVANCED OPTIONS (removes duplication clutter!) -->
+            <details class="card studio-accordion" id="ingameAdvancedAccordion">
+              <summary class="accordion-summary">
+                <span>⚙️ Opsi Lanjutan In-Game (Kotak Sudut, Ticker &amp; Sponsor di Gameplay)</span>
+                <span class="accordion-caret" aria-hidden="true">▾</span>
+              </summary>
+              <div class="accordion-body">
+                <div class="grid-2">
+                  <div class="stack" style="gap:8px;">
+                    <div class="toggle-row">
+                      <div>
+                        <div class="toggle-label">Tampilkan Ticker di In-Game</div>
+                        <div class="toggle-sub">Muncul di bawah gameplay</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="quickToggleTickerIngame" /><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <div>
+                        <div class="toggle-label">Tampilkan Sponsor di In-Game</div>
+                        <div class="toggle-sub" id="quickSponsorStatus">Belum ada sponsor — tambah di Scene &amp; Grafis</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="quickToggleSponsorIngame" /><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <div>
+                        <div class="toggle-label">Lower Third (Cepat)</div>
+                        <div class="toggle-sub" id="quickLtPreview">—</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="quickToggleLt" /><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <div>
+                        <div class="toggle-label">Ticker (Cepat)</div>
+                        <div class="toggle-sub">Running Text</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="quickToggleTicker" /><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <div>
+                        <div class="toggle-label">Sponsor Rotator (Cepat)</div>
+                        <div class="toggle-sub">Saklar utama sponsor</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="quickToggleSponsor" /><span class="slider"></span></label>
+                    </div>
+                  </div>
+
+                  <div class="stack" style="gap:8px;">
+                    <div class="field">
+                      <label>Mode Kotak Kiri &amp; Kanan Bawah</label>
+                      <select class="select" id="liveCornerMode">
+                        <option value="off">Off — Transparan Penuh (Rekomendasi OBS)</option>
+                        <option value="cam-frame">Frame Kamera Tim (Tengah Transparan)</option>
+                        <option value="placeholder">Solid Pink &amp; Biru (Chroma / Guide)</option>
+                        <option value="branded">Blok Logo Tim &amp; Event</option>
+                      </select>
+                    </div>
+                    <div class="toggle-row">
+                      <div>
+                        <div class="toggle-label">Tampilkan Kotak Sudut</div>
+                        <div class="toggle-sub">Hide sementara tanpa ubah mode</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="quickToggleCorners" /><span class="slider"></span></label>
+                    </div>
+                    <div class="form-grid-2">
+                      <div class="field">
+                        <label>Label Kiri</label>
+                        <input type="text" class="input" id="liveCornerLeftLabel" placeholder="BLUE SIDE CAM" />
+                      </div>
+                      <div class="field">
+                        <label>Label Kanan</label>
+                        <input type="text" class="input" id="liveCornerRightLabel" placeholder="RED SIDE CAM" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- RIGHT COLUMN (ON FULL HD): COUNTDOWN + QUEUE -->
+          <div class="live-col-ops stack">
+            <!-- QUICK COUNTDOWN CONTROL -->
+            <div class="card">
+              <div class="card-head compact-head">
+                <div class="card-title">⏱️ Countdown Waiting</div>
+                <span class="admin-clock" id="liveAdminClock">05:00</span>
+              </div>
+              <div class="timer-btn-grid">
+                <button type="button" class="btn btn-sm btn-green" data-timer-action="start">▶ Start</button>
+                <button type="button" class="btn btn-sm" data-timer-action="pause">⏸ Pause</button>
+                <button type="button" class="btn btn-sm" data-timer-action="reset">↺ Reset</button>
+                <button type="button" class="btn btn-sm" data-timer-add="60">+1m</button>
+                <button type="button" class="btn btn-sm" data-timer-add="-60">−1m</button>
+              </div>
+              <div class="timer-presets-row">
+                <button type="button" class="btn btn-xs" data-timer-set="180">3m</button>
+                <button type="button" class="btn btn-xs" data-timer-set="300">5m</button>
+                <button type="button" class="btn btn-xs" data-timer-set="600">10m</button>
+                <button type="button" class="btn btn-xs" data-timer-set="900">15m</button>
               </div>
             </div>
 
-            <div class="btn-row">
-              <button class="btn btn-green" data-timer-action="start">▶ Start</button>
-              <button class="btn" data-timer-action="pause">⏸ Pause</button>
-              <button class="btn" data-timer-action="reset">↺ Reset</button>
-              <button class="btn" data-timer-add="60">+1 Menit</button>
-              <button class="btn" data-timer-add="-60">−1 Menit</button>
+            <!-- QUICK UPCOMING QUEUE -->
+            <div class="card queue-side-card">
+              <div class="card-head compact-head">
+                <div class="card-title">📌 Antrian Match</div>
+                <button type="button" class="btn btn-xs" data-goto-tab="matches">Kelola →</button>
+              </div>
+              <div class="item-list" id="quickQueueList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =======================================================
+             TAB 2: SCENE & GRAFIS (SUB-TABS + DOCKED LIVE PREVIEW)
+             ======================================================= -->
+        <section class="tab-panel" id="tab-graphics">
+          <div class="graphics-col-main stack">
+            <!-- INTERNAL SCENE SUB-TABS -->
+            <div class="subtab-bar" role="tablist" data-subtab-group="graphics">
+              <button type="button" class="subtab-btn active" data-subtab="waiting" data-sync-preview="/overlay/waiting">⏳ Waiting Screen</button>
+              <button type="button" class="subtab-btn" data-subtab="roster" data-sync-preview="/overlay/roster">👥 Roster 5v5</button>
+              <button type="button" class="subtab-btn" data-subtab="winner" data-sync-preview="/overlay/winner">🏆 Winner &amp; MVP</button>
+              <button type="button" class="subtab-btn" data-subtab="lowerthird" data-sync-preview="/overlay/lower-third">📣 Lower Third</button>
+              <button type="button" class="subtab-btn" data-subtab="ticker-sponsor" data-sync-preview="/overlay/lower-third">📜 Ticker &amp; Sponsor</button>
             </div>
 
-            <div class="form-grid-2" style="padding-top:10px; border-top:1px solid var(--border);">
-              <div class="field">
-                <label>Animasi Background</label>
-                <select class="select" id="waitBgAnimation">
-                  <option value="aurora">Aurora / Nebula (Bergerak Halus)</option>
-                  <option value="grid">Cyber Grid + Scan Sweep</option>
-                  <option value="particles">Partikel Cahaya Melayang</option>
-                  <option value="pulse">Gelombang Energi (Pulse Rings)</option>
-                  <option value="kenburns">Ken Burns (Zoom Lambat Gambar BG)</option>
-                  <option value="static">Statis (Tanpa Animasi)</option>
-                </select>
-              </div>
-              <div class="field">
-                <label>Layout Waiting Screen</label>
-                <select class="select" id="waitLayoutMode">
-                  <option value="standard">Standar (Countdown + Jadwal)</option>
-                  <option value="video-frame">Split Frame Video 16:9 (Kiri Video + Kanan Info)</option>
-                  <option value="video-focus">Fokus Video Besar 16:9 (Atas Video + Bar Bawah)</option>
-                  <option value="broadcast-dock">Fullscreen Video + Bar Bawah (Gaya M7 / MPL)</option>
-                </select>
+            <!-- SUB-PANE 1: WAITING / BREAK -->
+            <div class="subtab-pane active" data-subtab-pane="graphics:waiting">
+              <div class="card">
+                <div class="card-head">
+                  <div class="card-title">⏳ Waiting / Break Screen</div>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-sm btn-green" id="btnToggleWaitingMain">Tampilkan On-Air</button>
+                    <a href="/overlay/waiting" target="_blank" class="btn btn-sm">Buka ↗</a>
+                  </div>
+                </div>
+                <div class="stack" style="gap:12px;">
+                  <div class="form-grid-2">
+                    <div class="field">
+                      <label>Judul Besar (Headline)</label>
+                      <input type="text" class="input" id="waitHeadline" placeholder="SEGERA DIMULAI" />
+                    </div>
+                    <div class="field">
+                      <label>Sub-Judul (Badge)</label>
+                      <input type="text" class="input" id="waitSubheadline" placeholder="PERTANDINGAN BERIKUTNYA" />
+                    </div>
+                  </div>
+
+                  <div class="chip-group" id="waitHeadlineChips">
+                    <button type="button" class="chip" data-wait-hl="SEGERA DIMULAI">SEGERA DIMULAI</button>
+                    <button type="button" class="chip" data-wait-hl="ISTIRAHAT / BREAK">ISTIRAHAT / BREAK</button>
+                    <button type="button" class="chip" data-wait-hl="PERSIAPAN MATCH">PERSIAPAN MATCH</button>
+                    <button type="button" class="chip" data-wait-hl="TECHNICAL PAUSE">TECHNICAL PAUSE</button>
+                  </div>
+
+                  <div class="form-grid-2" style="align-items:end;">
+                    <div class="field">
+                      <label>Set Durasi Custom (Menit)</label>
+                      <div style="display:flex; gap:8px;">
+                        <input type="number" class="input" id="waitCustomMinutes" value="5" min="1" max="180" />
+                        <button type="button" class="btn btn-primary" id="btnSetCustomTimer">Set Timer</button>
+                      </div>
+                    </div>
+                    <div style="text-align:right;">
+                      <div class="muted">Timer Saat Ini</div>
+                      <div class="admin-clock" id="graphicsAdminClock">05:00</div>
+                    </div>
+                  </div>
+
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-sm btn-green" data-timer-action="start">▶ Start</button>
+                    <button type="button" class="btn btn-sm" data-timer-action="pause">⏸ Pause</button>
+                    <button type="button" class="btn btn-sm" data-timer-action="reset">↺ Reset</button>
+                    <button type="button" class="btn btn-sm" data-timer-add="60">+1 Menit</button>
+                    <button type="button" class="btn btn-sm" data-timer-add="-60">−1 Menit</button>
+                  </div>
+
+                  <div class="form-grid-2" style="padding-top:10px; border-top:1px solid var(--border);">
+                    <div class="field">
+                      <label>Animasi Background</label>
+                      <select class="select" id="waitBgAnimation">
+                        <option value="aurora">Aurora / Nebula (Bergerak Halus)</option>
+                        <option value="grid">Cyber Grid + Scan Sweep</option>
+                        <option value="particles">Partikel Cahaya Melayang</option>
+                        <option value="pulse">Gelombang Energi (Pulse Rings)</option>
+                        <option value="kenburns">Ken Burns (Zoom Lambat Gambar BG)</option>
+                        <option value="static">Statis (Tanpa Animasi)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Layout Waiting Screen</label>
+                      <select class="select" id="waitLayoutMode">
+                        <option value="standard">Standar (Countdown + Jadwal)</option>
+                        <option value="video-frame">Split Frame Video 16:9 (Kiri Video + Kanan Info)</option>
+                        <option value="video-focus">Fokus Video Besar 16:9 (Atas Video + Bar Bawah)</option>
+                        <option value="broadcast-dock">Fullscreen Video + Bar Bawah (Gaya M7 / MPL)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <!-- VIDEO FRAME SETTINGS -->
+                  <div id="waitVideoConfigBox" class="inset-panel stack" style="display:none; gap:10px;">
+                    <div class="form-grid-2">
+                      <div class="field">
+                        <label>Isi Frame Video 16:9</label>
+                        <select class="select" id="waitVideoSource">
+                          <option value="obs-slot">Lubang Transparan (Source Video/Cam di OBS)</option>
+                          <option value="chroma">Chroma Green (#00FF00 untuk Chroma Key)</option>
+                          <option value="upload">Putar Video Langsung (Upload MP4/WebM)</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label>Label Header Frame</label>
+                        <input type="text" class="input" id="waitVideoLabel" placeholder="HIGHLIGHT / VIDEO FEED" />
+                      </div>
+                    </div>
+
+                    <div class="muted" id="waitVideoObsTip" style="font-size:12px;">
+                      💡 Area dalam frame otomatis <b>100% transparan</b> meski background beranimasi aktif. Di OBS, letakkan <b>Media Source / Video / Kamera</b> tepat di bawah Browser Source <code>/overlay/waiting</code>.
+                    </div>
+
+                    <div id="waitVideoUploadGroup" class="stack" style="display:none; gap:8px;">
+                      <div class="field">
+                        <label>Upload File Video (MP4 / WebM / MOV, maks 200MB)</label>
+                        <div style="display:flex; gap:6px;">
+                          <input type="file" class="input" id="waitVideoFile" accept="video/mp4,video/webm,video/quicktime,video/ogg,.mp4,.webm,.mov,.ogg" />
+                          <button type="button" class="btn btn-sm btn-danger" id="btnClearWaitingVideo">Hapus</button>
+                        </div>
+                        <div class="muted" id="waitVideoMeta">Belum ada video diupload.</div>
+                      </div>
+                      <div class="form-grid-2">
+                        <div class="field">
+                          <label>Atau URL Video Langsung</label>
+                          <input type="text" class="input" id="waitVideoUrlInput" placeholder="https://.../highlight.mp4" />
+                        </div>
+                        <div class="field">
+                          <label>Mode Pas (Object Fit)</label>
+                          <select class="select" id="waitVideoFit">
+                            <option value="cover">Cover (Penuh Frame 16:9)</option>
+                            <option value="contain">Contain (Tampil Utuh)</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="toggle-row">
+                        <div>
+                          <div class="toggle-label">Mute Audio Video di OBS</div>
+                          <div class="toggle-sub">Disarankan ON (Preview Admin selalu otomatis mute)</div>
+                        </div>
+                        <label class="switch"><input type="checkbox" id="waitVideoMuted" /><span class="slider"></span></label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- BROADCAST DOCK SETTINGS (M7 / MPL) -->
+                  <div id="waitDockConfigBox" class="inset-panel inset-gold stack" style="display:none; gap:10px;">
+                    <div class="inset-title-gold">✨ PENGATURAN BAR BAWAH FULLSCREEN (GAYA M7 / MPL)</div>
+                    <div class="form-grid-2">
+                      <div class="field">
+                        <label>Teks Atas Countdown</label>
+                        <input type="text" class="input" id="waitDockLabel" placeholder="COMING UP" />
+                      </div>
+                      <div class="field">
+                        <label>Zona Waktu Jadwal</label>
+                        <input type="text" class="input" id="waitDockTimezone" placeholder="WIB atau GMT+7" />
+                      </div>
+                    </div>
+                    <div class="form-grid-2">
+                      <div class="field">
+                        <label>Gaya Warna Bar</label>
+                        <select class="select" id="waitDockStyle">
+                          <option value="gold-esports">Emas &amp; Merah Mewah (Gaya M7)</option>
+                          <option value="theme">Ikuti Warna Tema Turnamen</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label>Maks. Kartu di Bar Bawah</label>
+                        <select class="select" id="waitDockMaxCards">
+                          <option value="1">1 Kartu</option>
+                          <option value="2">2 Kartu</option>
+                          <option value="3">3 Kartu</option>
+                          <option value="4">4 Kartu</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="toggle-row">
+                      <div>
+                        <div class="toggle-label">Kartu Promo / Segmen Khusus (Slot 1)</div>
+                        <div class="toggle-sub">Contoh: FRIEND FEST / SHOWMATCH / OPENING</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="waitDockPromoEnabled" /><span class="slider"></span></label>
+                    </div>
+                    <div id="waitDockPromoFields" class="form-grid-3" style="display:none;">
+                      <div class="field">
+                        <label>Judul Segmen</label>
+                        <input type="text" class="input" id="waitDockPromoTitle" placeholder="FRIEND FEST" />
+                      </div>
+                      <div class="field">
+                        <label>Jam / Info</label>
+                        <input type="text" class="input" id="waitDockPromoTime" placeholder="13:10 WIB" />
+                      </div>
+                      <div class="field">
+                        <label>Sub-Teks</label>
+                        <input type="text" class="input" id="waitDockPromoSubtitle" placeholder="BEST OF 3" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="form-grid-3">
+                    <div class="toggle-row">
+                      <span class="toggle-label">Kartu Next Match</span>
+                      <label class="switch"><input type="checkbox" id="waitShowNextMatch" /><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <span class="toggle-label">Panel Antrian</span>
+                      <label class="switch"><input type="checkbox" id="waitShowQueue" /><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <span class="toggle-label">BG Transparan</span>
+                      <label class="switch"><input type="checkbox" id="waitTransparentBg" /><span class="slider"></span></label>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <!-- VIDEO FRAME SETTINGS (visible when layoutMode != standard) -->
-            <div id="waitVideoConfigBox" class="stack" style="display:none; gap:10px; padding:12px; border-radius:10px; border:1px solid var(--border-strong); background:rgba(15,23,42,0.55);">
-              <div class="form-grid-2">
-                <div class="field">
-                  <label>Isi Frame Video 16:9</label>
-                  <select class="select" id="waitVideoSource">
-                    <option value="obs-slot">Lubang Transparan (Source Video/Cam di OBS)</option>
-                    <option value="chroma">Chroma Green (#00FF00 untuk Chroma Key)</option>
-                    <option value="upload">Putar Video Langsung (Upload MP4/WebM)</option>
+            <!-- SUB-PANE 2: 5v5 ROSTER VS SCREEN -->
+            <div class="subtab-pane" data-subtab-pane="graphics:roster">
+              <div class="card">
+                <div class="card-head">
+                  <div class="card-title">👥 5v5 Roster / Line-Up VS Screen</div>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-sm btn-green" id="btnToggleRosterMain">Tampilkan On-Air</button>
+                    <a href="/overlay/roster" target="_blank" class="btn btn-sm">Buka ↗</a>
+                  </div>
+                </div>
+
+                <div class="stack" style="gap:12px;">
+                  <p class="muted">
+                    Menampilkan 5 kartu foto pemain <b>Tim Kiri vs Tim Kanan</b> (tanpa bingkai tepi / frameless) lengkap dengan nama tim &amp; skor live otomatis. Foto 5 pemain tersimpan permanen per tim.
+                  </p>
+
+                  <div class="form-grid-2">
+                    <button type="button" class="btn btn-primary btn-lg" id="btnEditLiveRosterA">👥 Edit Roster Tim Kiri (0/5)</button>
+                    <button type="button" class="btn btn-accent btn-lg" id="btnEditLiveRosterB">👥 Edit Roster Tim Kanan (0/5)</button>
+                  </div>
+
+                  <div class="form-grid-3">
+                    <div class="field">
+                      <label>Warna Kartu Pemain</label>
+                      <select class="select" id="rosterCardTheme">
+                        <option value="gold">Kuning Emas (MSA)</option>
+                        <option value="theme">Warna Tema Profil</option>
+                        <option value="team">Warna Identitas Tim</option>
+                        <option value="blue-red">Biru vs Merah</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Framing Foto Pemain</label>
+                      <select class="select" id="rosterPhotoFit">
+                        <option value="cover-top">Penuh — Fokus Wajah Atas</option>
+                        <option value="cutout">Cutout PNG — Tempel Bawah</option>
+                        <option value="cover-center">Penuh — Tengah</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Animasi Background Gaming</label>
+                      <select class="select" id="rosterBgAnimation">
+                        <option value="esports-cyber">Cyber Grid + Laser Sweep</option>
+                        <option value="arena-sparks">Arena Spotlight + Sparks</option>
+                        <option value="versus-pulse">Versus Shockwave (Biru/Pink)</option>
+                        <option value="hex-matrix">Tech Hex + Neon Streaks</option>
+                        <option value="static">Gelap Statis</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-grid-2">
+                    <div class="field">
+                      <label>Logo Bulat Atas (Crest Event)</label>
+                      <div style="display:flex; gap:6px;">
+                        <input type="file" class="input" id="rosterTopCrestFile" accept="image/*" />
+                        <button type="button" class="btn btn-sm" id="btnResetRosterTopCrest">Reset</button>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label>Logo Bawah Tengah (Game / Event)</label>
+                      <div style="display:flex; gap:6px;">
+                        <input type="file" class="input" id="rosterBottomBadgeFile" accept="image/*" />
+                        <button type="button" class="btn btn-sm" id="btnResetRosterBottomBadge">Reset</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="form-grid-2">
+                    <div class="toggle-row">
+                      <div>
+                        <div class="toggle-label">Background Transparan (Alpha OBS)</div>
+                        <div class="toggle-sub">Pakai background video sendiri di OBS</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="rosterTransparentBg" /><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <div>
+                        <div class="toggle-label">Tampilkan Skor Besar (2 vs 3)</div>
+                        <div class="toggle-sub">Matikan untuk Pre-Match Intro</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="rosterShowScore" /><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <div>
+                        <div class="toggle-label">Nama / IGN Pemain di Kartu</div>
+                        <div class="toggle-sub">Bar nama &amp; role di bawah foto</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="rosterShowPlayerNames" /><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <span class="toggle-label">Badge Hari &amp; Babak di Atas</span>
+                      <label class="switch"><input type="checkbox" id="rosterShowStageBadge" /><span class="slider"></span></label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB-PANE 3: WINNER & MVP -->
+            <div class="subtab-pane" data-subtab-pane="graphics:winner">
+              <div class="card">
+                <div class="card-head">
+                  <div class="card-title">🏆 Match Result / Winner Screen</div>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-sm btn-green" id="btnToggleWinnerMain">Tampilkan On-Air</button>
+                    <a href="/overlay/winner" target="_blank" class="btn btn-sm">Buka ↗</a>
+                  </div>
+                </div>
+                <div class="stack" style="gap:12px;">
+                  <div class="form-grid-3">
+                    <div class="field">
+                      <label>Penentuan Pemenang</label>
+                      <select class="select" id="winOverrideSide">
+                        <option value="auto">Otomatis dari Skor</option>
+                        <option value="A">Paksa Tim Kiri</option>
+                        <option value="B">Paksa Tim Kanan</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Teks Atas</label>
+                      <input type="text" class="input" id="winHeadline" placeholder="MATCH RESULT" />
+                    </div>
+                    <div class="field">
+                      <label>Pita Victory</label>
+                      <input type="text" class="input" id="winVictoryLabel" placeholder="VICTORY" />
+                    </div>
+                  </div>
+
+                  <div class="form-grid-3">
+                    <div class="field">
+                      <label>Nama MVP (Opsional)</label>
+                      <input type="text" class="input" id="winMvpName" placeholder="Contoh: RIZKY 'SANS'" />
+                    </div>
+                    <div class="field">
+                      <label>Hero / Role</label>
+                      <input type="text" class="input" id="winMvpHero" placeholder="Ling • Jungler" />
+                    </div>
+                    <div class="field">
+                      <label>Statistik / KDA</label>
+                      <input type="text" class="input" id="winMvpStat" placeholder="11/1/8 • 9.8 Rating" />
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label>Catatan Tambahan (Opsional)</label>
+                    <input type="text" class="input" id="winCustomNote" placeholder="Contoh: Melaju ke Babak Semifinal!" />
+                  </div>
+
+                  <div class="form-grid-2">
+                    <div class="toggle-row">
+                      <span class="toggle-label">Teaser Next Match di Bawah</span>
+                      <label class="switch"><input type="checkbox" id="winShowNextTeaser" /><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <span class="toggle-label">Background Transparan</span>
+                      <label class="switch"><input type="checkbox" id="winTransparentBg" /><span class="slider"></span></label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB-PANE 4: LOWER THIRD -->
+            <div class="subtab-pane" data-subtab-pane="graphics:lowerthird">
+              <div class="card">
+                <div class="card-head">
+                  <div class="card-title">📣 Lower Third (Banner Pengumuman)</div>
+                  <button type="button" class="btn btn-sm btn-green" id="btnToggleLtMain">Tampilkan On-Air</button>
+                </div>
+                <div class="stack" style="gap:12px;">
+                  <div class="form-grid-3">
+                    <div class="field">
+                      <label>Badge / Tag</label>
+                      <input type="text" class="input" id="ltBadge" placeholder="PENGUMUMAN" />
+                    </div>
+                    <div class="field">
+                      <label>Posisi</label>
+                      <select class="select" id="ltPosition">
+                        <option value="bottom-left">Kiri Bawah</option>
+                        <option value="bottom-center">Tengah Bawah</option>
+                        <option value="bottom-right">Kanan Bawah</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Auto-Hide (Detik)</label>
+                      <select class="select" id="ltAutoHide">
+                        <option value="0">Manual</option>
+                        <option value="8">8 Detik</option>
+                        <option value="12">12 Detik</option>
+                        <option value="20">20 Detik</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>Judul Utama</label>
+                    <input type="text" class="input" id="ltTitle" />
+                  </div>
+                  <div class="field">
+                    <label>Subjudul / Keterangan</label>
+                    <input type="text" class="input" id="ltSubtitle" />
+                  </div>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-primary" id="btnApplyLtShow">⚡ Update &amp; Tampilkan</button>
+                    <button type="button" class="btn" id="btnSaveLtPreset">+ Simpan sebagai Preset</button>
+                  </div>
+
+                  <div class="field">
+                    <label>Preset Cepat (1 Klik Langsung Tayang)</label>
+                    <div class="item-list" id="ltPresetList"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB-PANE 5: TICKER & SPONSOR -->
+            <div class="subtab-pane" data-subtab-pane="graphics:ticker-sponsor">
+              <div class="stack">
+                <div class="card">
+                  <div class="card-head">
+                    <div class="card-title">📜 Running Text / News Ticker</div>
+                    <label class="switch"><input type="checkbox" id="tickerVisibleToggle" /><span class="slider"></span></label>
+                  </div>
+                  <div class="stack" style="gap:10px;">
+                    <div class="form-grid-2">
+                      <div class="field">
+                        <label>Label Tag Kiri</label>
+                        <input type="text" class="input" id="tickerLabel" placeholder="LIVE INFO" />
+                      </div>
+                      <div class="field">
+                        <label>Kecepatan (<span id="tickerSpeedVal">70</span> px/s)</label>
+                        <input type="range" id="tickerSpeed" min="30" max="160" value="70" />
+                      </div>
+                    </div>
+                    <div class="toggle-row">
+                      <span class="toggle-label">Sisipkan Skor Live Otomatis di Ticker</span>
+                      <label class="switch"><input type="checkbox" id="tickerIncludeScore" /><span class="slider"></span></label>
+                    </div>
+                    <div class="field">
+                      <label>Daftar Teks Berjalan (1 baris = 1 item)</label>
+                      <textarea class="textarea" id="tickerItemsTextarea"></textarea>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btnSaveTicker">Simpan Pengaturan Ticker</button>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-head">
+                    <div class="card-title">🤝 Sponsor Logo Rotator</div>
+                    <label class="switch"><input type="checkbox" id="sponsorVisibleToggle" /><span class="slider"></span></label>
+                  </div>
+                  <div class="stack" style="gap:10px;">
+                    <p class="muted">
+                      Memutar logo/nama sponsor (<b>SUPPORTED BY</b>) di sudut layar OBS. Tambahkan minimal 1 item di bawah agar muncul.
+                    </p>
+                    <div class="toggle-row">
+                      <div>
+                        <div class="toggle-label">Tampilkan Sponsor di In-Game</div>
+                        <div class="toggle-sub">Default hanya di Waiting, Winner &amp; Lower Third</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="sponsorOnIngameToggle" /><span class="slider"></span></label>
+                    </div>
+                    <div class="form-grid-3">
+                      <div class="field">
+                        <label>Label</label>
+                        <input type="text" class="input" id="sponsorLabel" placeholder="SUPPORTED BY" />
+                      </div>
+                      <div class="field">
+                        <label>Posisi</label>
+                        <select class="select" id="sponsorPosition">
+                          <option value="bottom-right">Kanan Bawah</option>
+                          <option value="bottom-left">Kiri Bawah</option>
+                          <option value="top-left">Kiri Atas</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label>Rotasi (Detik)</label>
+                        <input type="number" class="input" id="sponsorInterval" min="3" max="60" value="8" />
+                      </div>
+                    </div>
+                    <form id="addSponsorForm" class="form-grid-2" style="align-items:end;">
+                      <div class="field">
+                        <label>Nama Sponsor</label>
+                        <input type="text" class="input" id="newSponsorName" placeholder="Nama Brand / Media Partner" required />
+                      </div>
+                      <div class="field">
+                        <label>Logo Sponsor (Opsional)</label>
+                        <input type="file" class="input" id="newSponsorLogoFile" accept="image/*" />
+                      </div>
+                      <button type="submit" class="btn btn-primary" style="grid-column: 1 / -1;">+ Tambah Sponsor</button>
+                    </form>
+                    <div class="item-list" id="sponsorList"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =======================================================
+             TAB 3: JADWAL & ANTRIAN MATCH
+             ======================================================= -->
+        <section class="tab-panel" id="tab-matches">
+          <div class="grid-matches-full">
+            <div class="card">
+              <div class="card-head">
+                <div class="card-title">📋 Antrian &amp; Riwayat Match</div>
+                <div class="btn-row">
+                  <select class="select" id="matchFilterSelect" style="width:auto; padding:6px 10px;">
+                    <option value="all">Semua Status</option>
+                    <option value="active">Live &amp; Upcoming</option>
+                    <option value="finished">Sudah Selesai</option>
                   </select>
+                  <button type="button" class="btn btn-sm" id="btnExportMatchesCsv">⬇️ Export CSV</button>
                 </div>
-                <div class="field">
-                  <label>Label Header Frame</label>
-                  <input type="text" class="input" id="waitVideoLabel" placeholder="HIGHLIGHT / VIDEO FEED" />
+              </div>
+              <div class="item-list" id="matchQueueFullList"></div>
+            </div>
+
+            <div class="stack">
+              <div class="subtab-bar" role="tablist" data-subtab-group="matches">
+                <button type="button" class="subtab-btn active" data-subtab="matches-bulk">⚡ Import Tabel VS</button>
+                <button type="button" class="subtab-btn" data-subtab="matches-single">➕ Tambah Satuan</button>
+              </div>
+
+              <!-- BULK IMPORT VS -->
+              <div class="subtab-pane active" data-subtab-pane="matches:matches-bulk">
+                <div class="card">
+                  <div class="card-head">
+                    <div class="card-title">⚡ Import Jadwal VS (Excel / Word / WA)</div>
+                    <button type="button" class="btn btn-xs" id="btnBulkMatchClear">Kosongkan</button>
+                  </div>
+                  <div class="stack" style="gap:10px;">
+                    <div class="field">
+                      <label>Paste langsung (TIM KIRI [Tab/VS] TIM KANAN)</label>
+                      <textarea class="textarea" id="bulkMatchesText" style="min-height:140px; font-family:ui-monospace,Consolas,monospace; font-size:12.5px;" placeholder="MTS AL-AMIN GUMELAR&#9;VS&#9;SMPN 1 JENGGAWAH A&#10;SMPN 6 JEMBER&#9;VS&#9;SMPN 1 PANTI A&#10;SMPN 1 RAMBIPUJI A&#9;VS&#9;MTS AL-AMIEN AMBULU A&#10;SMPN 1 BALUNG A&#9;VS&#9;SMPN 1 PUGER A"></textarea>
+                    </div>
+                    <div class="muted" style="font-size:11.5px;">
+                      💡 Mendukung tabel 3 kolom (<code>TIM A | VS | TIM B</code>), 2 kolom Excel, maupun teks <code>TIM A VS TIM B</code>. Tim baru otomatis masuk database tanpa duplikat.
+                    </div>
+
+                    <div id="bulkMatchPreviewWrap" class="vs-preview-wrap" style="display:none;">
+                      <table class="vs-preview-table">
+                        <thead>
+                          <tr>
+                            <th style="width:32px; text-align:center;">#</th>
+                            <th style="text-align:right;">Tim Kiri</th>
+                            <th style="width:44px; text-align:center;">VS</th>
+                            <th style="text-align:left;">Tim Kanan</th>
+                            <th style="width:62px; text-align:center;">Jam</th>
+                          </tr>
+                        </thead>
+                        <tbody id="bulkMatchPreviewBody"></tbody>
+                      </table>
+                    </div>
+
+                    <div class="form-grid-3">
+                      <div class="field">
+                        <label>Format</label>
+                        <select class="select" id="bulkMatchBo">
+                          <option value="1">BO1</option>
+                          <option value="3" selected>BO3</option>
+                          <option value="5">BO5</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label>Hari Ke-</label>
+                        <input type="number" class="input" id="bulkMatchDay" value="9" min="1" />
+                      </div>
+                      <div class="field">
+                        <label>Babak / Stage</label>
+                        <input type="text" class="input" id="bulkMatchStage" placeholder="8 BESAR" />
+                      </div>
+                    </div>
+
+                    <div class="form-grid-2">
+                      <div class="field">
+                        <label>Jam Mulai (Opsional)</label>
+                        <input type="text" class="input" id="bulkMatchStartTime" placeholder="13:00" />
+                      </div>
+                      <div class="field">
+                        <label>Jeda Match (Menit)</label>
+                        <input type="number" class="input" id="bulkMatchInterval" value="60" min="5" max="360" />
+                      </div>
+                    </div>
+
+                    <label class="inline-check">
+                      <input type="checkbox" id="bulkMatchLoadFirst" />
+                      Muat match pertama langsung ke Live Scoreboard
+                    </label>
+
+                    <button type="button" class="btn btn-accent btn-lg" id="btnBulkImportMatches">⚡ Import Peserta &amp; Buat Jadwal</button>
+                  </div>
                 </div>
               </div>
 
-              <div class="muted" id="waitVideoObsTip" style="font-size:12px;">
-                💡 Area dalam frame otomatis <b>100% transparan</b> meski background beranimasi aktif. Di OBS, cukup letakkan <b>Media Source / Video / Kamera</b> tepat di bawah Browser Source <code>/overlay/waiting</code> dan paskan ukurannya ke dalam frame 16:9.
+              <!-- SINGLE MANUAL MATCH -->
+              <div class="subtab-pane" data-subtab-pane="matches:matches-single">
+                <div class="card">
+                  <div class="card-head">
+                    <div class="card-title">➕ Tambah Match Manual</div>
+                  </div>
+                  <form id="addMatchForm" class="stack" style="gap:12px;">
+                    <div class="field">
+                      <label>Tim Kiri (Blue Side)</label>
+                      <select class="select" id="newMatchTeamA" required></select>
+                    </div>
+                    <div class="field">
+                      <label>Tim Kanan (Red Side)</label>
+                      <select class="select" id="newMatchTeamB" required></select>
+                    </div>
+                    <div class="form-grid-3">
+                      <div class="field">
+                        <label>Format</label>
+                        <select class="select" id="newMatchBo">
+                          <option value="1">BO1</option>
+                          <option value="3" selected>BO3</option>
+                          <option value="5">BO5</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label>Hari Ke-</label>
+                        <input type="number" class="input" id="newMatchDay" value="9" min="1" />
+                      </div>
+                      <div class="field">
+                        <label>Jam (Opsional)</label>
+                        <input type="text" class="input" id="newMatchTime" placeholder="14:30" />
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label>Babak / Stage</label>
+                      <input type="text" class="input" id="newMatchStage" placeholder="8 BESAR" />
+                    </div>
+                    <div class="field">
+                      <label>Catatan (Opsional)</label>
+                      <input type="text" class="input" id="newMatchNotes" placeholder="Contoh: Quarter Final 2" />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg">+ Tambahkan ke Jadwal</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =======================================================
+             TAB 4: DATABASE TIM, ROSTER 5v5 & CASTER
+             ======================================================= -->
+        <section class="tab-panel" id="tab-teams">
+          <div class="stack">
+            <div class="grid-3-equal">
+              <!-- ADD SINGLE TEAM -->
+              <div class="card">
+                <div class="card-head compact-head">
+                  <div class="card-title">➕ Tambah Tim</div>
+                </div>
+                <form id="addTeamForm" class="stack" style="gap:10px;">
+                  <div class="form-grid-2">
+                    <div class="field">
+                      <label>Nama Tim / Sekolah</label>
+                      <input type="text" class="input" id="newTeamName" placeholder="MTS MIFUL RAMBIPUJI" required />
+                    </div>
+                    <div class="field">
+                      <label>Singkatan / Tag</label>
+                      <input type="text" class="input" id="newTeamShort" placeholder="MFR" maxlength="8" />
+                    </div>
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="field">
+                      <label>Logo Tim</label>
+                      <input type="file" class="input" id="newTeamLogoFile" accept="image/*" />
+                    </div>
+                    <div class="field">
+                      <label>Warna Identitas</label>
+                      <input type="color" class="input" id="newTeamColor" value="#f7a600" style="height:40px; padding:4px;" />
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-primary">Simpan Tim ke Database</button>
+                </form>
               </div>
 
-              <div id="waitVideoUploadGroup" class="stack" style="display:none; gap:8px;">
-                <div class="field">
-                  <label>Upload File Video (MP4 / WebM / MOV, maks 200MB)</label>
-                  <div style="display:flex; gap:6px;">
-                    <input type="file" class="input" id="waitVideoFile" accept="video/mp4,video/webm,video/quicktime,video/ogg,.mp4,.webm,.mov,.ogg" />
-                    <button type="button" class="btn btn-sm btn-danger" id="btnClearWaitingVideo">Hapus</button>
-                  </div>
-                  <div class="muted" id="waitVideoMeta">Belum ada video diupload.</div>
+              <!-- BULK IMPORT TEAMS -->
+              <div class="card">
+                <div class="card-head compact-head">
+                  <div class="card-title">⚡ Import Massal</div>
+                  <button type="button" class="btn btn-xs btn-primary" data-goto-tab="matches">Import VS →</button>
                 </div>
-                <div class="form-grid-2">
+                <div class="field">
+                  <label>1 tim per baris (opsional: NAMA | TAG)</label>
+                  <textarea class="textarea" id="bulkTeamsText" style="min-height:92px;" placeholder="SMAN 1 JEMBER | SMA1&#10;SMKN 2 JEMBER | SMK2&#10;MAN 1 JEMBER | MAN1"></textarea>
+                </div>
+                <button type="button" class="btn btn-accent" id="btnBulkImportTeams" style="margin-top:10px; width:100%;">Import Semua Tim</button>
+              </div>
+
+              <!-- CASTERS -->
+              <div class="card">
+                <div class="card-head compact-head">
+                  <div class="card-title">🎙️ Database Caster</div>
+                </div>
+                <form id="addCasterForm" style="display:flex; gap:8px; margin-bottom:10px;">
+                  <input type="text" class="input" id="newCasterName" placeholder="Nama Caster (mis: Raka 'Vexa')" required />
+                  <button type="submit" class="btn btn-primary">Tambah</button>
+                </form>
+                <div class="chip-group" id="casterDbList"></div>
+              </div>
+            </div>
+
+            <!-- TEAM GRID FULL WIDTH -->
+            <div class="card">
+              <div class="card-head compact-head">
+                <div class="card-title">🛡️ Daftar Tim Tersimpan (<span id="teamCountLabel">0</span>)</div>
+              </div>
+              <div class="team-grid" id="teamCardsGrid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =======================================================
+             TAB 5: TEMPLATE CUSTOM (FULL-WIDTH DRAG EDITOR)
+             ======================================================= -->
+        <section class="tab-panel" id="tab-template">
+          <div class="stack">
+            <!-- COLLAPSIBLE UPLOAD BAR -->
+            <details class="card studio-accordion" open>
+              <summary class="accordion-summary">
+                <span>🖼️ Upload &amp; Mode Template Custom (PNG / SVG / PSD / AI)</span>
+                <span class="accordion-caret" aria-hidden="true">▾</span>
+              </summary>
+              <div class="accordion-body">
+                <div class="btn-row" style="margin-bottom:12px; justify-content:space-between; flex-wrap:wrap;">
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-sm" id="btnModeBuiltin">🎨 Desain Bawaan (HTML/SVG)</button>
+                    <button type="button" class="btn btn-sm" id="btnModeCustom">🖼️ Pakai Template Custom</button>
+                  </div>
+                  <div class="toggle-row" style="padding:5px 12px;">
+                    <span class="toggle-label" id="tplStatusText">Mode: Desain Bawaan</span>
+                    <label class="switch"><input type="checkbox" id="tplEnabledToggle" /><span class="slider"></span></label>
+                  </div>
+                </div>
+
+                <div class="grid-4-adaptive">
                   <div class="field">
-                    <label>Atau URL Video Langsung</label>
-                    <input type="text" class="input" id="waitVideoUrlInput" placeholder="https://.../highlight.mp4" />
+                    <label>In-Game Template (1920×1080)</label>
+                    <div style="display:flex; gap:6px;">
+                      <input type="file" class="input" id="tplIngameFile" accept=".png,.svg,.psd,.ai,.webp,.jpg,.jpeg,image/*" />
+                      <button type="button" class="btn btn-sm btn-danger" id="btnClearIngameTpl">Hapus</button>
+                    </div>
+                    <div class="muted" id="tplIngameMeta">Belum ada template custom diupload.</div>
                   </div>
                   <div class="field">
-                    <label>Mode Pas (Object Fit)</label>
-                    <select class="select" id="waitVideoFit">
-                      <option value="cover">Cover (Penuh Frame 16:9)</option>
-                      <option value="contain">Contain (Tampil Utuh)</option>
+                    <label>Posisi Layer In-Game</label>
+                    <select class="select" id="tplLayerMode">
+                      <option value="back">Di Belakang — Logo &amp; Teks di atas</option>
+                      <option value="front">Bingkai Depan — Logo di lubang PNG</option>
                     </select>
                   </div>
+                  <div class="field">
+                    <label>BG Waiting Screen (Opsional)</label>
+                    <div style="display:flex; gap:6px;">
+                      <input type="file" class="input" id="tplWaitingFile" accept=".png,.svg,.psd,.ai,.webp,.jpg,.jpeg,image/*" />
+                      <button type="button" class="btn btn-sm btn-danger" id="btnClearWaitingTpl">Hapus</button>
+                    </div>
+                    <div class="muted" id="tplWaitingMeta">Menggunakan background bawaan.</div>
+                  </div>
+                  <div class="field">
+                    <label>BG Winner / Roster (Opsional)</label>
+                    <div class="stack" style="gap:6px;">
+                      <div style="display:flex; gap:6px;">
+                        <input type="file" class="input" id="tplWinnerFile" accept=".png,.svg,.psd,.ai,.webp,.jpg,.jpeg,image/*" title="Background Winner" />
+                        <button type="button" class="btn btn-sm btn-danger" id="btnClearWinnerTpl">✕</button>
+                      </div>
+                      <div class="muted" id="tplWinnerMeta">Winner: bawaan.</div>
+                      <div style="display:flex; gap:6px;">
+                        <input type="file" class="input" id="tplRosterFile" accept=".png,.svg,.psd,.ai,.webp,.jpg,.jpeg,image/*" title="Background Roster 5v5" />
+                        <button type="button" class="btn btn-sm btn-danger" id="btnClearRosterTpl">✕</button>
+                      </div>
+                      <div class="muted" id="tplRosterMeta">Roster: bawaan.</div>
+                    </div>
+                  </div>
                 </div>
-                <div class="toggle-row">
+                <div class="muted" style="margin-top:8px;">
+                  💡 Mendukung <b>PNG</b>, <b>SVG</b>, WebP, <b>PSD</b> (RGB + Maximize Compatibility), dan <b>.AI</b> (jika Inkscape/Ghostscript terpasang).
+                </div>
+              </div>
+            </details>
+
+            <!-- INTERACTIVE FULL-WIDTH CANVAS + STICKY INSPECTOR -->
+            <div class="tpl-editor-grid">
+              <div class="card">
+                <div class="card-head">
+                  <div class="card-title">📐 Kanvas Posisi Slot In-Game (1920×1080)</div>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-sm active-pill" id="btnZoomTopBar">🔍 Area Atas</button>
+                    <button type="button" class="btn btn-sm" id="btnZoomFullCanvas">🖥️ Full 16:9</button>
+                    <button type="button" class="btn btn-sm btn-accent" id="btnMirrorLeftToRight">🪞 Cermin Kiri → Kanan</button>
+                    <button type="button" class="btn btn-sm" id="btnResetSlots">↺ Reset</button>
+                  </div>
+                </div>
+
+                <div class="tpl-stage-wrap zoom-top" id="tplStageWrap">
+                  <div class="tpl-stage-1080" id="tplStage1080">
+                    <img class="tpl-stage-img" id="tplStageImg" alt="" style="display:none;" />
+                    <div class="tpl-stage-empty" id="tplStageEmpty">
+                      <span>Upload Template PNG / SVG / PSD di atas</span>
+                      <span style="font-size:24px; opacity:0.75;">Klik &amp; geser kotak untuk mengatur posisi teks &amp; logo</span>
+                    </div>
+                    <div id="tplDragSlotsLayer"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- STICKY SLOT INSPECTOR -->
+              <div class="card tpl-inspector-sticky">
+                <div class="card-head compact-head">
+                  <div class="card-title">🎛️ Properti Slot</div>
+                </div>
+                <div class="field" style="margin-bottom:10px;">
+                  <label>Pilih Elemen</label>
+                  <div class="chip-group" id="tplSlotPickerChips"></div>
+                </div>
+                <div class="stack" style="gap:10px;" id="tplSlotInspector">
+                  <div class="toggle-row">
+                    <span class="toggle-label">Tampilkan Elemen di OBS</span>
+                    <label class="switch"><input type="checkbox" id="slotVisibleInput" /><span class="slider"></span></label>
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="field"><label>X (px)</label><input type="number" class="input" id="slotXInput" min="0" max="1920" /></div>
+                    <div class="field"><label>Y (px)</label><input type="number" class="input" id="slotYInput" min="0" max="1080" /></div>
+                    <div class="field"><label>Lebar W</label><input type="number" class="input" id="slotWInput" min="20" max="1920" /></div>
+                    <div class="field"><label>Tinggi H</label><input type="number" class="input" id="slotHInput" min="16" max="1080" /></div>
+                  </div>
+                  <div id="slotTextStyleGroup" class="stack" style="gap:10px;">
+                    <div class="form-grid-2">
+                      <div class="field"><label>Font (px)</label><input type="number" class="input" id="slotFontSizeInput" min="10" max="160" /></div>
+                      <div class="field"><label>Warna</label><input type="color" class="input" id="slotColorInput" style="height:40px; padding:4px;" /></div>
+                    </div>
+                    <div class="form-grid-2">
+                      <div class="field">
+                        <label>Perataan</label>
+                        <select class="select" id="slotAlignInput">
+                          <option value="left">Kiri</option>
+                          <option value="center">Tengah</option>
+                          <option value="right">Kanan</option>
+                        </select>
+                      </div>
+                      <div class="field" id="slotPrefixField">
+                        <label>Prefix</label>
+                        <input type="text" class="input" id="slotPrefixInput" placeholder="Kosong jika di PNG" />
+                      </div>
+                    </div>
+                    <div class="form-grid-2">
+                      <div class="toggle-row">
+                        <span class="toggle-label">Italic</span>
+                        <label class="switch"><input type="checkbox" id="slotItalicInput" /><span class="slider"></span></label>
+                      </div>
+                      <div class="toggle-row">
+                        <span class="toggle-label">Shadow</span>
+                        <label class="switch"><input type="checkbox" id="slotShadowInput" /><span class="slider"></span></label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =======================================================
+             TAB 6: PENGATURAN (SUB-TABS: OBS LAN, PORTAL, PROFIL, SERVER)
+             ======================================================= -->
+        <section class="tab-panel" id="tab-setup">
+          <div class="stack">
+            <div class="subtab-bar" role="tablist" data-subtab-group="setup">
+              <button type="button" class="subtab-btn active" data-subtab="obs-lan">🎥 OBS URL &amp; QR LAN</button>
+              <button type="button" class="subtab-btn" data-subtab="portal-sync">☁️ Portal Turnamen Sync</button>
+              <button type="button" class="subtab-btn" data-subtab="profile-theme">🎨 Profil &amp; Warna Tema</button>
+              <button type="button" class="subtab-btn" data-subtab="backup-server">💾 Backup &amp; Server</button>
+            </div>
+
+            <!-- SETUP 1: OBS URL & LAN QR -->
+            <div class="subtab-pane active" data-subtab-pane="setup:obs-lan">
+              <div class="grid-setup-lan">
+                <div class="card">
+                  <div class="card-head">
+                    <div class="card-title">🎥 URL OBS Browser Source (1920 × 1080)</div>
+                    <button type="button" class="btn btn-sm" id="btnRefreshNetwork">🔄 Refresh IP</button>
+                  </div>
+                  <div class="field" style="margin-bottom:10px;">
+                    <label>Alamat Server untuk PC OBS (Jaringan Lokal / LAN)</label>
+                    <select class="select" id="obsBaseUrlSelect"></select>
+                  </div>
+                  <p class="muted" style="margin-bottom:12px;">
+                    Di PC OBS Studio: <b>+ Sources → Browser</b>, tempel URL LAN di bawah, Width <b>1920</b> × Height <b>1080</b>. Semua PC dalam 1 jaringan LAN langsung sinkron realtime.
+                  </p>
+                  <div class="item-list" id="obsUrlsList"></div>
+                </div>
+
+                <div class="card">
+                  <div class="card-head">
+                    <div class="card-title">📱 Akses Multi-PC &amp; HP</div>
+                  </div>
+                  <div class="qr-panel">
+                    <div class="qr-box" id="setupQrBox"></div>
+                    <div style="font-weight:800; font-size:15px;" id="setupLanUrlText">Memuat IP jaringan...</div>
+                    <p class="muted">
+                      Scan QR dari HP atau buka URL di laptop lain dalam <b>LAN / WiFi yang sama</b>. Izinkan <b>TCP port 3456</b> di Windows Firewall bila perlu.
+                    </p>
+                    <button type="button" class="btn btn-sm btn-primary" id="btnCopyLanUrl">📋 Salin URL Jaringan</button>
+                    <div id="extraLanList" class="muted" style="font-size:12px;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SETUP 2: PORTAL TURNAMEN SYNC -->
+            <div class="subtab-pane" data-subtab-pane="setup:portal-sync">
+              <div class="card setup-narrow-card">
+                <div class="card-head">
+                  <div class="card-title">☁️ Portal Turnamen Sync (App 1 PostgreSQL)</div>
+                  <span class="muted" id="portalSyncBadge" style="font-size:11px; font-weight:700;">Belum terhubung</span>
+                </div>
+                <p class="muted" style="margin-bottom:12px;">
+                  Tarik daftar tim, logo, <b>5 foto roster pemain</b>, dan jadwal resmi dari <b>MSA Tournament Portal</b>, serta kirim skor live/final balik ke bagan publik peserta secara fail-safe.
+                </p>
+                <div class="stack" style="gap:10px;">
+                  <div class="field">
+                    <label>Portal Base URL</label>
+                    <input type="text" class="input" id="portalBaseUrl" placeholder="http://127.0.0.1:4000 atau https://turnamen.domainanda.com" />
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="field">
+                      <label>Slug Turnamen</label>
+                      <input type="text" class="input" id="portalSlug" placeholder="msa-s5" />
+                    </div>
+                    <div class="field">
+                      <label>OBS API Key (dari Admin Portal)</label>
+                      <input type="password" class="input" id="portalApiKey" placeholder="msa_obs_..." />
+                    </div>
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="toggle-row">
+                      <div>
+                        <div class="toggle-label">Auto-Push Skor ke Bagan Publik</div>
+                        <div class="toggle-sub">Otomatis kirim setiap +1/-1 &amp; Selesai</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="portalAutoPush" /><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <div>
+                        <div class="toggle-label">Ganti Antrian Jadwal saat Pull</div>
+                        <div class="toggle-sub">Ikuti bagan terbaru Portal</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="portalReplaceMatches" checked /><span class="slider"></span></label>
+                    </div>
+                  </div>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-sm" id="btnSavePortalConfig">💾 Simpan Koneksi</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="btnPortalPull">⬇️ Tarik Tim, Roster 5v5 &amp; Jadwal</button>
+                    <button type="button" class="btn btn-sm btn-green" id="btnPortalPushLive">⬆️ Push Skor Live</button>
+                    <button type="button" class="btn btn-sm btn-accent" id="btnPortalPushFinish">🏆 Push Final &amp; Majukan Bagan</button>
+                  </div>
+                  <div class="muted" id="portalSyncStatusText" style="font-size:12px;">Belum pernah sinkronisasi.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SETUP 3: PROFIL & WARNA TEMA -->
+            <div class="subtab-pane" data-subtab-pane="setup:profile-theme">
+              <div class="card">
+                <div class="card-head">
+                  <div class="card-title">🎨 Profil Turnamen &amp; Palet Warna Overlay</div>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-sm btn-primary" id="btnDuplicateProfile">+ Duplikasi Profil</button>
+                    <button type="button" class="btn btn-sm btn-danger" id="btnDeleteProfile">Hapus Profil</button>
+                  </div>
+                </div>
+
+                <div class="form-grid-2" style="margin-bottom:14px;">
+                  <div class="field">
+                    <label>Pilih Profil Aktif</label>
+                    <select class="select" id="setupProfileSelect"></select>
+                  </div>
+                  <div class="field">
+                    <label>Nama Profil Preset</label>
+                    <input type="text" class="input" id="profName" />
+                  </div>
+                </div>
+
+                <div class="stack" style="gap:12px;">
+                  <div class="form-grid-4">
+                    <div class="field"><label>Judul Baris 1</label><input type="text" class="input" id="profEv1" placeholder="MLBB" /></div>
+                    <div class="field"><label>Judul Baris 2</label><input type="text" class="input" id="profEv2" placeholder="SEMARAK" /></div>
+                    <div class="field"><label>Judul Baris 3</label><input type="text" class="input" id="profEv3" placeholder="ALIYAH" /></div>
+                    <div class="field"><label>Tag Vertikal Kanan</label><input type="text" class="input" id="profSeasonTag" placeholder="MSA SEASON 5" /></div>
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="field"><label>Badge Tengah (Atas)</label><input type="text" class="input" id="profCenterTitle" placeholder="SEMARAK ALIYAH" /></div>
+                    <div class="field"><label>Badge Tengah (Bawah)</label><input type="text" class="input" id="profCenterSub" placeholder="SEASON 5" /></div>
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="field">
+                      <label>Logo Tengah Custom (PNG Transparan)</label>
+                      <div style="display:flex; gap:6px;">
+                        <input type="file" class="input" id="profCenterLogoFile" accept="image/*" />
+                        <button type="button" class="btn btn-sm" id="btnResetCenterLogo">Reset</button>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label>Logo Default Tim</label>
+                      <div style="display:flex; gap:6px;">
+                        <input type="file" class="input" id="profDefaultTeamLogoFile" accept="image/*" />
+                        <button type="button" class="btn btn-sm" id="btnResetDefaultTeamLogo">Reset</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>Palet Warna Overlay (Realtime Update ke OBS)</label>
+                    <div class="color-grid" id="profileColorsGrid"></div>
+                  </div>
                   <div>
-                    <div class="toggle-label">Mute Audio Video di OBS</div>
-                    <div class="toggle-sub">Disarankan ON (Preview Admin selalu otomatis mute)</div>
-                  </div>
-                  <label class="switch"><input type="checkbox" id="waitVideoMuted" /><span class="slider"></span></label>
-                </div>
-              </div>
-            </div>
-
-            <!-- BROADCAST DOCK SETTINGS (visible when layoutMode == broadcast-dock) -->
-            <div id="waitDockConfigBox" class="stack" style="display:none; gap:10px; padding:12px; border-radius:10px; border:1px solid rgba(245,158,11,0.45); background:rgba(15,23,42,0.65);">
-              <div style="font-size:12px; font-weight:800; color:#fde047; letter-spacing:0.04em;">
-                ✨ PENGATURAN BAR BAWAH FULLSCREEN (GAYA M7 / MPL)
-              </div>
-              <div class="form-grid-2">
-                <div class="field">
-                  <label>Teks Atas Countdown</label>
-                  <input type="text" class="input" id="waitDockLabel" placeholder="COMING UP" />
-                </div>
-                <div class="field">
-                  <label>Zona Waktu Jadwal</label>
-                  <input type="text" class="input" id="waitDockTimezone" placeholder="WIB atau GMT+7" />
-                </div>
-              </div>
-              <div class="form-grid-2">
-                <div class="field">
-                  <label>Gaya Warna Bar</label>
-                  <select class="select" id="waitDockStyle">
-                    <option value="gold-esports">Emas & Merah Mewah (Gaya M7)</option>
-                    <option value="theme">Ikuti Warna Tema Turnamen</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label>Maks. Kartu di Bar Bawah</label>
-                  <select class="select" id="waitDockMaxCards">
-                    <option value="1">1 Kartu</option>
-                    <option value="2">2 Kartu</option>
-                    <option value="3">3 Kartu</option>
-                    <option value="4">4 Kartu</option>
-                  </select>
-                </div>
-              </div>
-              <div class="toggle-row">
-                <div>
-                  <div class="toggle-label">Kartu Promo / Segmen Khusus (Slot 1)</div>
-                  <div class="toggle-sub">Contoh: FRIEND FEST / SHOWMATCH / OPENING sebelum kartu match</div>
-                </div>
-                <label class="switch"><input type="checkbox" id="waitDockPromoEnabled" /><span class="slider"></span></label>
-              </div>
-              <div id="waitDockPromoFields" class="form-grid-3" style="display:none;">
-                <div class="field">
-                  <label>Judul Segmen</label>
-                  <input type="text" class="input" id="waitDockPromoTitle" placeholder="FRIEND FEST" />
-                </div>
-                <div class="field">
-                  <label>Jam / Info</label>
-                  <input type="text" class="input" id="waitDockPromoTime" placeholder="13:10 WIB" />
-                </div>
-                <div class="field">
-                  <label>Sub-Teks</label>
-                  <input type="text" class="input" id="waitDockPromoSubtitle" placeholder="BEST OF 3" />
-                </div>
-              </div>
-            </div>
-
-            <div class="toggle-row">
-              <span class="toggle-label">Tampilkan Kartu Match Berikutnya</span>
-              <label class="switch"><input type="checkbox" id="waitShowNextMatch" /><span class="slider"></span></label>
-            </div>
-            <div class="toggle-row">
-              <span class="toggle-label">Tampilkan Panel Antrian Jadwal</span>
-              <label class="switch"><input type="checkbox" id="waitShowQueue" /><span class="slider"></span></label>
-            </div>
-            <div class="toggle-row">
-              <div>
-                <div class="toggle-label">Background Transparan</div>
-                <div class="toggle-sub">Aktifkan jika pakai video loop background di OBS</div>
-              </div>
-              <label class="switch"><input type="checkbox" id="waitTransparentBg" /><span class="slider"></span></label>
-            </div>
-          </div>
-        </div>
-
-        <!-- WINNER / RESULT CONTROLS -->
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">🏆 Match Result / Winner Screen</div>
-            <div class="btn-row">
-              <button class="btn btn-sm btn-green" id="btnToggleWinnerMain">Tampilkan On-Air</button>
-              <a href="/overlay/winner" target="_blank" class="btn btn-sm">Buka Overlay ↗</a>
-            </div>
-          </div>
-          <div class="stack" style="gap:12px;">
-            <div class="form-grid-3">
-              <div class="field">
-                <label>Penentuan Pemenang</label>
-                <select class="select" id="winOverrideSide">
-                  <option value="auto">Otomatis dari Skor</option>
-                  <option value="A">Paksa Tim Kiri</option>
-                  <option value="B">Paksa Tim Kanan</option>
-                </select>
-              </div>
-              <div class="field">
-                <label>Teks Atas</label>
-                <input type="text" class="input" id="winHeadline" placeholder="MATCH RESULT" />
-              </div>
-              <div class="field">
-                <label>Pita Victory</label>
-                <input type="text" class="input" id="winVictoryLabel" placeholder="VICTORY" />
-              </div>
-            </div>
-
-            <div class="form-grid-3">
-              <div class="field">
-                <label>Nama MVP (Opsional)</label>
-                <input type="text" class="input" id="winMvpName" placeholder="Contoh: RIZKY 'SANS'" />
-              </div>
-              <div class="field">
-                <label>Hero / Role</label>
-                <input type="text" class="input" id="winMvpHero" placeholder="Ling • Jungler" />
-              </div>
-              <div class="field">
-                <label>Statistik / KDA</label>
-                <input type="text" class="input" id="winMvpStat" placeholder="11/1/8 • 9.8 Rating" />
-              </div>
-            </div>
-
-            <div class="field">
-              <label>Catatan Tambahan (Opsional)</label>
-              <input type="text" class="input" id="winCustomNote" placeholder="Contoh: Melaju ke Babak Semifinal!" />
-            </div>
-
-            <div class="toggle-row">
-              <span class="toggle-label">Tampilkan Teaser Next Match di Bawah</span>
-              <label class="switch"><input type="checkbox" id="winShowNextTeaser" /><span class="slider"></span></label>
-            </div>
-            <div class="toggle-row">
-              <div>
-                <div class="toggle-label">Background Transparan</div>
-                <div class="toggle-sub">Aktifkan jika pakai video loop background di OBS</div>
-              </div>
-              <label class="switch"><input type="checkbox" id="winTransparentBg" /><span class="slider"></span></label>
-            </div>
-          </div>
-        </div>
-
-        <!-- 5v5 ROSTER / LINE-UP VS SCREEN -->
-        <div class="card" style="grid-column: 1 / -1;">
-          <div class="card-head">
-            <div class="card-title">👥 5v5 Roster / Line-Up VS Screen</div>
-            <div class="btn-row">
-              <button class="btn btn-sm btn-green" id="btnToggleRosterMain">Tampilkan On-Air</button>
-              <a href="/overlay/roster" target="_blank" class="btn btn-sm">Buka Overlay ↗</a>
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div class="stack" style="gap:12px;">
-              <p class="muted" style="margin:0;">
-                Menampilkan 5 kartu foto pemain <b>Tim Kiri vs Tim Kanan</b> lengkap dengan nama tim & skor live otomatis. Foto 5 pemain disimpan permanen per tim di Database Tim — otomatis berganti setiap Anda ganti match atau Swap Sisi.
-              </p>
-
-              <div class="form-grid-2">
-                <button type="button" class="btn btn-primary" id="btnEditLiveRosterA">👥 Edit Roster Tim Kiri (0/5)</button>
-                <button type="button" class="btn btn-accent" id="btnEditLiveRosterB">👥 Edit Roster Tim Kanan (0/5)</button>
-              </div>
-
-              <div class="form-grid-2">
-                <div class="field">
-                  <label>Warna Kartu Pemain</label>
-                  <select class="select" id="rosterCardTheme">
-                    <option value="gold">Kuning Emas (Seperti Contoh)</option>
-                    <option value="theme">Warna Tema Profil Event</option>
-                    <option value="team">Warna Identitas Tim</option>
-                    <option value="blue-red">Biru vs Merah (Blue/Red Side)</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label>Framing Foto Pemain</label>
-                  <select class="select" id="rosterPhotoFit">
-                    <option value="cover-top">Penuh Kartu — Fokus Wajah Atas (Rekomendasi)</option>
-                    <option value="cutout">Cutout PNG Transparan — Tempel Bawah</option>
-                    <option value="cover-center">Penuh Kartu — Tengah</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-grid-2">
-                <div class="field">
-                  <label>Logo Bulat Atas (Crest Event, Opsional)</label>
-                  <div style="display:flex; gap:6px;">
-                    <input type="file" class="input" id="rosterTopCrestFile" accept="image/*" />
-                    <button type="button" class="btn btn-sm" id="btnResetRosterTopCrest">Reset</button>
-                  </div>
-                </div>
-                <div class="field">
-                  <label>Logo Bawah Tengah (Game / Event, Opsional)</label>
-                  <div style="display:flex; gap:6px;">
-                    <input type="file" class="input" id="rosterBottomBadgeFile" accept="image/*" />
-                    <button type="button" class="btn btn-sm" id="btnResetRosterBottomBadge">Reset</button>
+                    <button type="button" class="btn btn-primary btn-lg" id="btnSaveProfile">💾 Simpan Perubahan Profil</button>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div class="stack" style="gap:10px;">
-              <div class="field">
-                <label>Animasi Background Gaming</label>
-                <select class="select" id="rosterBgAnimation">
-                  <option value="esports-cyber">Esports Cyber Grid + Laser Sweep</option>
-                  <option value="arena-sparks">Arena Spotlight + Percikan Api Gaming</option>
-                  <option value="versus-pulse">Versus Shockwave (Aura Biru vs Pink)</option>
-                  <option value="hex-matrix">Tech Hex + Neon HUD Streaks</option>
-                  <option value="static">Gelap Statis (Tanpa Animasi)</option>
-                </select>
-              </div>
-              <div class="toggle-row">
-                <div>
-                  <div class="toggle-label">Background Transparan (Alpha OBS)</div>
-                  <div class="toggle-sub">Aktifkan jika pakai frame/background video buatan sendiri di OBS</div>
+            <!-- SETUP 4: BACKUP & SERVER -->
+            <div class="subtab-pane" data-subtab-pane="setup:backup-server">
+              <div class="card setup-narrow-card">
+                <div class="card-head">
+                  <div class="card-title">💾 Backup, Restore &amp; Kontrol Server</div>
                 </div>
-                <label class="switch"><input type="checkbox" id="rosterTransparentBg" /><span class="slider"></span></label>
-              </div>
-              <div class="toggle-row">
-                <div>
-                  <div class="toggle-label">Tampilkan Angka Skor Besar (2 vs 3)</div>
-                  <div class="toggle-sub">Matikan jika dipakai untuk Pre-Match Intro sebelum Game 1</div>
-                </div>
-                <label class="switch"><input type="checkbox" id="rosterShowScore" /><span class="slider"></span></label>
-              </div>
-              <div class="toggle-row">
-                <div>
-                  <div class="toggle-label">Tampilkan Nama / IGN Pemain di Kartu</div>
-                  <div class="toggle-sub">Tampilkan bar nama & role di bagian bawah tiap foto pemain</div>
-                </div>
-                <label class="switch"><input type="checkbox" id="rosterShowPlayerNames" /><span class="slider"></span></label>
-              </div>
-              <div class="toggle-row">
-                <span class="toggle-label">Tampilkan Badge Hari & Babak di Pojok Atas</span>
-                <label class="switch"><input type="checkbox" id="rosterShowStageBadge" /><span class="slider"></span></label>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- LOWER THIRD CONTROLS -->
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">📣 Lower Third (Banner Pengumuman)</div>
-            <button class="btn btn-sm btn-green" id="btnToggleLtMain">Tampilkan On-Air</button>
-          </div>
-          <div class="stack" style="gap:12px;">
-            <div class="form-grid-3">
-              <div class="field">
-                <label>Badge / Tag</label>
-                <input type="text" class="input" id="ltBadge" placeholder="PENGUMUMAN" />
-              </div>
-              <div class="field">
-                <label>Posisi</label>
-                <select class="select" id="ltPosition">
-                  <option value="bottom-left">Kiri Bawah</option>
-                  <option value="bottom-center">Tengah Bawah</option>
-                  <option value="bottom-right">Kanan Bawah</option>
-                </select>
-              </div>
-              <div class="field">
-                <label>Auto-Hide (Detik)</label>
-                <select class="select" id="ltAutoHide">
-                  <option value="0">Manual</option>
-                  <option value="8">8 Detik</option>
-                  <option value="12">12 Detik</option>
-                  <option value="20">20 Detik</option>
-                </select>
-              </div>
-            </div>
-            <div class="field">
-              <label>Judul Utama</label>
-              <input type="text" class="input" id="ltTitle" />
-            </div>
-            <div class="field">
-              <label>Subjudul / Keterangan</label>
-              <input type="text" class="input" id="ltSubtitle" />
-            </div>
-            <div class="btn-row">
-              <button class="btn btn-primary" id="btnApplyLtShow">⚡ Update & Tampilkan</button>
-              <button class="btn" id="btnSaveLtPreset">+ Simpan sebagai Preset</button>
-            </div>
-
-            <div class="field">
-              <label>Preset Cepat (1 Klik Langsung Tayang)</label>
-              <div class="item-list" id="ltPresetList"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- RUNNING TICKER & SPONSORS -->
-        <div class="stack">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">📜 Running Text / News Ticker</div>
-              <label class="switch"><input type="checkbox" id="tickerVisibleToggle" /><span class="slider"></span></label>
-            </div>
-            <div class="stack" style="gap:10px;">
-              <div class="form-grid-2">
-                <div class="field">
-                  <label>Label Tag Kiri</label>
-                  <input type="text" class="input" id="tickerLabel" placeholder="LIVE INFO" />
-                </div>
-                <div class="field">
-                  <label>Kecepatan (<span id="tickerSpeedVal">70</span> px/s)</label>
-                  <input type="range" id="tickerSpeed" min="30" max="160" value="70" />
-                </div>
-              </div>
-              <div class="toggle-row">
-                <span class="toggle-label">Sisipkan Skor Live Otomatis di Ticker</span>
-                <label class="switch"><input type="checkbox" id="tickerIncludeScore" /><span class="slider"></span></label>
-              </div>
-              <div class="field">
-                <label>Daftar Teks Berjalan (1 baris = 1 item pengumuman)</label>
-                <textarea class="textarea" id="tickerItemsTextarea"></textarea>
-              </div>
-              <button class="btn btn-primary" id="btnSaveTicker">Simpan Pengaturan Ticker</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">🤝 Sponsor Logo Rotator</div>
-              <label class="switch"><input type="checkbox" id="sponsorVisibleToggle" /><span class="slider"></span></label>
-            </div>
-            <div class="stack" style="gap:10px;">
-              <p class="muted" style="margin:0;">
-                Menampilkan kotak kecil berlabel <b>SUPPORTED BY</b> di sudut layar OBS yang otomatis memutar bergantian logo/nama sponsor atau media partner. Wajib tambahkan minimal 1 item di bawah agar muncul.
-              </p>
-              <div class="toggle-row">
-                <div>
-                  <div class="toggle-label">Tampilkan Sponsor di In-Game</div>
-                  <div class="toggle-sub">Secara default hanya tampil di Waiting, Winner & Lower Third</div>
-                </div>
-                <label class="switch"><input type="checkbox" id="sponsorOnIngameToggle" /><span class="slider"></span></label>
-              </div>
-              <div class="form-grid-3">
-                <div class="field">
-                  <label>Label</label>
-                  <input type="text" class="input" id="sponsorLabel" placeholder="SUPPORTED BY" />
-                </div>
-                <div class="field">
-                  <label>Posisi</label>
-                  <select class="select" id="sponsorPosition">
-                    <option value="bottom-right">Kanan Bawah</option>
-                    <option value="bottom-left">Kiri Bawah</option>
-                    <option value="top-left">Kiri Atas</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label>Rotasi (Detik)</label>
-                  <input type="number" class="input" id="sponsorInterval" min="3" max="60" value="8" />
-                </div>
-              </div>
-              <form id="addSponsorForm" class="form-grid-2" style="align-items:end;">
-                <div class="field">
-                  <label>Nama Sponsor</label>
-                  <input type="text" class="input" id="newSponsorName" placeholder="Nama Brand / Media Partner" required />
-                </div>
-                <div class="field">
-                  <label>Logo Sponsor (Opsional)</label>
-                  <input type="file" class="input" id="newSponsorLogoFile" accept="image/*" />
-                </div>
-                <button type="submit" class="btn btn-primary" style="grid-column: 1 / -1;">+ Tambah Sponsor</button>
-              </form>
-              <div class="item-list" id="sponsorList"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================
-         TAB 4.5: TEMPLATE CUSTOM (PNG / SVG / PSD / AI) + DRAG EDITOR
-         ======================================================= -->
-    <section class="tab-panel" id="tab-template">
-      <div class="stack">
-        <!-- UPLOAD & MODE SWITCH -->
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">🖼️ Desain Overlay Fleksibel (Template PNG / SVG / PSD / AI)</div>
-            <div class="btn-row">
-              <button class="btn btn-sm" id="btnModeBuiltin">🎨 Desain Bawaan (HTML/SVG)</button>
-              <button class="btn btn-sm" id="btnModeCustom">🖼️ Pakai Template Custom</button>
-            </div>
-          </div>
-
-          <div class="form-grid-3" style="align-items:end;">
-            <div class="field">
-              <label>Upload Template In-Game (PNG, SVG, PSD, AI — 1920×1080)</label>
-              <div style="display:flex; gap:6px;">
-                <input type="file" class="input" id="tplIngameFile" accept=".png,.svg,.psd,.ai,.webp,.jpg,.jpeg,image/*" />
-                <button class="btn btn-sm btn-danger" id="btnClearIngameTpl" title="Hapus template In-Game">Hapus</button>
-              </div>
-              <div class="muted" id="tplIngameMeta">Belum ada template custom diupload.</div>
-            </div>
-
-            <div class="field">
-              <label>Posisi Layer Template In-Game</label>
-              <select class="select" id="tplLayerMode">
-                <option value="back">Di Belakang — Logo & Teks di atas template</option>
-                <option value="front">Bingkai Depan — Logo di belakang lubang PNG, teks tetap di atas</option>
-              </select>
-            </div>
-
-            <div class="field">
-              <label>Status Mode Aktif</label>
-              <div class="toggle-row" style="padding:7px 12px;">
-                <span class="toggle-label" id="tplStatusText">Mode: Desain Bawaan</span>
-                <label class="switch"><input type="checkbox" id="tplEnabledToggle" /><span class="slider"></span></label>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-grid-3" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
-            <div class="field">
-              <label>Template Background Waiting Screen (Opsional)</label>
-              <div style="display:flex; gap:6px;">
-                <input type="file" class="input" id="tplWaitingFile" accept=".png,.svg,.psd,.ai,.webp,.jpg,.jpeg,image/*" />
-                <button class="btn btn-sm btn-danger" id="btnClearWaitingTpl">Hapus</button>
-              </div>
-              <div class="muted" id="tplWaitingMeta">Menggunakan background tema bawaan.</div>
-            </div>
-            <div class="field">
-              <label>Template Background Winner Screen (Opsional)</label>
-              <div style="display:flex; gap:6px;">
-                <input type="file" class="input" id="tplWinnerFile" accept=".png,.svg,.psd,.ai,.webp,.jpg,.jpeg,image/*" />
-                <button class="btn btn-sm btn-danger" id="btnClearWinnerTpl">Hapus</button>
-              </div>
-              <div class="muted" id="tplWinnerMeta">Menggunakan background tema bawaan.</div>
-            </div>
-            <div class="field">
-              <label>Template Background Roster 5v5 (Opsional)</label>
-              <div style="display:flex; gap:6px;">
-                <input type="file" class="input" id="tplRosterFile" accept=".png,.svg,.psd,.ai,.webp,.jpg,.jpeg,image/*" />
-                <button class="btn btn-sm btn-danger" id="btnClearRosterTpl">Hapus</button>
-              </div>
-              <div class="muted" id="tplRosterMeta">Menggunakan background arena bawaan.</div>
-            </div>
-          </div>
-
-          <div class="muted" style="margin-top:10px;">
-            💡 <b>Info Format:</b> <b>PNG</b>, <b>SVG</b>, WebP, dan <b>PSD</b> (Adobe Photoshop, pastikan RGB + Maximize Compatibility aktif) langsung otomatis diproses dengan transparansi penuh. Untuk file <b>.AI</b> (Illustrator), server otomatis mengonversi bila Inkscape/Ghostscript terpasang, atau cukup ekspor dari Illustrator ke <b>SVG / PNG Transparan 1920×1080</b>.
-          </div>
-        </div>
-
-        <!-- INTERACTIVE DRAG-AND-DROP CANVAS + INSPECTOR -->
-        <div class="tpl-editor-grid">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">📐 Editor Posisi Slot In-Game (Drag & Resize di 1920×1080)</div>
-              <div class="btn-row">
-                <button class="btn btn-sm active-pill" id="btnZoomTopBar">🔍 Zoom Area Atas</button>
-                <button class="btn btn-sm" id="btnZoomFullCanvas">🖥️ Full 16:9</button>
-                <button class="btn btn-sm btn-accent" id="btnMirrorLeftToRight" title="Samakan posisi Tim Kanan sebagai cermin simetris Tim Kiri">🪞 Cermin Kiri → Kanan</button>
-                <button class="btn btn-sm" id="btnResetSlots">↺ Reset Posisi</button>
-              </div>
-            </div>
-
-            <div class="tpl-stage-wrap zoom-top" id="tplStageWrap">
-              <div class="tpl-stage-1080" id="tplStage1080">
-                <img class="tpl-stage-img" id="tplStageImg" alt="" style="display:none;" />
-                <div class="tpl-stage-empty" id="tplStageEmpty">
-                  <span>Upload Template PNG / SVG / PSD di atas</span>
-                  <span style="font-size:24px; opacity:0.75;">Klik & geser kotak biru di bawah untuk mengatur posisi teks & logo</span>
-                </div>
-                <div id="tplDragSlotsLayer"></div>
-              </div>
-            </div>
-            <div class="muted" style="margin-top:8px;">
-              Geser kotak elemen untuk memindahkan posisi, atau tarik kotak kuning di pojok kanan-bawah elemen terpilih untuk mengubah lebar & tinggi. Perubahan langsung sinkron ke OBS!
-            </div>
-          </div>
-
-          <!-- SLOT INSPECTOR -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">🎛️ Properti Elemen Terpilih</div>
-            </div>
-
-            <div class="field" style="margin-bottom:12px;">
-              <label>Pilih Elemen Dinamis</label>
-              <div class="chip-group" id="tplSlotPickerChips"></div>
-            </div>
-
-            <div class="stack" style="gap:10px;" id="tplSlotInspector">
-              <div class="toggle-row">
-                <span class="toggle-label">Tampilkan Elemen Ini di OBS</span>
-                <label class="switch"><input type="checkbox" id="slotVisibleInput" /><span class="slider"></span></label>
-              </div>
-
-              <div class="form-grid-2">
-                <div class="field">
-                  <label>Posisi X (px)</label>
-                  <input type="number" class="input" id="slotXInput" min="0" max="1920" />
-                </div>
-                <div class="field">
-                  <label>Posisi Y (px)</label>
-                  <input type="number" class="input" id="slotYInput" min="0" max="1080" />
-                </div>
-                <div class="field">
-                  <label>Lebar W (px)</label>
-                  <input type="number" class="input" id="slotWInput" min="20" max="1920" />
-                </div>
-                <div class="field">
-                  <label>Tinggi H (px)</label>
-                  <input type="number" class="input" id="slotHInput" min="16" max="1080" />
-                </div>
-              </div>
-
-              <div id="slotTextStyleGroup" class="stack" style="gap:10px;">
-                <div class="form-grid-2">
-                  <div class="field">
-                    <label>Ukuran Font (px)</label>
-                    <input type="number" class="input" id="slotFontSizeInput" min="10" max="160" />
-                  </div>
-                  <div class="field">
-                    <label>Warna Teks / Pip</label>
-                    <input type="color" class="input" id="slotColorInput" style="height:40px; padding:4px;" />
-                  </div>
-                </div>
-
-                <div class="form-grid-2">
-                  <div class="field">
-                    <label>Perataan</label>
-                    <select class="select" id="slotAlignInput">
-                      <option value="left">Rata Kiri</option>
-                      <option value="center">Rata Tengah</option>
-                      <option value="right">Rata Kanan</option>
-                    </select>
-                  </div>
-                  <div class="field" id="slotPrefixField">
-                    <label>Awalan / Prefix</label>
-                    <input type="text" class="input" id="slotPrefixInput" placeholder="Kosongkan jika sudah ada di PNG" />
-                  </div>
-                </div>
-
-                <div class="form-grid-2">
-                  <div class="toggle-row">
-                    <span class="toggle-label">Miring (Italic)</span>
-                    <label class="switch"><input type="checkbox" id="slotItalicInput" /><span class="slider"></span></label>
-                  </div>
-                  <div class="toggle-row">
-                    <span class="toggle-label">Bayangan</span>
-                    <label class="switch"><input type="checkbox" id="slotShadowInput" /><span class="slider"></span></label>
-                  </div>
+                <p class="muted" style="margin-bottom:14px;">
+                  Simpan cadangan <code>store.json</code> secara berkala sebelum turnamen besar. Tombol Restart akan memuat ulang server Node.js di jendela terminal yang sama dalam ~2 detik.
+                </p>
+                <div class="btn-row">
+                  <a href="/api/backup" class="btn btn-primary">⬇️ Download Backup JSON</a>
+                  <label class="btn" style="cursor:pointer;">
+                    ⬆️ Restore dari JSON
+                    <input type="file" id="restoreJsonFile" accept="application/json" style="display:none;" />
+                  </label>
+                  <button type="button" class="btn btn-accent" id="btnRestartObsSetup">🔄 Restart Server OBS</button>
+                  <button type="button" class="btn btn-danger" id="btnResetFactory">⚠️ Reset Data Default</button>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================
-         TAB 5: PROFIL EVENT & OBS SETUP + LAN QR
-         ======================================================= -->
-    <section class="tab-panel" id="tab-setup">
-      <div class="grid-live">
-        <!-- EVENT PROFILE MANAGER -->
-        <div class="stack">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">🎨 Profil / Preset Turnamen</div>
-              <div class="btn-row">
-                <button class="btn btn-sm btn-primary" id="btnDuplicateProfile">+ Duplikasi Profil</button>
-                <button class="btn btn-sm btn-danger" id="btnDeleteProfile">Hapus Profil</button>
-              </div>
-            </div>
-
-            <div class="field" style="margin-bottom:14px;">
-              <label>Pilih Profil Turnamen Aktif</label>
-              <select class="select" id="setupProfileSelect"></select>
-            </div>
-
-            <div class="stack" style="gap:12px;">
-              <div class="field">
-                <label>Nama Profil Preset</label>
-                <input type="text" class="input" id="profName" />
-              </div>
-
-              <div class="form-grid-4">
-                <div class="field">
-                  <label>Judul Baris 1</label>
-                  <input type="text" class="input" id="profEv1" placeholder="MLBB" />
-                </div>
-                <div class="field">
-                  <label>Judul Baris 2</label>
-                  <input type="text" class="input" id="profEv2" placeholder="SEMARAK" />
-                </div>
-                <div class="field">
-                  <label>Judul Baris 3</label>
-                  <input type="text" class="input" id="profEv3" placeholder="ALIYAH" />
-                </div>
-                <div class="field">
-                  <label>Tag Vertikal Kanan</label>
-                  <input type="text" class="input" id="profSeasonTag" placeholder="MSA SEASON 5" />
-                </div>
-              </div>
-
-              <div class="form-grid-2">
-                <div class="field">
-                  <label>Teks Badge Tengah (Atas)</label>
-                  <input type="text" class="input" id="profCenterTitle" placeholder="SEMARAK ALIYAH" />
-                </div>
-                <div class="field">
-                  <label>Teks Badge Tengah (Bawah)</label>
-                  <input type="text" class="input" id="profCenterSub" placeholder="SEASON 5" />
-                </div>
-              </div>
-
-              <div class="form-grid-2">
-                <div class="field">
-                  <label>Upload Logo Tengah Custom (PNG Transparan)</label>
-                  <div style="display:flex; gap:6px;">
-                    <input type="file" class="input" id="profCenterLogoFile" accept="image/*" />
-                    <button class="btn btn-sm" id="btnResetCenterLogo" title="Kembali ke badge SVG bawaan">Reset</button>
-                  </div>
-                </div>
-                <div class="field">
-                  <label>Upload Logo Default Tim (Jika Tim Belum Punya Logo)</label>
-                  <div style="display:flex; gap:6px;">
-                    <input type="file" class="input" id="profDefaultTeamLogoFile" accept="image/*" />
-                    <button class="btn btn-sm" id="btnResetDefaultTeamLogo" title="Kembali ke emblem SVG bawaan">Reset</button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="field">
-                <label>Palet Warna Overlay (Realtime Update ke OBS)</label>
-                <div class="color-grid" id="profileColorsGrid"></div>
-              </div>
-
-              <button class="btn btn-primary" id="btnSaveProfile">💾 Simpan Perubahan Profil</button>
-            </div>
-          </div>
-
-          <!-- PORTAL TURNAMEN (APP 1 POSTGRESQL) 2-WAY SYNC -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">☁️ Portal Turnamen Sync (App 1 PostgreSQL)</div>
-              <span class="muted" id="portalSyncBadge" style="font-size:11px; font-weight:700;">Belum terhubung</span>
-            </div>
-            <p class="muted" style="font-size:12px; margin-bottom:10px;">
-              Hubungkan ke <b>MSA Tournament Portal</b> untuk menarik daftar tim, logo, <b>5 foto roster pemain</b>, dan jadwal resmi secara otomatis, serta mengirim balik skor live/final ke bagan peserta.
-            </p>
-            <div class="stack" style="gap:10px;">
-              <div class="field">
-                <label>Portal Base URL</label>
-                <input type="text" class="input" id="portalBaseUrl" placeholder="http://127.0.0.1:4000 atau https://turnamen.domainanda.com" />
-              </div>
-              <div class="form-grid-2">
-                <div class="field">
-                  <label>Slug Turnamen</label>
-                  <input type="text" class="input" id="portalSlug" placeholder="msa-s5" />
-                </div>
-                <div class="field">
-                  <label>OBS API Key (dari Admin Portal)</label>
-                  <input type="password" class="input" id="portalApiKey" placeholder="msa_obs_..." />
-                </div>
-              </div>
-              <div class="toggle-row">
-                <div>
-                  <div class="toggle-label">Auto-Push Skor ke Bagan Publik</div>
-                  <div class="toggle-sub">Otomatis kirim skor setiap +1/-1 dan saat klik Selesai Match</div>
-                </div>
-                <label class="switch"><input type="checkbox" id="portalAutoPush" /><span class="slider"></span></label>
-              </div>
-              <div class="toggle-row">
-                <div>
-                  <div class="toggle-label">Ganti Antrian Jadwal OBS saat Tarik Data</div>
-                  <div class="toggle-sub">Sinkronkan penuh daftar match OBS mengikuti bagan terbaru Portal</div>
-                </div>
-                <label class="switch"><input type="checkbox" id="portalReplaceMatches" checked /><span class="slider"></span></label>
-              </div>
-              <div class="btn-row">
-                <button class="btn btn-sm" id="btnSavePortalConfig">💾 Simpan Koneksi</button>
-                <button class="btn btn-sm btn-primary" id="btnPortalPull">⬇️ Tarik Tim, Roster 5v5 & Jadwal</button>
-                <button class="btn btn-sm btn-green" id="btnPortalPushLive">⬆️ Push Skor Live</button>
-                <button class="btn btn-sm btn-accent" id="btnPortalPushFinish">🏆 Push Final & Majukan Bagan</button>
-              </div>
-              <div class="muted" id="portalSyncStatusText" style="font-size:11.5px;">Belum pernah sinkronisasi.</div>
-            </div>
-          </div>
-
-          <!-- BACKUP & RESTORE -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">💾 Backup, Restore & Kontrol Server</div>
-            </div>
-            <div class="btn-row">
-              <a href="/api/backup" class="btn btn-primary">⬇️ Download Backup JSON</a>
-              <label class="btn" style="cursor:pointer;">
-                ⬆️ Restore dari JSON
-                <input type="file" id="restoreJsonFile" accept="application/json" style="display:none;" />
-              </label>
-              <button class="btn btn-accent" id="btnRestartObsSetup">🔄 Restart Server OBS</button>
-              <button class="btn btn-danger" id="btnResetFactory">⚠️ Reset Data Default</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- OBS BROWSER SOURCE URLS & WIFI QR -->
-        <div class="stack">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">🎥 URL OBS Browser Source (1920 × 1080)</div>
-              <button class="btn btn-sm" id="btnRefreshNetwork" title="Deteksi ulang IP jaringan lokal">🔄 Refresh IP</button>
-            </div>
-            <div class="field" style="margin-bottom:10px;">
-              <label>Alamat Server untuk PC OBS (Jaringan Lokal / LAN)</label>
-              <select class="select" id="obsBaseUrlSelect"></select>
-            </div>
-            <p class="muted" style="margin-bottom:12px;">
-              Di PC OBS Studio: klik <b>+ Sources → Browser</b>, tempel URL LAN di bawah, atur Width <b>1920</b> dan Height <b>1080</b>. Semua PC OBS & PC/HP Admin yang satu jaringan lokal langsung sinkron realtime.
-            </p>
-            <div class="item-list" id="obsUrlsList"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">📱 Kontrol Multi-PC & HP (Jaringan Lokal)</div>
-            </div>
-            <div class="qr-panel">
-              <div class="qr-box" id="setupQrBox"></div>
-              <div style="font-weight:800; font-size:15px;" id="setupLanUrlText">Memuat IP jaringan...</div>
-              <p class="muted">
-                Scan QR Code ini dari HP atau buka URL di PC/laptop lain dalam <b>jaringan LAN / WiFi yang sama</b>. Jika PC lain belum bisa mengakses, izinkan <b>TCP port 3456</b> di Windows Firewall PC Server.
-              </p>
-              <div class="btn-row" style="justify-content:center;">
-                <button class="btn btn-sm btn-primary" id="btnCopyLanUrl">📋 Salin URL Jaringan</button>
-              </div>
-              <div id="extraLanList" class="muted" style="font-size:12px;"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
+        </section>
+      </main>
+    </div>
+  </div>
 
   <!-- 5-PLAYER ROSTER EDITOR MODAL -->
   <div class="modal-backdrop" id="rosterModal">
@@ -1490,13 +1548,13 @@
     <div class="modal-card">
       <div class="card-head">
         <div class="card-title">📱 Akses Admin via HP / WiFi</div>
-        <button class="btn btn-sm" id="btnCloseQrModal">✕</button>
+        <button type="button" class="btn btn-sm" id="btnCloseQrModal">✕</button>
       </div>
       <div class="qr-panel" style="background:transparent; border:0; padding:6px;">
         <div class="qr-box" id="modalQrBox"></div>
         <div style="font-weight:800; font-size:15px;" id="modalLanUrlText">...</div>
         <p class="muted">Pastikan PC OBS, PC Admin, dan HP berada di jaringan LAN / WiFi yang sama dengan PC Server.</p>
-        <button class="btn btn-primary" id="btnCopyModalLanUrl">📋 Salin URL Jaringan</button>
+        <button type="button" class="btn btn-primary" id="btnCopyModalLanUrl">📋 Salin URL Jaringan</button>
       </div>
     </div>
   </div>
@@ -1504,6 +1562,6 @@
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-ui2"></script>
+  <script type="module" src="/js/admin.js?v=20261223-desk2"></script>
 </body>
 </html>

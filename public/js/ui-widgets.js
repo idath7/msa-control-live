@@ -350,32 +350,37 @@ export function initCustomSelects() {
     closeCustomDropdown();
   });
 
-  document.addEventListener('keydown', (e) => {
-    if (!openMenuState) return;
-    const { selectEl, menuEl, triggerBtn } = openMenuState;
-    const items = Array.from(menuEl.querySelectorAll('.obs-dd-option:not([disabled])'));
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      closeCustomDropdown();
-      triggerBtn.focus();
-    } else if (e.key === 'ArrowDown' && items.length > 0) {
-      e.preventDefault();
-      openMenuState.activeIdx = Math.min(items.length - 1, (openMenuState.activeIdx ?? -1) + 1);
-      const searchVal = menuEl.querySelector('.obs-dd-search')?.value || '';
-      renderDropdownItems(menuEl, selectEl, searchVal, openMenuState.activeIdx);
-    } else if (e.key === 'ArrowUp' && items.length > 0) {
-      e.preventDefault();
-      openMenuState.activeIdx = Math.max(0, (openMenuState.activeIdx ?? 1) - 1);
-      const searchVal = menuEl.querySelector('.obs-dd-search')?.value || '';
-      renderDropdownItems(menuEl, selectEl, searchVal, openMenuState.activeIdx);
-    } else if (e.key === 'Enter' && items.length > 0) {
-      const target = items[openMenuState.activeIdx];
-      if (target) {
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (!openMenuState) return;
+      const { selectEl, menuEl, triggerBtn } = openMenuState;
+      const items = Array.from(menuEl.querySelectorAll('.obs-dd-option:not([disabled])'));
+      if (e.key === 'Escape') {
         e.preventDefault();
-        target.click();
+        e.stopPropagation();
+        closeCustomDropdown();
+        triggerBtn.focus();
+      } else if (e.key === 'ArrowDown' && items.length > 0) {
+        e.preventDefault();
+        openMenuState.activeIdx = Math.min(items.length - 1, (openMenuState.activeIdx ?? -1) + 1);
+        const searchVal = menuEl.querySelector('.obs-dd-search')?.value || '';
+        renderDropdownItems(menuEl, selectEl, searchVal, openMenuState.activeIdx);
+      } else if (e.key === 'ArrowUp' && items.length > 0) {
+        e.preventDefault();
+        openMenuState.activeIdx = Math.max(0, (openMenuState.activeIdx ?? 1) - 1);
+        const searchVal = menuEl.querySelector('.obs-dd-search')?.value || '';
+        renderDropdownItems(menuEl, selectEl, searchVal, openMenuState.activeIdx);
+      } else if (e.key === 'Enter' && items.length > 0) {
+        const target = items[openMenuState.activeIdx];
+        if (target) {
+          e.preventDefault();
+          target.click();
+        }
       }
-    }
-  });
+    },
+    true
+  );
 
   window.addEventListener('resize', () => {
     if (openMenuState) positionMenu(openMenuState.triggerBtn, openMenuState.menuEl);
