@@ -888,6 +888,37 @@ export function connectOverlayState(viewName, onState) {
     } catch {
       // Ignore cross-origin parent
     }
+    // Forward keyboard shortcuts from inside the preview iframe back to Admin Control Desk
+    // so clicking the Live Preview never steals/kills operator hotkeys.
+    window.addEventListener('keydown', (evt) => {
+      if (evt.repeat) return;
+      if (['Shift', 'Control', 'Alt', 'Meta'].includes(evt.key)) return;
+      try {
+        window.parent.postMessage(
+          {
+            type: 'OBS_PREVIEW_KEYDOWN',
+            code: evt.code || '',
+            key: evt.key || '',
+            altKey: Boolean(evt.altKey),
+            ctrlKey: Boolean(evt.ctrlKey),
+            shiftKey: Boolean(evt.shiftKey),
+            metaKey: Boolean(evt.metaKey)
+          },
+          '*'
+        );
+      } catch {
+        // Ignore cross-origin parent
+      }
+    });
+    window.addEventListener('message', (evt) => {
+      if (evt.data && evt.data.type === 'OBS_PREVIEW_KEYDOWN' && window.parent && window.parent !== window) {
+        try {
+          window.parent.postMessage(evt.data, '*');
+        } catch {
+          // Ignore
+        }
+      }
+    });
     return;
   }
 

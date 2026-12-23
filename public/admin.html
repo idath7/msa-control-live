@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA Control Desk — Broadcast Console</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-iso1" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-keys1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -109,7 +109,7 @@
 
         <div class="rail-footer">
           <div class="rail-tip">Multi-PC LAN</div>
-          <div class="rail-kbd">Alt+1/2 • S • X</div>
+          <button type="button" class="rail-kbd" id="btnRailShortcutConfig" title="Klik untuk atur shortcut keyboard">1/2 • S • X</button>
         </div>
       </nav>
 
@@ -340,16 +340,7 @@
                 </div>
               </div>
 
-              <div class="shortcut-strip">
-                <span><span class="kbd">Alt+1</span> +1 Kiri</span>
-                <span><span class="kbd">Alt+2</span> +1 Kanan</span>
-                <span><span class="kbd">Alt+S</span> Swap</span>
-                <span><span class="kbd">Alt+H</span> Scoreboard</span>
-                <span><span class="kbd">Alt+C</span> Caster</span>
-                <span><span class="kbd">Alt+L</span> Lower Third</span>
-                <span><span class="kbd">Alt+T</span> Ticker</span>
-                <span><span class="kbd">Alt+X</span> Hide All</span>
-              </div>
+              <div class="shortcut-strip" id="liveShortcutStrip"></div>
             </div>
 
             <!-- ROW 2: MATCH INFO (LEFT) + COUNTDOWN WAITING (RIGHT) -->
@@ -2157,6 +2148,7 @@ Content-Type: application/json
               <button type="button" class="subtab-btn" data-subtab="portal-sync">☁️ Portal Turnamen Sync</button>
               <button type="button" class="subtab-btn" data-subtab="profile-theme">🎨 Profil &amp; Warna Tema</button>
               <button type="button" class="subtab-btn" data-subtab="backup-server">💾 Backup &amp; Server</button>
+              <button type="button" class="subtab-btn" data-subtab="shortcuts">⌨️ Shortcut</button>
             </div>
 
             <!-- SETUP 1: OBS URL & LAN QR -->
@@ -2426,6 +2418,38 @@ Content-Type: application/json
                 </div>
               </div>
             </div>
+            <!-- SETUP 5: SHORTCUT KEYBOARD STUDIO -->
+            <div class="subtab-pane" data-subtab-pane="setup:shortcuts">
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <div class="card-title">⌨️ Shortcut Keyboard Studio (Per-PC)</div>
+                    <div class="muted" style="font-size:12px;">Default memakai <b>1 tombol langsung</b> (tanpa bentrok menu Windows/browser <code>Alt</code>). Otomatis nonaktif saat mengetik di kolom teks/dropdown atau membuka modal, dan tetap jalan walau habis klik Live Preview.</div>
+                  </div>
+                  <button type="button" class="btn btn-sm" id="btnResetShortcuts">↺ Reset Default</button>
+                </div>
+
+                <div class="shortcut-toolbar">
+                  <label class="switch-label" style="margin:0;">
+                    <input type="checkbox" id="shortcutEnabledToggle" checked />
+                    <span>Aktifkan Shortcut Keyboard</span>
+                  </label>
+                  <div class="field" style="min-width:240px; margin:0;">
+                    <label>Mode Kombinasi Tombol</label>
+                    <select class="select" id="shortcutModeSelect">
+                      <option value="single">1 Tombol Langsung (Rekomendasi)</option>
+                      <option value="alt">Alt + Tombol</option>
+                      <option value="ctrlshift">Ctrl + Shift + Tombol</option>
+                    </select>
+                  </div>
+                  <div class="muted" id="shortcutStatusHint" style="font-size:11.5px; flex:1; min-width:200px;">
+                    Klik tombol key untuk merekam ulang tombol (Esc batal, Backspace kosongkan). Tersimpan khusus di komputer ini.
+                  </div>
+                </div>
+
+                <div class="shortcut-groups-grid" id="shortcutBindingsContainer"></div>
+              </div>
+            </div>
           </div>
         </section>
       </main>
@@ -2516,17 +2540,11 @@ Content-Type: application/json
         </div>
       </div>
       <div class="guide-shortcuts">
-        <div class="guide-section-title">Shortcut Keyboard Cepat</div>
-        <div class="guide-kbd-grid">
-          <div><span class="kbd">Alt+1</span> +1 Skor Kiri (Blue)</div>
-          <div><span class="kbd">Alt+2</span> +1 Skor Kanan (Red)</div>
-          <div><span class="kbd">Alt+S</span> Swap Sisi + Skor</div>
-          <div><span class="kbd">Alt+H</span> Toggle Scoreboard</div>
-          <div><span class="kbd">Alt+C</span> Toggle Bar Caster</div>
-          <div><span class="kbd">Alt+L</span> Toggle Lower Third</div>
-          <div><span class="kbd">Alt+T</span> Toggle Ticker</div>
-          <div><span class="kbd">Alt+X</span> Hide All (Clean Feed)</div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+          <div class="guide-section-title" style="margin-bottom:0;">Shortcut Keyboard Cepat (Live)</div>
+          <button type="button" class="btn btn-xs btn-primary" id="btnGuideCustomizeShortcuts">⚙ Kustomisasi / Atur Shortcut →</button>
         </div>
+        <div class="guide-kbd-grid" id="guideKbdGrid"></div>
       </div>
     </div>
   </div>
@@ -2624,6 +2642,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-iso1"></script>
+  <script type="module" src="/js/admin.js?v=20261223-keys1"></script>
 </body>
 </html>

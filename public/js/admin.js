@@ -7,7 +7,7 @@ import {
   formatScheduleDisplay,
   BROADCAST_THEME_PRESETS,
   buildAccentFillCss
-} from '/js/overlay-common.js?v=20261223-quiet1';
+} from '/js/overlay-common.js?v=20261223-keys1';
 import {
   obsConfirm,
   obsPrompt,
@@ -18,7 +18,121 @@ import {
 } from '/js/ui-widgets.js?v=20261223-idsched1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-iso1';
+const EXPECTED_SERVER_VERSION = '20261223-keys1';
+
+// Per-PC customizable keyboard shortcuts (saved in localStorage so LAN operators don't collide)
+const SHORTCUT_STORAGE_KEY = 'msa_obs_shortcuts_v1';
+const SHORTCUT_GROUPS = [
+  { id: 'score', label: 'Skor & Match' },
+  { id: 'scene', label: 'Master Switcher (Scene)' },
+  { id: 'onair', label: 'Layer On-Air (Context-Aware)' },
+  { id: 'timer', label: 'Countdown Waiting' }
+];
+const SHORTCUT_DEFS = [
+  { id: 'scoreAPlus', group: 'score', label: '+1 Skor Kiri', short: '+1 Kiri', desc: 'Tambah 1 skor Blue Side', defaultCode: 'Digit1', strip: true },
+  { id: 'scoreAMinus', group: 'score', label: '−1 Skor Kiri', short: '−1 Kiri', desc: 'Koreksi skor Blue Side', defaultCode: 'KeyQ', strip: true },
+  { id: 'scoreBPlus', group: 'score', label: '+1 Skor Kanan', short: '+1 Kanan', desc: 'Tambah 1 skor Red Side', defaultCode: 'Digit2', strip: true },
+  { id: 'scoreBMinus', group: 'score', label: '−1 Skor Kanan', short: '−1 Kanan', desc: 'Koreksi skor Red Side', defaultCode: 'KeyW', strip: true },
+  { id: 'swapAll', group: 'score', label: 'Swap Sisi + Skor', short: 'Swap', desc: 'Tukar posisi tim beserta skor', defaultCode: 'KeyS', strip: true },
+
+  { id: 'sceneIngame', group: 'scene', label: 'Scene: In-Game', short: 'In-Game', desc: 'Pindah Master Switcher ke In-Game', defaultCode: 'KeyG' },
+  { id: 'sceneWaiting', group: 'scene', label: 'Scene: Waiting', short: 'Waiting', desc: 'Pindah Master Switcher ke Waiting', defaultCode: 'KeyT' },
+  { id: 'sceneDraft', group: 'scene', label: 'Scene: Draft Pick', short: 'Draft', desc: 'Pindah Master Switcher ke Draft Pick', defaultCode: 'KeyD' },
+  { id: 'sceneRoster', group: 'scene', label: 'Scene: Roster 5v5', short: 'Roster', desc: 'Pindah Master Switcher ke Roster 5v5', defaultCode: 'KeyR' },
+  { id: 'sceneWinner', group: 'scene', label: 'Scene: Winner', short: 'Winner', desc: 'Pindah Master Switcher ke Winner', defaultCode: 'KeyV' },
+  { id: 'sceneBlank', group: 'scene', label: 'Scene: Kosong (Blank)', short: 'Blank', desc: 'Kosongkan Master Switcher', defaultCode: 'KeyB' },
+
+  { id: 'toggleScoreboard', group: 'onair', label: 'Toggle Scoreboard', short: 'Scoreboard', desc: 'Tampil/sembunyi Scoreboard In-Game', defaultCode: 'KeyH', strip: true },
+  { id: 'toggleCaster', group: 'onair', label: 'Toggle Bar Caster', short: 'Caster', desc: 'Tampil/sembunyi Bar Caster', defaultCode: 'KeyC' },
+  { id: 'toggleLowerThird', group: 'onair', label: 'Toggle Lower Third', short: 'Lower Third', desc: 'Mengikuti overlay aktif', defaultCode: 'KeyL', strip: true },
+  { id: 'toggleSponsor', group: 'onair', label: 'Toggle Sponsor', short: 'Sponsor', desc: 'Mengikuti overlay aktif', defaultCode: 'KeyP', strip: true },
+  { id: 'toggleTicker', group: 'onair', label: 'Toggle Ticker', short: 'Ticker', desc: 'Hanya di overlay berticker (Waiting/Roster/Winner)', defaultCode: 'KeyK' },
+  { id: 'showMain', group: 'onair', label: 'Tampil Utama', short: 'Tampil Utama', desc: 'Tampilkan kembali overlay utama', defaultCode: 'KeyZ' },
+  { id: 'hideAll', group: 'onair', label: 'Hide All (Clean Feed)', short: 'Hide All', desc: 'Sembunyikan semua overlay sekaligus', defaultCode: 'KeyX', strip: true },
+
+  { id: 'timerToggle', group: 'timer', label: 'Start / Pause Timer', short: 'Timer', desc: 'Mulai / jeda countdown Waiting', defaultCode: 'Space', strip: true }
+];
+
+function buildDefaultShortcutConfig() {
+  const bindings = {};
+  for (const d of SHORTCUT_DEFS) bindings[d.id] = d.defaultCode;
+  return { enabled: true, mode: 'single', bindings };
+}
+
+function loadShortcutConfig() {
+  const base = buildDefaultShortcutConfig();
+  try {
+    const raw = localStorage.getItem(SHORTCUT_STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return base;
+    const mode = ['single', 'alt', 'ctrlshift'].includes(parsed.mode) ? parsed.mode : 'single';
+    const bindings = { ...base.bindings };
+    if (parsed.bindings && typeof parsed.bindings === 'object') {
+      for (const d of SHORTCUT_DEFS) {
+        if (typeof parsed.bindings[d.id] === 'string') {
+          bindings[d.id] = parsed.bindings[d.id];
+        }
+      }
+    }
+    return { enabled: parsed.enabled !== false, mode, bindings };
+  } catch {
+    return base;
+  }
+}
+
+function saveShortcutConfig(cfg) {
+  try {
+    localStorage.setItem(SHORTCUT_STORAGE_KEY, JSON.stringify(cfg));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function formatCodeLabel(code) {
+  if (!code) return 'Kosong';
+  if (code === 'Space') return 'Space';
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return `Num${code.slice(6)}`;
+  const map = {
+    Minus: '-',
+    Equal: '=',
+    BracketLeft: '[',
+    BracketRight: ']',
+    Semicolon: ';',
+    Quote: "'",
+    Comma: ',',
+    Period: '.',
+    Slash: '/',
+    Backquote: '`',
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    ArrowLeft: '←',
+    ArrowRight: '→'
+  };
+  return map[code] || code;
+}
+
+function formatShortcutCombo(code, mode) {
+  if (!code) return '—';
+  const k = formatCodeLabel(code);
+  if (mode === 'alt') return `Alt+${k}`;
+  if (mode === 'ctrlshift') return `Ctrl+Shift+${k}`;
+  return k;
+}
+
+function flashEl(selectorOrEl) {
+  const el = typeof selectorOrEl === 'string' ? document.querySelector(selectorOrEl) : selectorOrEl;
+  if (!el) return;
+  el.classList.remove('is-hotkey-flash');
+  void el.offsetWidth;
+  el.classList.add('is-hotkey-flash');
+  setTimeout(() => el.classList.remove('is-hotkey-flash'), 480);
+}
+
+let shortcutConfig = loadShortcutConfig();
+let recordingShortcutId = '';
 
 // Exact layers that actually render on each overlay (prevents irrelevant / confusing buttons)
 const ONAIR_CONTEXTS = {
@@ -2779,6 +2893,12 @@ function bindEvents() {
   window.addEventListener('message', (evt) => {
     if (evt.data?.type === 'OBS_PREVIEW_READY') {
       syncPreviewFrame();
+      return;
+    }
+    if (evt.data?.type === 'OBS_PREVIEW_KEYDOWN' && evt.source === previewFrame?.contentWindow) {
+      if (typeof window.__obsHandleShortcutEvent === 'function') {
+        window.__obsHandleShortcutEvent(evt.data, true);
+      }
     }
   });
 
@@ -2829,11 +2949,8 @@ function bindEvents() {
     saveLastView({ checker: e.target.checked });
   });
 
-  // Master switcher (ensures target scene is marked visible so switching never hits a blank hidden scene)
-  document.getElementById('masterViewBtns').addEventListener('click', async (e) => {
-    const btn = e.target.closest('[data-master]');
-    if (!btn) return;
-    const view = btn.dataset.master;
+  // Shared Master Switcher helper (used by clicks & keyboard shortcuts)
+  async function switchMasterView(view) {
     await api('/api/live', 'PATCH', { masterView: view });
     if (view === 'ingame' && appState?.live?.showScoreboard === false) {
       await api('/api/visibility', 'POST', { showScoreboard: true });
@@ -2847,9 +2964,94 @@ function bindEvents() {
       await api('/api/visibility', 'POST', { winner: true });
     }
     toast(`Master Scene → ${view.toUpperCase()}`);
+  }
+
+  // Master switcher (ensures target scene is marked visible so switching never hits a blank hidden scene)
+  document.getElementById('masterViewBtns').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-master]');
+    if (!btn) return;
+    await switchMasterView(btn.dataset.master);
   });
 
   // Unified Show / Hide Overlay Controls
+  async function toggleOnAirLayer(key, { fromShortcut = false } = {}) {
+    if (!appState) return;
+    const { key: ctxKey } = resolveActiveOnAirContext(currentPreviewPath, appState);
+    if (key === 'ticker' && fromShortcut && !ONAIR_CONTEXTS[ctxKey]?.buttons.includes('ticker')) {
+      toast(`Overlay ${ONAIR_CONTEXTS[ctxKey]?.label || ctxKey} tidak memakai Ticker — buka Waiting / Roster / Winner`, true);
+      return;
+    }
+    if (key === 'showCorners') {
+      const curMode = appState.live.cornerMode || 'off';
+      if (curMode === 'off') {
+        await api('/api/live', 'PATCH', { cornerMode: 'cam-frame', showCorners: true });
+        toast('Kamera Sudut aktif (mode Frame Kamera Tim)');
+        return;
+      }
+      const next = !(appState.live.showCorners !== false);
+      await api('/api/visibility', 'POST', { showCorners: next });
+      if (fromShortcut) toast(`Kamera Sudut: ${next ? 'TAMPIL' : 'HIDE'}`);
+      return;
+    }
+    if (key === 'sponsors' && ctxKey === 'ingame') {
+      const currentlyOn = isSponsorShownOnIngame(appState);
+      if (currentlyOn) {
+        await api('/api/live', 'PATCH', { showSponsorOnIngame: false });
+        toast('Sponsor In-Game disembunyikan');
+      } else {
+        await api('/api/live', 'PATCH', { showSponsorOnIngame: true });
+        if (appState.sponsors?.visible === false) {
+          await api('/api/visibility', 'POST', { sponsors: true });
+        }
+        const activeCnt = (appState.sponsors?.items || []).filter((i) => i.active !== false).length;
+        if (activeCnt === 0) {
+          toast('Sponsor In-Game aktif, tapi daftar masih kosong — tambah logo/nama di Scene & Grafis → Ticker & Sponsor', true);
+        } else {
+          toast('Sponsor In-Game ditampilkan!');
+        }
+      }
+      return;
+    }
+    if (key === 'sponsors' && ctxKey === 'draft') {
+      await toggleDraftSponsorVisibility();
+      return;
+    }
+    if (key === 'lowerThird' && ctxKey === 'ingame') {
+      const currentlyOn = Boolean(appState.lowerThird?.visible) && appState.live?.showLowerThirdOnIngame !== false;
+      if (!currentlyOn) {
+        await api('/api/live', 'PATCH', { showLowerThirdOnIngame: true });
+      }
+      await api('/api/visibility', 'POST', { lowerThird: !currentlyOn });
+      if (fromShortcut) toast(`Lower Third In-Game: ${!currentlyOn ? 'TAMPIL' : 'HIDE'}`);
+      return;
+    }
+    const curMap = {
+      showScoreboard: appState.live.showScoreboard !== false,
+      showCasterBar: appState.live.showCasterBar !== false,
+      waiting: appState.waiting?.visible !== false,
+      draft: appState.draft?.visible !== false,
+      roster: appState.roster?.visible !== false,
+      winner: appState.winner?.visible !== false,
+      lowerThird: Boolean(appState.lowerThird?.visible),
+      ticker: Boolean(appState.ticker?.visible),
+      sponsors: Boolean(appState.sponsors?.visible)
+    };
+    const nextVal = !curMap[key];
+    await api('/api/visibility', 'POST', { [key]: nextVal });
+    if (key === 'sponsors' && nextVal && (appState.sponsors?.items || []).length === 0) {
+      toast('Sponsor diaktifkan, tapi daftar masih kosong — tambah logo/nama di Scene & Grafis → Ticker & Sponsor', true);
+    } else if (fromShortcut) {
+      const labelMap = {
+        showScoreboard: 'Scoreboard',
+        showCasterBar: 'Bar Caster',
+        lowerThird: 'Lower Third',
+        ticker: 'Ticker',
+        sponsors: 'Sponsor'
+      };
+      toast(`${labelMap[key] || key}: ${nextVal ? 'TAMPIL' : 'HIDE'}`);
+    }
+  }
+
   document.getElementById('btnShowMainOverlays').onclick = async () => {
     await api('/api/visibility', 'POST', { action: 'show-main' });
     toast('Overlay utama ditampilkan!');
@@ -2859,68 +3061,7 @@ function bindEvents() {
     toast('Semua overlay disembunyikan (Clean Feed)');
   };
   document.querySelectorAll('[data-vis-toggle]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      if (!appState) return;
-      const key = btn.dataset.visToggle;
-      const { key: ctxKey } = resolveActiveOnAirContext(currentPreviewPath, appState);
-      if (key === 'showCorners') {
-        const curMode = appState.live.cornerMode || 'off';
-        if (curMode === 'off') {
-          await api('/api/live', 'PATCH', { cornerMode: 'cam-frame', showCorners: true });
-          toast('Kamera Sudut aktif (mode Frame Kamera Tim)');
-          return;
-        }
-        const next = !(appState.live.showCorners !== false);
-        await api('/api/visibility', 'POST', { showCorners: next });
-        return;
-      }
-      if (key === 'sponsors' && ctxKey === 'ingame') {
-        const currentlyOn = isSponsorShownOnIngame(appState);
-        if (currentlyOn) {
-          await api('/api/live', 'PATCH', { showSponsorOnIngame: false });
-          toast('Sponsor In-Game disembunyikan');
-        } else {
-          await api('/api/live', 'PATCH', { showSponsorOnIngame: true });
-          if (appState.sponsors?.visible === false) {
-            await api('/api/visibility', 'POST', { sponsors: true });
-          }
-          const activeCnt = (appState.sponsors?.items || []).filter((i) => i.active !== false).length;
-          if (activeCnt === 0) {
-            toast('Sponsor In-Game aktif, tapi daftar masih kosong — tambah logo/nama di Scene & Grafis → Ticker & Sponsor', true);
-          } else {
-            toast('Sponsor In-Game ditampilkan!');
-          }
-        }
-        return;
-      }
-      if (key === 'sponsors' && ctxKey === 'draft') {
-        await toggleDraftSponsorVisibility();
-        return;
-      }
-      if (key === 'lowerThird' && ctxKey === 'ingame') {
-        const currentlyOn = Boolean(appState.lowerThird?.visible) && appState.live?.showLowerThirdOnIngame !== false;
-        if (!currentlyOn) {
-          await api('/api/live', 'PATCH', { showLowerThirdOnIngame: true });
-        }
-        await api('/api/visibility', 'POST', { lowerThird: !currentlyOn });
-        return;
-      }
-      const curMap = {
-        showScoreboard: appState.live.showScoreboard !== false,
-        showCasterBar: appState.live.showCasterBar !== false,
-        waiting: appState.waiting?.visible !== false,
-        draft: appState.draft?.visible !== false,
-        roster: appState.roster?.visible !== false,
-        winner: appState.winner?.visible !== false,
-        lowerThird: Boolean(appState.lowerThird?.visible),
-        ticker: Boolean(appState.ticker?.visible),
-        sponsors: Boolean(appState.sponsors?.visible)
-      };
-      await api('/api/visibility', 'POST', { [key]: !curMap[key] });
-      if (key === 'sponsors' && !curMap.sponsors && (appState.sponsors?.items || []).length === 0) {
-        toast('Sponsor diaktifkan, tapi daftar masih kosong — tambah logo/nama di Scene & Grafis → Ticker & Sponsor', true);
-      }
-    });
+    btn.addEventListener('click', () => toggleOnAirLayer(btn.dataset.visToggle));
   });
 
   // Score buttons
@@ -5142,42 +5283,360 @@ function bindEvents() {
   document.getElementById('btnRestartObsSetup').onclick = triggerObsServerRestart;
   document.getElementById('btnRestartOutdatedServer').onclick = triggerObsServerRestart;
 
-  // Keyboard shortcuts (safe with Alt key so typing in inputs never conflicts)
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
+  // =========================================================
+  // STUDIO KEYBOARD SHORTCUT ENGINE (Per-PC, e.code, Iframe-safe)
+  // =========================================================
+  function openShortcutSettings() {
+    document.getElementById('guideModal')?.classList.remove('open');
+    switchTab('setup');
+    switchSubtab('setup', 'shortcuts', { syncPreview: false, persist: true });
+    document.getElementById('shortcutBindingsContainer')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function getShortcutLabel(actionId) {
+    if (!shortcutConfig.enabled) return '';
+    return formatShortcutCombo(shortcutConfig.bindings[actionId], shortcutConfig.mode);
+  }
+
+  async function runShortcutAction(actionId) {
+    if (!appState) return;
+    switch (actionId) {
+      case 'scoreAPlus': {
+        flashEl('#btnScoreAPlus');
+        const res = await api('/api/live/score', 'POST', { side: 'A', delta: 1 });
+        const lv = res?.state?.live || res?.live || appState.live || {};
+        toast(`Skor Kiri +1 (${lv.scoreA ?? 0} – ${lv.scoreB ?? 0})`);
+        break;
+      }
+      case 'scoreAMinus': {
+        flashEl('#btnScoreAMinus');
+        const res = await api('/api/live/score', 'POST', { side: 'A', delta: -1 });
+        const lv = res?.state?.live || res?.live || appState.live || {};
+        toast(`Skor Kiri −1 (${lv.scoreA ?? 0} – ${lv.scoreB ?? 0})`);
+        break;
+      }
+      case 'scoreBPlus': {
+        flashEl('#btnScoreBPlus');
+        const res = await api('/api/live/score', 'POST', { side: 'B', delta: 1 });
+        const lv = res?.state?.live || res?.live || appState.live || {};
+        toast(`Skor Kanan +1 (${lv.scoreA ?? 0} – ${lv.scoreB ?? 0})`);
+        break;
+      }
+      case 'scoreBMinus': {
+        flashEl('#btnScoreBMinus');
+        const res = await api('/api/live/score', 'POST', { side: 'B', delta: -1 });
+        const lv = res?.state?.live || res?.live || appState.live || {};
+        toast(`Skor Kanan −1 (${lv.scoreA ?? 0} – ${lv.scoreB ?? 0})`);
+        break;
+      }
+      case 'swapAll':
+        flashEl('#btnSwapAll');
+        await api('/api/live/swap', 'POST', { includeScores: true });
+        toast('Posisi tim & skor ditukar!');
+        break;
+      case 'sceneIngame':
+        flashEl('#masterViewBtns [data-master="ingame"]');
+        await switchMasterView('ingame');
+        break;
+      case 'sceneWaiting':
+        flashEl('#masterViewBtns [data-master="waiting"]');
+        await switchMasterView('waiting');
+        break;
+      case 'sceneDraft':
+        flashEl('#masterViewBtns [data-master="draft"]');
+        await switchMasterView('draft');
+        break;
+      case 'sceneRoster':
+        flashEl('#masterViewBtns [data-master="roster"]');
+        await switchMasterView('roster');
+        break;
+      case 'sceneWinner':
+        flashEl('#masterViewBtns [data-master="winner"]');
+        await switchMasterView('winner');
+        break;
+      case 'sceneBlank':
+        flashEl('#masterViewBtns [data-master="blank"]');
+        await switchMasterView('blank');
+        break;
+      case 'toggleScoreboard':
+        flashEl('#visBtnScoreboard');
+        await toggleOnAirLayer('showScoreboard', { fromShortcut: true });
+        break;
+      case 'toggleCaster':
+        flashEl('#visBtnCaster');
+        await toggleOnAirLayer('showCasterBar', { fromShortcut: true });
+        break;
+      case 'toggleLowerThird':
+        flashEl('#visBtnLowerThird');
+        await toggleOnAirLayer('lowerThird', { fromShortcut: true });
+        break;
+      case 'toggleSponsor':
+        flashEl('#visBtnSponsors');
+        await toggleOnAirLayer('sponsors', { fromShortcut: true });
+        break;
+      case 'toggleTicker':
+        flashEl('#visBtnTicker');
+        await toggleOnAirLayer('ticker', { fromShortcut: true });
+        break;
+      case 'showMain':
+        flashEl('#btnShowMainOverlays');
+        await api('/api/visibility', 'POST', { action: 'show-main' });
+        toast('Overlay utama ditampilkan!');
+        break;
+      case 'hideAll':
+        flashEl('#btnHideAllOverlays');
+        await api('/api/visibility', 'POST', { action: 'hide-all' });
+        toast('Semua overlay disembunyikan (Clean Feed)');
+        break;
+      case 'timerToggle': {
+        const running = Boolean(appState.waiting?.timer?.running);
+        const nextAct = running ? 'pause' : 'start';
+        flashEl(running ? '[data-timer-action="pause"]' : '[data-timer-action="start"]');
+        await api('/api/waiting/timer', 'POST', { action: nextAct });
+        toast(running ? 'Timer Waiting dijeda (Pause)' : 'Timer Waiting dimulai (Start)');
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  function renderShortcutUi() {
+    const { enabled, mode, bindings } = shortcutConfig;
+    const modeName = mode === 'single' ? '1 Tombol Langsung' : mode === 'alt' ? 'Alt + Tombol' : 'Ctrl + Shift + Tombol';
+
+    // Sync sidebar quick badge
+    const railBtn = document.getElementById('btnRailShortcutConfig');
+    if (railBtn) {
+      railBtn.classList.toggle('is-off', !enabled);
+      if (!enabled) {
+        railBtn.textContent = 'Shortcut OFF';
+      } else {
+        const k1 = formatShortcutCombo(bindings.scoreAPlus, mode);
+        const k2 = formatCodeLabel(bindings.scoreBPlus);
+        const kS = formatCodeLabel(bindings.swapAll);
+        const kX = formatCodeLabel(bindings.hideAll);
+        railBtn.textContent = `${k1}/${k2} • ${kS} • ${kX}`;
+      }
+    }
+
+    // Sync button tooltips so labels never go stale
+    const tipMap = [
+      ['#btnScoreAPlus', 'Tambah skor tim kiri', 'scoreAPlus'],
+      ['#btnScoreAMinus', 'Kurangi skor tim kiri', 'scoreAMinus'],
+      ['#btnScoreBPlus', 'Tambah skor tim kanan', 'scoreBPlus'],
+      ['#btnScoreBMinus', 'Kurangi skor tim kanan', 'scoreBMinus'],
+      ['#btnSwapAll', 'Tukar posisi tim beserta skornya', 'swapAll'],
+      ['#btnHideAllOverlays', 'Sembunyikan semua overlay sekaligus', 'hideAll'],
+      ['#btnShowMainOverlays', 'Tampilkan kembali overlay utama', 'showMain']
+    ];
+    for (const [sel, baseText, id] of tipMap) {
+      const el = document.querySelector(sel);
+      if (!el) continue;
+      const combo = getShortcutLabel(id);
+      el.title = combo && combo !== '—' ? `${baseText} (${combo})` : baseText;
+    }
+
+    // Dynamic clickable strip on Live Desk
+    const stripEl = document.getElementById('liveShortcutStrip');
+    if (stripEl) {
+      if (!enabled) {
+        stripEl.innerHTML = `<span class="muted">Shortcut keyboard sedang nonaktif.</span><button type="button" class="shortcut-chip is-config" data-open-shortcut-cfg="1">⚙ Aktifkan / Atur</button>`;
+      } else {
+        const chips = SHORTCUT_DEFS.filter((d) => d.strip && bindings[d.id]).map((d) => {
+          const combo = formatShortcutCombo(bindings[d.id], mode);
+          return `<button type="button" class="shortcut-chip" data-run-shortcut="${escapeHtml(d.id)}" title="${escapeHtml(d.desc)} (klik atau tekan ${escapeHtml(combo)})"><span class="kbd">${escapeHtml(combo)}</span><span>${escapeHtml(d.short)}</span></button>`;
+        });
+        chips.push(`<button type="button" class="shortcut-chip is-config" data-open-shortcut-cfg="1" title="Ubah tombol, mode kombinasi, atau matikan shortcut">⚙ Atur (${escapeHtml(mode === 'single' ? '1-Tombol' : mode === 'alt' ? 'Alt' : 'Ctrl+Shift')})</button>`);
+        stripEl.innerHTML = chips.join('');
+      }
+    }
+
+    // Dynamic guide modal grid
+    const guideGrid = document.getElementById('guideKbdGrid');
+    if (guideGrid) {
+      guideGrid.innerHTML = SHORTCUT_DEFS.map((d) => {
+        const combo = enabled ? formatShortcutCombo(bindings[d.id], mode) : 'OFF';
+        return `<div><span class="kbd">${escapeHtml(combo)}</span> ${escapeHtml(d.label)}</div>`;
+      }).join('');
+    }
+
+    // Setup -> Shortcut panel controls
+    const enabledToggle = document.getElementById('shortcutEnabledToggle');
+    const modeSel = document.getElementById('shortcutModeSelect');
+    const hintEl = document.getElementById('shortcutStatusHint');
+    if (enabledToggle) enabledToggle.checked = enabled;
+    if (modeSel) {
+      modeSel.value = mode;
+      syncCustomSelects(modeSel);
+    }
+    if (hintEl) {
+      hintEl.textContent = recordingShortcutId
+        ? `Sedang merekam "${SHORTCUT_DEFS.find((x) => x.id === recordingShortcutId)?.label || ''}" — tekan tombol yang diinginkan (Esc batal, Backspace kosongkan).`
+        : enabled
+        ? `Aktif (${modeName}) • Disimpan khusus di komputer ini.`
+        : 'Shortcut sedang dinonaktifkan.';
+    }
+
+    const container = document.getElementById('shortcutBindingsContainer');
+    if (container) {
+      container.innerHTML = SHORTCUT_GROUPS.map((g) => {
+        const rows = SHORTCUT_DEFS.filter((d) => d.group === g.id)
+          .map((d) => {
+            const isRec = recordingShortcutId === d.id;
+            const code = bindings[d.id] || '';
+            const label = isRec ? 'Tekan tombol...' : code ? formatShortcutCombo(code, mode) : 'Kosong';
+            return `
+              <div class="shortcut-row">
+                <div>
+                  <div class="shortcut-row-label">${escapeHtml(d.label)}</div>
+                  <div class="shortcut-row-sub">${escapeHtml(d.desc)}</div>
+                </div>
+                <div class="shortcut-row-controls">
+                  <button type="button" class="btn btn-xs" data-test-shortcut="${escapeHtml(d.id)}" title="Uji aksi ini sekarang">Uji</button>
+                  <button type="button" class="btn btn-xs shortcut-key-btn ${isRec ? 'is-recording' : ''} ${!code && !isRec ? 'is-unbound' : ''}" data-record-shortcut="${escapeHtml(d.id)}" title="Klik lalu tekan tombol baru">${escapeHtml(label)}</button>
+                </div>
+              </div>`;
+          })
+          .join('');
+        return `<div class="shortcut-group-card"><div class="guide-section-title">${escapeHtml(g.label)}</div>${rows}</div>`;
+      }).join('');
+    }
+  }
+
+  document.getElementById('btnRailShortcutConfig')?.addEventListener('click', openShortcutSettings);
+  document.getElementById('btnGuideCustomizeShortcuts')?.addEventListener('click', openShortcutSettings);
+  document.getElementById('liveShortcutStrip')?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-open-shortcut-cfg]')) {
+      openShortcutSettings();
+      return;
+    }
+    const chip = e.target.closest('[data-run-shortcut]');
+    if (chip) runShortcutAction(chip.dataset.runShortcut);
+  });
+  document.getElementById('shortcutEnabledToggle')?.addEventListener('change', (e) => {
+    shortcutConfig.enabled = e.target.checked;
+    saveShortcutConfig(shortcutConfig);
+    renderShortcutUi();
+    toast(shortcutConfig.enabled ? 'Shortcut keyboard diaktifkan' : 'Shortcut keyboard dinonaktifkan');
+  });
+  document.getElementById('shortcutModeSelect')?.addEventListener('change', (e) => {
+    shortcutConfig.mode = ['single', 'alt', 'ctrlshift'].includes(e.target.value) ? e.target.value : 'single';
+    recordingShortcutId = '';
+    saveShortcutConfig(shortcutConfig);
+    renderShortcutUi();
+    toast(`Mode shortcut: ${shortcutConfig.mode === 'single' ? '1 Tombol Langsung' : shortcutConfig.mode === 'alt' ? 'Alt + Tombol' : 'Ctrl + Shift + Tombol'}`);
+  });
+  document.getElementById('btnResetShortcuts')?.addEventListener('click', () => {
+    recordingShortcutId = '';
+    shortcutConfig = buildDefaultShortcutConfig();
+    saveShortcutConfig(shortcutConfig);
+    renderShortcutUi();
+    toast('Shortcut dikembalikan ke pengaturan default!');
+  });
+  document.getElementById('shortcutBindingsContainer')?.addEventListener('click', (e) => {
+    const testBtn = e.target.closest('[data-test-shortcut]');
+    if (testBtn) {
+      runShortcutAction(testBtn.dataset.testShortcut);
+      return;
+    }
+    const recBtn = e.target.closest('[data-record-shortcut]');
+    if (recBtn) {
+      const id = recBtn.dataset.recordShortcut;
+      recordingShortcutId = recordingShortcutId === id ? '' : id;
+      renderShortcutUi();
+    }
+  });
+
+  function isTypingTarget(el) {
+    if (!el || typeof el.closest !== 'function') return false;
+    const tag = (el.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return true;
+    if (el.isContentEditable) return true;
+    if (el.closest('.cs-wrap.open, .dtp-popover.open')) return true;
+    return false;
+  }
+
+  function handleShortcutEvent(e, fromPreviewIframe = false) {
+    // Rebind recording mode (only on top window)
+    if (!fromPreviewIframe && recordingShortcutId) {
+      if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+      if (e.preventDefault) e.preventDefault();
+      if (e.code === 'Escape' || e.key === 'Escape') {
+        recordingShortcutId = '';
+        renderShortcutUi();
+        return;
+      }
+      if (e.code === 'Backspace' || e.code === 'Delete') {
+        shortcutConfig.bindings[recordingShortcutId] = '';
+        recordingShortcutId = '';
+        saveShortcutConfig(shortcutConfig);
+        renderShortcutUi();
+        toast('Tombol shortcut dikosongkan');
+        return;
+      }
+      const nextCode = e.code || '';
+      if (!nextCode) return;
+      // If another action already uses this key, clear it to avoid hidden collisions
+      const dup = SHORTCUT_DEFS.find((d) => d.id !== recordingShortcutId && shortcutConfig.bindings[d.id] === nextCode);
+      if (dup) {
+        shortcutConfig.bindings[dup.id] = '';
+      }
+      shortcutConfig.bindings[recordingShortcutId] = nextCode;
+      const doneDef = SHORTCUT_DEFS.find((d) => d.id === recordingShortcutId);
+      recordingShortcutId = '';
+      saveShortcutConfig(shortcutConfig);
+      renderShortcutUi();
+      const label = formatShortcutCombo(nextCode, shortcutConfig.mode);
+      toast(
+        dup
+          ? `${doneDef?.label || 'Shortcut'} → ${label} (dipindah dari "${dup.label}")`
+          : `${doneDef?.label || 'Shortcut'} diatur ke ${label}`
+      );
+      return;
+    }
+
+    if (e.key === 'Escape' || e.code === 'Escape') {
       document.getElementById('guideModal')?.classList.remove('open');
       document.getElementById('qrModal')?.classList.remove('open');
       return;
     }
-    if (!e.altKey || e.ctrlKey || e.metaKey) return;
-    const key = e.key.toLowerCase();
-    if (key === '1') {
-      e.preventDefault();
-      api('/api/live/score', 'POST', { side: 'A', delta: 1 });
-    } else if (key === '2') {
-      e.preventDefault();
-      api('/api/live/score', 'POST', { side: 'B', delta: 1 });
-    } else if (key === 's') {
-      e.preventDefault();
-      api('/api/live/swap', 'POST', { includeScores: true });
-    } else if (key === 'h') {
-      e.preventDefault();
-      if (appState) api('/api/visibility', 'POST', { showScoreboard: !(appState.live.showScoreboard !== false) });
-    } else if (key === 'c') {
-      e.preventDefault();
-      if (appState) api('/api/visibility', 'POST', { showCasterBar: !(appState.live.showCasterBar !== false) });
-    } else if (key === 'l') {
-      e.preventDefault();
-      if (appState) api('/api/visibility', 'POST', { lowerThird: !appState.lowerThird.visible });
-    } else if (key === 't') {
-      e.preventDefault();
-      if (appState) api('/api/visibility', 'POST', { ticker: !appState.ticker.visible });
-    } else if (key === 'x') {
-      e.preventDefault();
-      api('/api/visibility', 'POST', { action: 'hide-all' });
-      toast('Semua overlay disembunyikan (Clean Feed)');
+
+    if (!shortcutConfig.enabled || e.repeat) return;
+    if (document.querySelector('.modal-backdrop.open')) return;
+    if (!fromPreviewIframe) {
+      if (isTypingTarget(document.activeElement)) return;
+      // Let Space / Enter activate focused buttons/links naturally
+      if ((e.code === 'Space' || e.key === ' ') && document.activeElement?.closest?.('button, a, label, summary, [role="button"]')) {
+        return;
+      }
     }
-  });
+
+    const mode = shortcutConfig.mode;
+    const alt = Boolean(e.altKey);
+    const ctrl = Boolean(e.ctrlKey);
+    const shift = Boolean(e.shiftKey);
+    const meta = Boolean(e.metaKey);
+
+    if (mode === 'single') {
+      if (alt || ctrl || meta || shift) return;
+    } else if (mode === 'alt') {
+      if (!alt || ctrl || meta) return;
+    } else if (mode === 'ctrlshift') {
+      if (!ctrl || !shift || alt || meta) return;
+    }
+
+    const code = e.code || '';
+    if (!code) return;
+    const matched = SHORTCUT_DEFS.find((d) => shortcutConfig.bindings[d.id] === code);
+    if (!matched) return;
+    if (e.preventDefault) e.preventDefault();
+    runShortcutAction(matched.id);
+  }
+
+  window.__obsHandleShortcutEvent = handleShortcutEvent;
+  window.addEventListener('keydown', (e) => handleShortcutEvent(e, false));
+  renderShortcutUi();
 }
 
 // =========================================================

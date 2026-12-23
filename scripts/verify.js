@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-iso1');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-keys1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-iso1');
+    assert.strictEqual(initState.serverVersion, '20261223-keys1');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -1242,6 +1242,36 @@ async function main() {
     assert.ok(uiWidgetsSrc.includes("'Desember'") && uiWidgetsSrc.includes("'Sen'"), 'Calendar picker must use Indonesian month & weekday names');
     assert.ok(uiWidgetsSrc.includes('24 JAM'), 'Time picker must enforce explicit 24-hour mode');
     console.log('[Verify] PASS: Indonesian DD MMM YYYY calendar & strict 24-hour time pickers verified');
+
+    // Verify customizable Studio Keyboard Shortcut system & preview iframe key forwarding
+    const scOverlayCommonJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'overlay-common.js'), 'utf8');
+    assert.ok(scOverlayCommonJs.includes('OBS_PREVIEW_KEYDOWN'), 'Preview iframe must forward keydown events to Admin');
+    const scAdminJsSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'admin.js'), 'utf8');
+    assert.ok(scAdminJsSrc.includes('SHORTCUT_STORAGE_KEY'), 'Shortcuts must persist per-PC in localStorage');
+    assert.ok(scAdminJsSrc.includes('e.code'), 'Shortcut handler must match physical e.code');
+    assert.ok(scAdminJsSrc.includes('OBS_PREVIEW_KEYDOWN'), 'Admin must listen for forwarded iframe shortcuts');
+    assert.ok(scAdminJsSrc.includes('isTypingTarget'), 'Shortcuts must ignore text inputs and dropdowns');
+    assert.ok(scAdminJsSrc.includes('toggleSponsor'), 'Shortcuts must include Sponsor toggle');
+    assert.ok(scAdminJsSrc.includes('timerToggle'), 'Shortcuts must include Waiting Timer Start/Pause');
+    assert.ok(scAdminJsSrc.includes('sceneIngame'), 'Shortcuts must include Master Switcher scene keys');
+    const scAdminHtmlSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'admin.html'), 'utf8');
+    assert.ok(scAdminHtmlSrc.includes('data-subtab="shortcuts"'), 'Setup tab must include Shortcut customizer subtab');
+    assert.ok(scAdminHtmlSrc.includes('id="liveShortcutStrip"'), 'Live Desk must use dynamic clickable shortcut strip');
+    // Guard against duplicate HTML IDs anywhere in admin.html
+    const seenHtmlIds = new Map();
+    const dupHtmlIds = [];
+    for (const m of scAdminHtmlSrc.matchAll(/\bid="([^"]+)"/g)) {
+      const id = m[1];
+      seenHtmlIds.set(id, (seenHtmlIds.get(id) || 0) + 1);
+      if (seenHtmlIds.get(id) === 2) dupHtmlIds.push(id);
+    }
+    assert.strictEqual(dupHtmlIds.length, 0, `Duplicate HTML IDs found in admin.html: ${dupHtmlIds.join(', ')}`);
+    assert.strictEqual(
+      (scAdminHtmlSrc.match(/data-subtab-pane="setup:shortcuts"/g) || []).length,
+      1,
+      'setup:shortcuts pane must exist exactly once'
+    );
+    console.log('[Verify] PASS: Customizable Studio Keyboard Shortcuts & preview iframe forwarding verified');
 
     console.log('[Verify] ALL CHECKS PASSED!');
   } finally {

@@ -359,7 +359,26 @@ code {
 .rail-kbd {
   font-family: ui-monospace, monospace;
   font-size: 10px;
-  opacity: 0.8;
+  opacity: 0.85;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: inherit;
+  border-radius: 5px;
+  padding: 2px 6px;
+  cursor: pointer;
+  margin-top: 3px;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.rail-kbd:hover {
+  border-color: var(--primary);
+  background: rgba(245, 158, 11, 0.14);
+  color: #fff;
+}
+
+.rail-kbd.is-off {
+  opacity: 0.55;
+  border-style: dashed;
 }
 
 /* Collapsed rail mode (user toggle or laptop auto) */
@@ -1438,9 +1457,146 @@ code {
   border-top: 1px solid var(--border);
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
-  font-size: 11px;
+  align-items: center;
+  gap: 5px 5px;
+  font-size: 10.5px;
   color: var(--text-muted);
+}
+
+.shortcut-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.shortcut-chip:hover {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.1);
+  color: #f8fafc;
+}
+
+.shortcut-chip.is-config {
+  margin-left: auto;
+  border-color: rgba(56, 189, 248, 0.35);
+  background: rgba(14, 165, 233, 0.09);
+  color: #bae6fd;
+}
+
+.shortcut-chip.is-config:hover {
+  border-color: rgba(56, 189, 248, 0.7);
+  background: rgba(14, 165, 233, 0.18);
+  color: #fff;
+}
+
+@keyframes hotkeyPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.85);
+    filter: brightness(1.22);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgba(245, 158, 11, 0);
+    filter: brightness(1);
+  }
+}
+
+.is-hotkey-flash {
+  animation: hotkeyPulse 0.45s ease-out;
+  border-color: var(--primary) !important;
+}
+
+.shortcut-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  margin-bottom: 12px;
+}
+
+.shortcut-groups-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.shortcut-group-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-deep);
+  padding: 10px 12px;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.shortcut-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.shortcut-row-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #e2e8f0;
+  line-height: 1.25;
+}
+
+.shortcut-row-sub {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.shortcut-row-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+
+.shortcut-key-btn {
+  min-width: 96px;
+  justify-content: center;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.shortcut-key-btn.is-recording {
+  border-color: var(--primary) !important;
+  background: rgba(245, 158, 11, 0.22) !important;
+  color: #fff !important;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.3);
+}
+
+.shortcut-key-btn.is-unbound {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+@media (max-width: 980px) {
+  .shortcut-groups-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .day-stepper {
