@@ -361,25 +361,25 @@
 }
 
 /* =========================================================
-   OPTIONAL STAGE BADGE (top-right, no outer frame)
+   OPTIONAL STAGE BADGE (top-right, flush with 84px card grid)
    ========================================================= */
 .roster-stage-pill {
   position: absolute;
-  top: 34px;
-  right: 52px;
+  top: 44px;
+  right: 84px;
   z-index: 15;
   display: none;
   align-items: center;
   gap: 12px;
-  padding: 8px 22px;
+  height: 58px;
+  padding: 0 24px;
   background: linear-gradient(90deg, var(--stage-bg), rgba(56, 41, 133, 0.94));
-  border: 2px solid var(--wing-border);
+  border: 1.5px solid var(--wing-border);
   clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 24px;
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: 0.04em;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #ffffff;
   opacity: 1;
@@ -400,13 +400,13 @@
   color: var(--stage-label-color);
 }
 
-/* ---------- TOP CENTER EMBLEM / CREST ---------- */
+/* ---------- TOP CENTER EMBLEM / CREST (clears P5/P1 cleanly!) ---------- */
 .roster-top-crest {
   position: absolute;
-  top: 44px;
+  top: 24px;
   left: 50%;
-  width: 204px;
-  height: 204px;
+  width: 170px;
+  height: 170px;
   transform: translate(-50%, 0) scale(1);
   z-index: 16;
   display: flex;
@@ -609,17 +609,17 @@
 
 .roster-center-bottom-badge {
   position: absolute;
-  top: 748px;
+  top: 726px;
   left: 50%;
   transform: translate(-50%, 0);
-  width: 260px;
-  height: 215px;
+  width: 184px;
+  height: 146px;
   z-index: 16;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.55));
   opacity: 1;
   transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.3s, opacity 0.32s ease 0.3s;
@@ -633,7 +633,7 @@
 
 .roster-game-tag {
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.16em;
   color: #fde047;
@@ -643,22 +643,26 @@
 
 .roster-center-bottom-badge img,
 .roster-center-bottom-badge svg {
-  max-width: 240px;
-  max-height: 165px;
+  max-width: 180px;
+  max-height: 120px;
   object-fit: contain;
   display: block;
 }
 
-/* ---------- TEAM NAME, SLANTED ACCENT BARS & BIG SCORE ---------- */
+/* ---------- SYMMETRICAL TEAM SCOREBOARD STRIP (facing center logo) ---------- */
 .roster-team-footer {
   position: absolute;
-  top: 742px;
-  width: 780px;
+  top: 746px;
+  width: 760px;
+  height: 98px;
   z-index: 14;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
+  display: grid;
+  align-items: stretch;
+  background: linear-gradient(145deg, rgba(16, 11, 30, 0.84) 0%, rgba(10, 7, 20, 0.92) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  overflow: hidden;
   opacity: 1;
   transform: translateY(0);
   transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.28s, opacity 0.34s ease 0.28s;
@@ -666,69 +670,96 @@
 
 .roster-team-footer.left {
   left: 84px;
+  grid-template-columns: minmax(0, 1fr) 114px;
+  border-bottom: 4px solid #38bdf8;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.2) 0%, rgba(14, 10, 28, 0.88) 56%, rgba(10, 7, 20, 0.95) 100%);
 }
 
 .roster-team-footer.right {
   right: 84px;
+  grid-template-columns: 114px minmax(0, 1fr);
+  border-bottom: 4px solid #fb4f6e;
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(270deg, rgba(229, 19, 126, 0.22) 0%, rgba(14, 10, 28, 0.88) 56%, rgba(10, 7, 20, 0.95) 100%);
+}
+
+.roster-canvas.hide-score .roster-team-footer {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .roster-canvas.is-hidden .roster-team-footer {
   opacity: 0;
-  transform: translateY(42px);
+  transform: translateY(36px);
   transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1) 0.02s, opacity 0.2s ease 0.02s;
 }
 
 .roster-team-name-wrap {
-  width: 746px;
-  max-width: 100%;
+  min-width: 0;
   display: flex;
-  justify-content: center;
+  align-items: center;
+  padding: 0 28px;
   overflow: hidden;
+}
+
+.roster-team-footer.left .roster-team-name-wrap {
+  justify-content: flex-end;
+}
+
+.roster-team-footer.right .roster-team-name-wrap {
+  justify-content: flex-start;
+}
+
+.roster-canvas.hide-score .roster-team-name-wrap {
+  justify-content: center;
 }
 
 .roster-team-name {
   display: inline-block;
   flex: 0 0 auto;
   font-family: var(--font-team-condensed);
-  font-size: 62px;
+  font-size: 54px;
   font-weight: 900;
+  font-style: italic;
   line-height: 1;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   color: #ffffff;
   text-transform: uppercase;
   white-space: nowrap;
-  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
-}
-
-.roster-accent-bars {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  margin-top: 2px;
-}
-
-.roster-accent-bar {
-  width: 68px;
-  height: 13px;
-  background: #ffffff;
-  transform: skewX(-28deg);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
-}
-
-.roster-team-footer.right .roster-accent-bar {
-  transform: skewX(28deg);
+  padding: 0 6px;
+  text-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
 }
 
 .roster-score-digit {
-  font-family: 'Plus Jakarta Sans', 'Chakra Petch', sans-serif;
-  font-size: 112px;
-  font-weight: 800;
-  line-height: 0.96;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 62px;
+  font-weight: 700;
+  line-height: 1;
   color: #ffffff;
-  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
-  margin-top: 4px;
+  background: rgba(255, 255, 255, 0.08);
   font-variant-numeric: tabular-nums;
+}
+
+.roster-team-footer.left .roster-score-digit {
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  padding-right: 10px;
+}
+
+.roster-team-footer.right .roster-score-digit {
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  padding-left: 10px;
+}
+
+.roster-score-digit.is-leading {
+  background: linear-gradient(135deg, var(--wing-border), #d98200);
+  color: #140a02;
+}
+
+.roster-score-digit.is-trailing {
+  color: rgba(255, 255, 255, 0.62);
 }
 
 .roster-canvas.hide-score .roster-score-digit {

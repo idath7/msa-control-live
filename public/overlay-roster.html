@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS 5v5 Roster / Line-Up VS Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-sp3" />
-  <link rel="stylesheet" href="/css/overlay-roster.css?v=20261223-sp3" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-roster1" />
+  <link rel="stylesheet" href="/css/overlay-roster.css?v=20261223-roster1" />
 </head>
 <body data-scene="roster">
   <div class="stage-1080" id="stage">
@@ -69,14 +69,10 @@
       <!-- RIGHT 5-PLAYER CARDS -->
       <div class="roster-cards-group roster-cards-right" id="rosterRightGrid"></div>
 
-      <!-- LEFT TEAM NAME, ACCENT BARS & SCORE -->
+      <!-- LEFT TEAM BAR & SCORE (facing center logo) -->
       <div class="roster-team-footer left">
         <div class="roster-team-name-wrap">
           <div class="roster-team-name" id="rosterNameA">SMPN 6 JEMBER</div>
-        </div>
-        <div class="roster-accent-bars">
-          <span class="roster-accent-bar"></span>
-          <span class="roster-accent-bar"></span>
         </div>
         <div class="roster-score-digit" id="rosterScoreA">0</div>
       </div>
@@ -84,16 +80,12 @@
       <!-- CENTER BOTTOM TOURNAMENT LOGO -->
       <div class="roster-center-bottom-badge" id="rosterBottomBadge"></div>
 
-      <!-- RIGHT TEAM NAME, ACCENT BARS & SCORE -->
+      <!-- RIGHT TEAM BAR & SCORE (mirrored, facing center logo) -->
       <div class="roster-team-footer right">
+        <div class="roster-score-digit" id="rosterScoreB">0</div>
         <div class="roster-team-name-wrap">
           <div class="roster-team-name" id="rosterNameB">SMPN 1 BALUNG</div>
         </div>
-        <div class="roster-accent-bars">
-          <span class="roster-accent-bar"></span>
-          <span class="roster-accent-bar"></span>
-        </div>
-        <div class="roster-score-digit" id="rosterScoreB">0</div>
       </div>
     </div>
   </div>
@@ -144,17 +136,18 @@
     let lastRightRosterKey = '';
 
     function fitRosterNames() {
+      const hideScore = document.getElementById('rosterCanvas')?.classList.contains('hide-score');
       autoFitSingleLine(document.getElementById('rosterNameA'), {
-        maxFontPx: 62,
-        minFontPx: 30,
-        minScaleX: 0.76,
-        origin: 'center center'
+        maxFontPx: 54,
+        minFontPx: 28,
+        minScaleX: 0.74,
+        origin: hideScore ? 'center center' : 'right center'
       });
       autoFitSingleLine(document.getElementById('rosterNameB'), {
-        maxFontPx: 62,
-        minFontPx: 30,
-        minScaleX: 0.76,
-        origin: 'center center'
+        maxFontPx: 54,
+        minFontPx: 28,
+        minScaleX: 0.74,
+        origin: hideScore ? 'center center' : 'left center'
       });
     }
 
@@ -305,10 +298,18 @@
       }
 
       // Team Names & Scores
+      const sA = Number(live.scoreA ?? 0);
+      const sB = Number(live.scoreB ?? 0);
       document.getElementById('rosterNameA').textContent = live.teamAName || 'TIM KIRI';
       document.getElementById('rosterNameB').textContent = live.teamBName || 'TIM KANAN';
-      document.getElementById('rosterScoreA').textContent = String(live.scoreA ?? 0);
-      document.getElementById('rosterScoreB').textContent = String(live.scoreB ?? 0);
+      const elSA = document.getElementById('rosterScoreA');
+      const elSB = document.getElementById('rosterScoreB');
+      elSA.textContent = String(sA);
+      elSB.textContent = String(sB);
+      elSA.classList.toggle('is-leading', sA > sB);
+      elSA.classList.toggle('is-trailing', sA < sB);
+      elSB.classList.toggle('is-leading', sB > sA);
+      elSB.classList.toggle('is-trailing', sB < sA);
 
       fitRosterNames();
       widgets.update(state, {

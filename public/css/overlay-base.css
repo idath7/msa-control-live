@@ -570,37 +570,56 @@ body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.
   height: 118px;
 }
 
-/* ---------- 3. ROSTER 5v5: Exact 84px outer edge matching 5-player photo strips ---------- */
+/* ---------- 3. ROSTER 5v5: Twin slanted top-header bar mirroring stage pill (keeps bottom score 100% symmetric!) ---------- */
 body[data-scene='roster'] .sponsor-layer {
-  width: 300px;
-  height: 116px;
-  border-radius: 10px;
-  background: rgba(11, 14, 28, 0.82);
-  border: 1.5px solid rgba(255, 255, 255, 0.18);
-  border-top: 3.5px solid var(--wing-border);
-}
-body[data-scene='roster'] .sponsor-layer.pos-top-left {
+  bottom: auto;
   top: 44px;
   left: 84px;
+  right: auto;
+  width: auto;
+  min-width: 240px;
+  max-width: 340px;
+  height: 58px;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 24px;
+  border-radius: 0;
+  background: linear-gradient(90deg, rgba(56, 41, 133, 0.94), var(--stage-bg));
+  border: 1.5px solid var(--wing-border);
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  transform: translateY(-16px);
+}
+body[data-scene='roster'] .sponsor-layer.visible {
+  transform: translateY(0);
+}
+body[data-scene='roster'] .sponsor-layer .sponsor-label {
+  margin-bottom: 0;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.85);
+  text-align: left;
+  flex: 0 0 auto;
+}
+body[data-scene='roster'] .sponsor-layer .sponsor-stage {
+  height: 44px;
+  flex: 0 1 auto;
+}
+body[data-scene='roster'] .sponsor-layer .sponsor-logo-img {
+  max-height: 42px;
+  max-width: 150px;
+}
+body[data-scene='roster'] .sponsor-layer .sponsor-name-fallback {
+  font-size: 28px;
+  font-style: italic;
 }
 body[data-scene='roster'] .sponsor-layer.pos-top-right {
-  top: 44px;
+  left: auto;
   right: 84px;
 }
 body[data-scene='roster'] .stage-1080.has-stage-pill .sponsor-layer.pos-top-right {
-  top: 100px;
-}
-body[data-scene='roster'] .sponsor-layer.pos-bottom-left {
-  bottom: 44px;
-  left: 84px;
-}
-body[data-scene='roster'] .sponsor-layer.pos-bottom-right {
-  bottom: 44px;
-  right: 84px;
-}
-body[data-scene='roster'] .ticker-layer.visible ~ .sponsor-layer.pos-bottom-left,
-body[data-scene='roster'] .ticker-layer.visible ~ .sponsor-layer.pos-bottom-right {
-  bottom: 62px;
+  top: 116px;
 }
 
 /* ---------- 4. WINNER: Matches Winner Score Recap Bar (76px grid) ---------- */
