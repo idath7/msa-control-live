@@ -1052,6 +1052,7 @@ export class SharedBroadcastWidgets {
     this.sponsorTimer = null;
     this.lastSponsorKey = '';
     this.lastTickerKey = '';
+    this.lastTickerStructureKey = '';
     this.ensureDom();
   }
 
@@ -1129,19 +1130,30 @@ export class SharedBroadcastWidgets {
     this.rootEl.classList.toggle('has-ticker', tickerVisible);
     this.rootEl.style.setProperty('--active-ticker-h', tickerVisible ? `${tkHeightMap[tkSize]}px` : '0px');
 
+    const tickerStructureKey = JSON.stringify({ count: items.length, speed: tk.speed, size: tkSize });
     const tickerKey = JSON.stringify({ items, speed: tk.speed, size: tkSize });
     if (tickerKey !== this.lastTickerKey) {
       this.lastTickerKey = tickerKey;
       const track = this.tickerEl.querySelector('[data-tk-track]');
-      const unitHtml = items
-        .map((txt) => `<span class="ticker-item">${escapeHtml(txt)}</span><span class="ticker-sep"></span>`)
-        .join('');
-      track.innerHTML = unitHtml + unitHtml;
-      const charPx = tkSize === 'large' ? 15 : tkSize === 'compact' ? 12 : 13.5;
-      const approxWidth = Math.max(1000, items.join('   ').length * charPx + items.length * 120);
-      const speed = Math.max(25, Math.min(200, Number(tk.speed) || 70));
-      const duration = Math.max(10, Math.round(approxWidth / speed));
-      track.style.setProperty('--ticker-duration', `${duration}s`);
+      const existingItems = track.querySelectorAll('.ticker-item');
+      if (tickerStructureKey === this.lastTickerStructureKey && existingItems.length === items.length * 2) {
+        // Update live score / text silently in-place so the marquee never jumps back to 0%
+        for (let i = 0; i < items.length; i++) {
+          existingItems[i].textContent = items[i];
+          existingItems[i + items.length].textContent = items[i];
+        }
+      } else {
+        this.lastTickerStructureKey = tickerStructureKey;
+        const unitHtml = items
+          .map((txt) => `<span class="ticker-item">${escapeHtml(txt)}</span><span class="ticker-sep"></span>`)
+          .join('');
+        track.innerHTML = unitHtml + unitHtml;
+        const charPx = tkSize === 'large' ? 15 : tkSize === 'compact' ? 12 : 13.5;
+        const approxWidth = Math.max(1000, items.join('   ').length * charPx + items.length * 120);
+        const speed = Math.max(25, Math.min(200, Number(tk.speed) || 70));
+        const duration = Math.max(10, Math.round(approxWidth / speed));
+        track.style.setProperty('--ticker-duration', `${duration}s`);
+      }
     }
 
     // 3. Sponsor Rotator

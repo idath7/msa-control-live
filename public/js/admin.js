@@ -7,11 +7,11 @@ import {
   formatScheduleDisplay,
   BROADCAST_THEME_PRESETS,
   buildAccentFillCss
-} from '/js/overlay-common.js?v=20261223-schedule1';
+} from '/js/overlay-common.js?v=20261223-quiet1';
 import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-cinema1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-schedule1';
+const EXPECTED_SERVER_VERSION = '20261223-quiet1';
 
 // Exact layers that actually render on each overlay (prevents irrelevant / confusing buttons)
 const ONAIR_CONTEXTS = {

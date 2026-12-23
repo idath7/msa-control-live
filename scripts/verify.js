@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-schedule1');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-quiet1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-schedule1');
+    assert.strictEqual(initState.serverVersion, '20261223-quiet1');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -1159,6 +1159,14 @@ async function main() {
     assert.ok(ctxEval.winner.buttons.includes('winner') && ctxEval.winner.buttons.includes('ticker'));
     assert.deepStrictEqual(ctxEval.blank.buttons, []);
     console.log('[Verify] PASS: Context-aware per-overlay Kontrol On-Air matrix verified');
+
+    // 8e. Verify score updates never replay dock swap animation, ticker rebuild, or score-flash reflow
+    const waitingHtmlSrc = fs.readFileSync(path.join(__dirname, '..', 'public/overlay-waiting.html'), 'utf8');
+    const ingameHtmlSrc = fs.readFileSync(path.join(__dirname, '..', 'public/overlay-ingame.html'), 'utf8');
+    assert.ok(waitingHtmlSrc.includes('nextCardsStructureKey'), 'Waiting dock must key swap animation on structure only');
+    assert.ok(!ingameHtmlSrc.includes('targetRibbon.offsetWidth'), 'In-Game must not force score-flash reflow on score update');
+    assert.ok(commonJsSrc.includes('lastTickerStructureKey'), 'Ticker must update live score text in-place without jumping');
+    console.log('[Verify] PASS: Silent in-place score updates (no dock replay, no ticker jump, no score-flash reflow)');
 
     console.log('[Verify] ALL CHECKS PASSED!');
   } finally {

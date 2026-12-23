@@ -290,7 +290,7 @@
       resolveTeamById,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-cinema1';
+    } from '/js/overlay-common.js?v=20261223-quiet1';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -874,20 +874,9 @@
       document.getElementById('scoreNumA').textContent = String(scoreA);
       document.getElementById('scoreNumB').textContent = String(scoreB);
 
-      // Flash animation on new score
-      if (live.lastScoreEvent && live.lastScoreEvent.ts && live.lastScoreEvent.ts !== lastScoreTs) {
+      // Keep score updates clean & instant (no flash/reflow animation on score change)
+      if (live.lastScoreEvent && live.lastScoreEvent.ts) {
         lastScoreTs = live.lastScoreEvent.ts;
-        const targetRibbon =
-          live.lastScoreEvent.side === 'A'
-            ? document.getElementById('ribbonLeft')
-            : live.lastScoreEvent.side === 'B'
-            ? document.getElementById('ribbonRight')
-            : null;
-        if (targetRibbon) {
-          targetRibbon.classList.remove('score-flash');
-          void targetRibbon.offsetWidth;
-          targetRibbon.classList.add('score-flash');
-        }
       }
 
       // Event top-right box

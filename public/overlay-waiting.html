@@ -153,7 +153,7 @@
       formatScheduleDisplay,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-schedule1';
+    } from '/js/overlay-common.js?v=20261223-quiet1';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -224,7 +224,8 @@
     let clockOffsetMs = 0;
     let isMasterActive = true;
     let lastSceneShown = null;
-    let lastDockCardsKey = '';
+    let lastDockCardsStructureKey = '';
+    let lastDockCardsContentKey = '';
 
     const isPreviewMode = new URLSearchParams(window.location.search).get('preview') === '1';
 
@@ -475,6 +476,7 @@
 
       const maxDockCards = Math.max(1, Math.min(4, Number(waiting.dockMaxCards) || 3));
       const cardsHtml = [];
+      const cardIds = [];
       const promoSlotCount = waiting.dockPromoEnabled ? 1 : 0;
       const showDockNext = waiting.showNextMatch !== false;
       const showDockQueue = waiting.showQueue !== false;
@@ -516,6 +518,7 @@
         dockNameMode === 'full' && (dockSponsorRight || dockSponsorLeft ? expectedTotalCards <= 1 : expectedTotalCards <= 2);
 
       if (waiting.dockPromoEnabled) {
+        cardIds.push('promo');
         const promoLabel = typeof waiting.dockPromoLabel === 'string' ? waiting.dockPromoLabel.trim() : 'SEGMEN KHUSUS';
         const promoTime = formatScheduleDisplay({
           date: waiting.dockPromoDate,
@@ -641,6 +644,7 @@
       }
 
       if (useFallbackLiveCard) {
+        cardIds.push(`live-fallback:${live.currentMatchId || 'manual'}`);
         const nameA = (live.teamAName || 'TIM A').toUpperCase();
         const nameB = (live.teamBName || 'TIM B').toUpperCase();
         const shortA = (teamA?.shortName || nameA.slice(0, 6)).toUpperCase();
@@ -666,6 +670,7 @@
         );
       }
       for (const m of [...dockMatches, ...recapMatches]) {
+        cardIds.push(m.id || `${m.teamAId}-${m.teamBId}`);
         const tA = resolveTeamById(state, m.teamAId);
         const tB = resolveTeamById(state, m.teamBId);
         const nameA = (tA?.name || 'TBA').toUpperCase();
@@ -702,23 +707,75 @@
       }
 
       const dockCardsRow = document.getElementById('dockCardsRow');
-      const nextCardsKey = JSON.stringify({
-        len: cardsHtml.length,
+      const nextCardsStructureKey = JSON.stringify({
+        cardIds,
         dockNameMode,
         promo: Boolean(waiting.dockPromoEnabled),
         maxDockCards,
-        html: cardsHtml.join('')
+        wide: useWideHorizontalFull
       });
+      const nextCardsContentKey = cardsHtml.join('');
       dockCardsRow.className = `dock-cards-row count-${cardsHtml.length}`;
       dockCardsRow.style.display = cardsHtml.length > 0 ? 'flex' : 'none';
-      if (nextCardsKey !== lastDockCardsKey) {
-        const shouldAnimateSwap = lastDockCardsKey !== '';
-        lastDockCardsKey = nextCardsKey;
-        dockCardsRow.innerHTML = cardsHtml.join('');
+      if (nextCardsStructureKey !== lastDockCardsStructureKey) {
+        const shouldAnimateSwap = lastDockCardsStructureKey !== '';
+        lastDockCardsStructureKey = nextCardsStructureKey;
+        lastDockCardsContentKey = nextCardsContentKey;
+        dockCardsRow.innerHTML = nextCardsContentKey;
         if (shouldAnimateSwap) {
           dockCardsRow.classList.remove('is-swapping');
           void dockCardsRow.offsetWidth;
           dockCardsRow.classList.add('is-swapping');
+        }
+      } else if (nextCardsContentKey !== lastDockCardsContentKey) {
+        // Silent in-place patch on score/text changes — zero card rebuild, zero animation replay!
+        lastDockCardsContentKey = nextCardsContentKey;
+        const tpl = document.createElement('template');
+        tpl.innerHTML = nextCardsContentKey;
+        const oldCards = dockCardsRow.querySelectorAll('.dock-card');
+        const newCards = tpl.content.querySelectorAll('.dock-card');
+        let canPatch = oldCards.length === newCards.length;
+        if (canPatch) {
+          for (let i = 0; i < oldCards.length; i++) {
+            const oldHead = oldCards[i].querySelector('.dock-card-head');
+            const newHead = newCards[i].querySelector('.dock-card-head');
+            if (Boolean(oldHead) !== Boolean(newHead)) {
+              canPatch = false;
+              break;
+            }
+          }
+        }
+        if (canPatch) {
+          for (let i = 0; i < oldCards.length; i++) {
+            oldCards[i].classList.toggle('is-live', newCards[i].classList.contains('is-live'));
+            const oldScores = oldCards[i].querySelectorAll('.dock-ribbon-score span, .dock-score-num');
+            const newScores = newCards[i].querySelectorAll('.dock-ribbon-score span, .dock-score-num');
+            for (let j = 0; j < oldScores.length && j < newScores.length; j++) {
+              if (oldScores[j].textContent !== newScores[j].textContent) {
+                oldScores[j].textContent = newScores[j].textContent;
+              }
+            }
+            const oldHead = oldCards[i].querySelector('.dock-card-head');
+            const newHead = newCards[i].querySelector('.dock-card-head');
+            if (oldHead && newHead && oldHead.innerHTML !== newHead.innerHTML) {
+              oldHead.innerHTML = newHead.innerHTML;
+            }
+            const oldPromo = oldCards[i].querySelector('.dock-promo-body');
+            const newPromo = newCards[i].querySelector('.dock-promo-body');
+            if (oldPromo && newPromo && oldPromo.innerHTML !== newPromo.innerHTML) {
+              oldPromo.innerHTML = newPromo.innerHTML;
+            }
+            const oldNames = oldCards[i].querySelectorAll('.dock-team-fullname, .dock-tag-name');
+            const newNames = newCards[i].querySelectorAll('.dock-team-fullname, .dock-tag-name');
+            for (let j = 0; j < oldNames.length && j < newNames.length; j++) {
+              if (oldNames[j].textContent !== newNames[j].textContent) {
+                oldNames[j].textContent = newNames[j].textContent;
+              }
+            }
+          }
+        } else {
+          dockCardsRow.classList.remove('is-swapping');
+          dockCardsRow.innerHTML = nextCardsContentKey;
         }
       }
 
