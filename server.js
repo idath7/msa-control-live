@@ -30,7 +30,7 @@ const {
   tickIngameHud
 } = require('./src/ingameHudEngine');
 
-const SERVER_VERSION = '20261223-quiet1';
+const SERVER_VERSION = '20261223-idsched1';
 
 const PORT = Number(process.env.PORT) || 3456;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -1540,7 +1540,23 @@ async function handleApi(req, res, parsedUrl) {
     const state = store.mutate((s) => {
       const m = s.matches.find((x) => x.id === id);
       if (!m) throw new Error('Match tidak ditemukan');
+      const isPortalSynced = Boolean(m.externalId);
       const patch = { ...body };
+      delete patch.externalId;
+      delete patch.id;
+
+      if (isPortalSynced) {
+        if (patch.teamAId !== undefined && patch.teamAId !== m.teamAId) {
+          throw new Error('Match ini terhubung ke Bagan Portal (Mode Database). Ganti tim hanya dari Portal Turnamen lalu klik Pull Data.');
+        }
+        if (patch.teamBId !== undefined && patch.teamBId !== m.teamBId) {
+          throw new Error('Match ini terhubung ke Bagan Portal (Mode Database). Ganti tim hanya dari Portal Turnamen lalu klik Pull Data.');
+        }
+        if (patch.bestOf !== undefined && Number(patch.bestOf) !== Number(m.bestOf)) {
+          throw new Error('Format BO pada match Mode Database mengikuti Bagan Portal Turnamen.');
+        }
+      }
+
       if (patch.bestOf !== undefined) {
         patch.bestOf = [1, 3, 5].includes(Number(patch.bestOf)) ? Number(patch.bestOf) : m.bestOf || 3;
       }

@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-quiet1');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-idsched1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-quiet1');
+    assert.strictEqual(initState.serverVersion, '20261223-idsched1');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -894,6 +894,35 @@ async function main() {
       assert.strictEqual(pulledTeamA.roster[0].name, 'KIBO');
       assert.strictEqual(pulledTeamA.roster[0].photoUrl, 'http://portal.local/uploads/players/p1.webp');
 
+      // Mode Database lock test: Portal-linked match must reject changing teamAId/teamBId/bestOf, allow date/time/notes
+      const portalMatch = pullRes.matches.find((m) => m.externalId === 'ext-match-1');
+      assert.ok(portalMatch, 'Expected Portal-synced match ext-match-1');
+      const altTeam = pullRes.teams.find((t) => t.id !== portalMatch.teamAId && t.id !== portalMatch.teamBId);
+      assert.ok(altTeam, 'Expected alternate team for lock test');
+      const blockTeamRes = await fetch(`${base}/api/matches/${encodeURIComponent(portalMatch.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ teamAId: altTeam.id })
+      });
+      assert.strictEqual(blockTeamRes.status, 400, 'Mode Database must reject changing teamAId on Portal-synced match');
+      const blockBoRes = await fetch(`${base}/api/matches/${encodeURIComponent(portalMatch.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bestOf: portalMatch.bestOf === 3 ? 5 : 3 })
+      });
+      assert.strictEqual(blockBoRes.status, 400, 'Mode Database must reject changing bestOf on Portal-synced match');
+      const allowSchedRes = await fetch(`${base}/api/matches/${encodeURIComponent(portalMatch.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scheduledDate: '2026-12-29', scheduledTime: '19:45', notes: 'Reschedule waktu' })
+      });
+      assert.strictEqual(allowSchedRes.status, 200, 'Mode Database must allow editing date/time/notes');
+      const updatedPM = (await allowSchedRes.json()).matches.find((m) => m.id === portalMatch.id);
+      assert.strictEqual(updatedPM.scheduledDate, '2026-12-29');
+      assert.strictEqual(updatedPM.scheduledTime, '19:45');
+      assert.strictEqual(updatedPM.teamAId, portalMatch.teamAId);
+      console.log('[Verify] PASS: Mode Database locks teams/BO on Portal matches & allows date/time reschedule');
+
       await fetch(`${base}/api/live/score`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1167,6 +1196,13 @@ async function main() {
     assert.ok(!ingameHtmlSrc.includes('targetRibbon.offsetWidth'), 'In-Game must not force score-flash reflow on score update');
     assert.ok(commonJsSrc.includes('lastTickerStructureKey'), 'Ticker must update live score text in-place without jumping');
     console.log('[Verify] PASS: Silent in-place score updates (no dock replay, no ticker jump, no score-flash reflow)');
+
+    // 8f. Verify Indonesian DD MMM YYYY & strict 24-hour time pickers
+    const uiWidgetsSrc = fs.readFileSync(path.join(__dirname, '..', 'public/js/ui-widgets.js'), 'utf8');
+    assert.ok(uiWidgetsSrc.includes('initIndonesianDateTimePickers'), 'Missing Indonesian 24h picker initializer');
+    assert.ok(uiWidgetsSrc.includes("'Desember'") && uiWidgetsSrc.includes("'Sen'"), 'Calendar picker must use Indonesian month & weekday names');
+    assert.ok(uiWidgetsSrc.includes('24 JAM'), 'Time picker must enforce explicit 24-hour mode');
+    console.log('[Verify] PASS: Indonesian DD MMM YYYY calendar & strict 24-hour time pickers verified');
 
     console.log('[Verify] ALL CHECKS PASSED!');
   } finally {

@@ -8,10 +8,17 @@ import {
   BROADCAST_THEME_PRESETS,
   buildAccentFillCss
 } from '/js/overlay-common.js?v=20261223-quiet1';
-import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-cinema1';
+import {
+  obsConfirm,
+  obsPrompt,
+  initCustomSelects,
+  syncCustomSelects,
+  initIndonesianDateTimePickers,
+  syncDateTimePickers
+} from '/js/ui-widgets.js?v=20261223-idsched1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-quiet1';
+const EXPECTED_SERVER_VERSION = '20261223-idsched1';
 
 // Exact layers that actually render on each overlay (prevents irrelevant / confusing buttons)
 const ONAIR_CONTEXTS = {
@@ -421,6 +428,7 @@ function setInputSafe(id, value) {
   } else {
     el.value = value ?? '';
     if (el.tagName === 'SELECT') syncCustomSelects(el);
+    else if (el.type === 'date' || el.type === 'time') syncDateTimePickers(el);
   }
 }
 
@@ -881,10 +889,20 @@ function renderMatchesTab() {
   }
 
   const dockTz = (appState.waiting?.dockTimezone || '').trim();
+  const hasPortalMatches = (appState.matches || []).some((m) => Boolean(m.externalId));
+  const modeBadgeEl = document.getElementById('matchesModeBadge');
+  if (modeBadgeEl) {
+    modeBadgeEl.textContent = hasPortalMatches ? '🔗 Mode Database (Portal)' : '✎ Mode Bebas (Lokal)';
+    modeBadgeEl.className = `badge ${hasPortalMatches ? 'badge-portal' : 'badge-free'}`;
+    modeBadgeEl.title = hasPortalMatches
+      ? 'Match dari Portal Turnamen mengunci tim & format BO agar sinkron dengan bagan.'
+      : 'Seluruh match lokal OBS bebas diedit tim, waktu, format & skornya.';
+  }
   container.innerHTML = list
     .map((m) => {
       const a = teamById(m.teamAId);
       const b = teamById(m.teamBId);
+      const isPortal = Boolean(m.externalId);
       const badgeCls =
         m.status === 'live' ? 'badge-live' : m.status === 'finished' ? 'badge-finished' : 'badge-upcoming';
       const schedLabel = formatScheduleDisplay({
@@ -898,6 +916,7 @@ function renderMatchesTab() {
         <div style="flex:1; min-width:220px;">
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:5px;">
             <span class="badge ${badgeCls}">${escapeHtml(m.status)}</span>
+            ${isPortal ? '<span class="badge badge-portal" title="Sinkron dengan Bagan Portal — tim dikunci">PORTAL</span>' : ''}
             <span class="muted">Hari ${m.day || 1} • ${escapeHtml(m.stage || '')} • BO${m.bestOf || 3}${schedLabel ? ` • ${escapeHtml(schedLabel)}` : ''}</span>
           </div>
           <div style="font-size:15px; font-weight:800;">
@@ -909,7 +928,7 @@ function renderMatchesTab() {
         </div>
         <div class="btn-row">
           <button class="btn btn-sm btn-primary" data-load-match="${escapeHtml(m.id)}">▶ Load Live</button>
-          <button class="btn btn-sm" data-edit-match="${escapeHtml(m.id)}" title="Edit jadwal, tanggal, jam, tim, status &amp; skor">✏️ Edit</button>
+          <button class="btn btn-sm" data-edit-match="${escapeHtml(m.id)}" title="${isPortal ? 'Edit tanggal &amp; jam saja (tim terkunci — Mode Database Portal)' : 'Edit jadwal, waktu, tim &amp; skor (Mode Bebas)'}">${isPortal ? '🕒 Jadwal' : '✏️ Edit'}</button>
           <button class="btn btn-sm" data-move-match="${escapeHtml(m.id)}" data-dir="-1" title="Naikkan urutan">↑</button>
           <button class="btn btn-sm" data-move-match="${escapeHtml(m.id)}" data-dir="1" title="Turunkan urutan">↓</button>
           <button class="btn btn-sm btn-danger" data-del-match="${escapeHtml(m.id)}" title="Hapus">🗑</button>
@@ -3115,7 +3134,26 @@ function bindEvents() {
   function openMatchEditModal(matchId) {
     const m = (appState?.matches || []).find((x) => x.id === matchId);
     if (!m || !matchEditModal) return;
+    const isPortal = Boolean(m.externalId);
     document.getElementById('editMatchId').value = m.id;
+    document.getElementById('editMatchModalTitle').textContent = isPortal
+      ? '🕒 Edit Waktu & Jadwal (Mode Database)'
+      : '✏️ Edit Jadwal Pertandingan (Mode Bebas)';
+    document.getElementById('editMatchModalSubtitle').textContent = isPortal
+      ? 'Match terhubung ke Bagan Portal — hanya waktu, tanggal, hari, babak & catatan yang dapat diubah di sini.'
+      : 'Match lokal OBS — bebas mengubah waktu, tanggal, tim, format, status & skor.';
+    const banner = document.getElementById('editMatchModeBanner');
+    banner.className = `match-mode-banner ${isPortal ? 'is-portal' : 'is-free'}`;
+    banner.innerHTML = isPortal
+      ? '🔗 <b>Mode Database (Sinkron Bagan Portal)</b> — Tim &amp; format BO dikunci supaya tidak bentrok dengan bagan resmi. Jika ingin mengganti tim, ubah langsung di <b>Portal Turnamen</b> lalu klik <b>Pull Data</b>.'
+      : '✎ <b>Mode Bebas (Match Lokal OBS)</b> — Pertandingan ini tidak terikat bagan Portal sehingga tim, format, status, skor, dan jadwal bebas diubah.';
+
+    const teamsBox = document.getElementById('editMatchTeamsBox');
+    teamsBox.classList.toggle('edit-locked-box', isPortal);
+    document.getElementById('editMatchTeamsLabel').textContent = isPortal
+      ? '🔒 Data Tim & Format (Dikunci — Sinkron Bagan Portal)'
+      : 'Data Tim & Hasil (Mode Bebas)';
+
     setSelectOptionsSafe('editMatchTeamA', renderTeamSelectOptions(m.teamAId, false));
     setSelectOptionsSafe('editMatchTeamB', renderTeamSelectOptions(m.teamBId, false));
     setInputSafe('editMatchStatus', m.status || 'upcoming');
@@ -3127,6 +3165,14 @@ function bindEvents() {
     setInputSafe('editMatchScoreA', Number(m.scoreA) || 0);
     setInputSafe('editMatchScoreB', Number(m.scoreB) || 0);
     setInputSafe('editMatchNotes', m.notes || '');
+
+    ['editMatchTeamA', 'editMatchTeamB', 'editMatchBo', 'editMatchStatus', 'editMatchScoreA', 'editMatchScoreB'].forEach((fid) => {
+      const el = document.getElementById(fid);
+      if (!el) return;
+      el.disabled = isPortal;
+      if (el.tagName === 'SELECT') syncCustomSelects(el);
+    });
+    matchEditModal.dataset.isPortal = isPortal ? '1' : '0';
     matchEditModal.classList.add('open');
   }
   document.getElementById('btnCloseMatchEditModal').onclick = closeMatchEditModal;
@@ -3141,21 +3187,25 @@ function bindEvents() {
     e.preventDefault();
     const id = document.getElementById('editMatchId').value;
     if (!id) return;
-    await api(`/api/matches/${encodeURIComponent(id)}`, 'PATCH', {
-      teamAId: document.getElementById('editMatchTeamA').value,
-      teamBId: document.getElementById('editMatchTeamB').value,
-      status: document.getElementById('editMatchStatus').value,
-      bestOf: Number(document.getElementById('editMatchBo').value) || 3,
+    const isPortal = matchEditModal.dataset.isPortal === '1';
+    const payload = {
       day: Number(document.getElementById('editMatchDay').value) || 1,
       scheduledDate: document.getElementById('editMatchDate').value || '',
       scheduledTime: document.getElementById('editMatchTime').value.trim(),
       stage: document.getElementById('editMatchStage').value.trim(),
-      scoreA: Number(document.getElementById('editMatchScoreA').value) || 0,
-      scoreB: Number(document.getElementById('editMatchScoreB').value) || 0,
       notes: document.getElementById('editMatchNotes').value.trim()
-    });
+    };
+    if (!isPortal) {
+      payload.teamAId = document.getElementById('editMatchTeamA').value;
+      payload.teamBId = document.getElementById('editMatchTeamB').value;
+      payload.status = document.getElementById('editMatchStatus').value;
+      payload.bestOf = Number(document.getElementById('editMatchBo').value) || 3;
+      payload.scoreA = Number(document.getElementById('editMatchScoreA').value) || 0;
+      payload.scoreB = Number(document.getElementById('editMatchScoreB').value) || 0;
+    }
+    await api(`/api/matches/${encodeURIComponent(id)}`, 'PATCH', payload);
     closeMatchEditModal();
-    toast('Jadwal pertandingan diperbarui!');
+    toast(isPortal ? 'Waktu & jadwal match diperbarui (tim tetap sinkron Portal)!' : 'Jadwal pertandingan diperbarui!');
   });
   document.getElementById('btnDeleteMatchFromModal').onclick = async () => {
     const id = document.getElementById('editMatchId').value;
@@ -4995,6 +5045,7 @@ if (window.location.protocol === 'file:') {
   if (warn) warn.style.display = 'block';
 }
 initCustomSelects();
+initIndonesianDateTimePickers();
 bindEvents();
 connectRealtime();
 loadNetworkInfo();

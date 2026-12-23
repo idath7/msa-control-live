@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA Control Desk — Broadcast Console</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-quiet1" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-idsched1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -770,7 +770,7 @@
                           <input type="date" class="input" id="waitDockPromoDate" />
                         </div>
                         <div class="field">
-                          <label>Jam (Opsional)</label>
+                          <label>Jam — 24 Jam (Opsional)</label>
                           <input type="time" class="input" id="waitDockPromoTime" step="60" />
                         </div>
                         <div class="field" style="grid-column: 1 / -1;">
@@ -1709,7 +1709,10 @@ Content-Type: application/json
           <div class="grid-matches-full">
             <div class="card">
               <div class="card-head">
-                <div class="card-title">📋 Antrian &amp; Riwayat Match</div>
+                <div class="card-title" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span>📋 Antrian &amp; Riwayat Match</span>
+                  <span class="badge badge-free" id="matchesModeBadge">Mode Bebas</span>
+                </div>
                 <div class="btn-row">
                   <select class="select" id="matchFilterSelect" style="width:auto; padding:6px 10px;">
                     <option value="all">Semua Status</option>
@@ -1785,7 +1788,7 @@ Content-Type: application/json
                         <input type="date" class="input" id="bulkMatchDate" />
                       </div>
                       <div class="field">
-                        <label>Jam Mulai (Opsional)</label>
+                        <label>Jam Mulai — 24 Jam (Opsional)</label>
                         <input type="time" class="input" id="bulkMatchStartTime" step="60" />
                       </div>
                       <div class="field">
@@ -1837,7 +1840,7 @@ Content-Type: application/json
                         <input type="date" class="input" id="newMatchDate" />
                       </div>
                       <div class="field">
-                        <label>Jam (Opsional)</label>
+                        <label>Jam — 24 Jam (Opsional)</label>
                         <input type="time" class="input" id="newMatchTime" step="60" />
                       </div>
                     </div>
@@ -2474,76 +2477,83 @@ Content-Type: application/json
     </div>
   </div>
 
-  <!-- EDIT MATCH SCHEDULE MODAL -->
+  <!-- EDIT MATCH SCHEDULE MODAL (Mode Database locks teams; Mode Bebas allows full edit) -->
   <div class="modal-backdrop" id="matchEditModal">
     <div class="modal-card modal-wide" style="max-width:640px;">
       <div class="card-head">
         <div>
-          <div class="card-title">✏️ Edit Jadwal Pertandingan</div>
-          <div class="muted" style="font-size:12px;">Ubah tim, tanggal, jam, babak, format seri, status, skor, atau catatan match.</div>
+          <div class="card-title" id="editMatchModalTitle">✏️ Edit Jadwal Pertandingan</div>
+          <div class="muted" style="font-size:12px;" id="editMatchModalSubtitle">Atur tanggal, jam (24 jam), hari, babak, dan catatan pertandingan.</div>
         </div>
         <button type="button" class="btn btn-sm" id="btnCloseMatchEditModal">Tutup</button>
       </div>
+      <div class="match-mode-banner is-free" id="editMatchModeBanner"></div>
       <form id="editMatchForm" class="stack" style="gap:12px;">
         <input type="hidden" id="editMatchId" />
-        <div class="form-grid-2">
-          <div class="field">
-            <label>Tim Kiri (Blue Side)</label>
-            <select class="select" id="editMatchTeamA" required></select>
+        <div>
+          <div class="edit-section-label">Waktu &amp; Jadwal (24 Jam • Format Indonesia)</div>
+          <div class="form-grid-3">
+            <div class="field">
+              <label>Tanggal</label>
+              <input type="date" class="input" id="editMatchDate" />
+            </div>
+            <div class="field">
+              <label>Jam (24 Jam)</label>
+              <input type="time" class="input" id="editMatchTime" step="60" />
+            </div>
+            <div class="field">
+              <label>Hari Ke-</label>
+              <input type="number" class="input" id="editMatchDay" min="1" />
+            </div>
           </div>
-          <div class="field">
-            <label>Tim Kanan (Red Side)</label>
-            <select class="select" id="editMatchTeamB" required></select>
-          </div>
-        </div>
-        <div class="form-grid-3">
-          <div class="field">
-            <label>Status</label>
-            <select class="select" id="editMatchStatus">
-              <option value="upcoming">Upcoming (Terjadwal)</option>
-              <option value="live">Live (Berlangsung)</option>
-              <option value="finished">Finished (Selesai)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Format</label>
-            <select class="select" id="editMatchBo">
-              <option value="1">BO1</option>
-              <option value="3">BO3</option>
-              <option value="5">BO5</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Hari Ke-</label>
-            <input type="number" class="input" id="editMatchDay" min="1" />
+          <div class="form-grid-2" style="margin-top:10px;">
+            <div class="field">
+              <label>Babak / Stage</label>
+              <input type="text" class="input" id="editMatchStage" placeholder="8 BESAR" />
+            </div>
+            <div class="field">
+              <label>Catatan</label>
+              <input type="text" class="input" id="editMatchNotes" placeholder="Opsional" />
+            </div>
           </div>
         </div>
-        <div class="form-grid-3">
-          <div class="field">
-            <label>Tanggal</label>
-            <input type="date" class="input" id="editMatchDate" />
+        <div id="editMatchTeamsBox">
+          <div class="edit-section-label" id="editMatchTeamsLabel">Data Tim &amp; Hasil (Mode Bebas)</div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Tim Kiri (Blue Side)</label>
+              <select class="select" id="editMatchTeamA" required></select>
+            </div>
+            <div class="field">
+              <label>Tim Kanan (Red Side)</label>
+              <select class="select" id="editMatchTeamB" required></select>
+            </div>
           </div>
-          <div class="field">
-            <label>Jam (Zona Waktu Dock)</label>
-            <input type="time" class="input" id="editMatchTime" step="60" />
-          </div>
-          <div class="field">
-            <label>Babak / Stage</label>
-            <input type="text" class="input" id="editMatchStage" placeholder="8 BESAR" />
-          </div>
-        </div>
-        <div class="form-grid-3">
-          <div class="field">
-            <label>Skor Kiri</label>
-            <input type="number" class="input" id="editMatchScoreA" min="0" max="5" />
-          </div>
-          <div class="field">
-            <label>Skor Kanan</label>
-            <input type="number" class="input" id="editMatchScoreB" min="0" max="5" />
-          </div>
-          <div class="field">
-            <label>Catatan</label>
-            <input type="text" class="input" id="editMatchNotes" placeholder="Opsional" />
+          <div class="form-grid-4" style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; margin-top:10px;">
+            <div class="field">
+              <label>Status</label>
+              <select class="select" id="editMatchStatus">
+                <option value="upcoming">Upcoming</option>
+                <option value="live">Live</option>
+                <option value="finished">Finished</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Format</label>
+              <select class="select" id="editMatchBo">
+                <option value="1">BO1</option>
+                <option value="3">BO3</option>
+                <option value="5">BO5</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Skor Kiri</label>
+              <input type="number" class="input" id="editMatchScoreA" min="0" max="5" />
+            </div>
+            <div class="field">
+              <label>Skor Kanan</label>
+              <input type="number" class="input" id="editMatchScoreB" min="0" max="5" />
+            </div>
           </div>
         </div>
         <div class="btn-row" style="justify-content:space-between; margin-top:4px; padding-top:12px; border-top:1px solid var(--border);">
@@ -2560,6 +2570,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-quiet1"></script>
+  <script type="module" src="/js/admin.js?v=20261223-idsched1"></script>
 </body>
 </html>
