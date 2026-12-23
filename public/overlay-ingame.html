@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS In-Game Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-desk1" />
-  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261223-desk1" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-font1" />
+  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261223-font1" />
 </head>
 <body data-scene="ingame">
   <div class="stage-1080" id="stage">
@@ -282,6 +282,7 @@
       fitStageToViewport,
       applyTheme,
       autoFitSingleLine,
+      autoFitUniformGroup,
       onFontsReady,
       connectOverlayState,
       getCenterBadgeSvg,
@@ -289,7 +290,7 @@
       resolveTeamById,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-desk1';
+    } from '/js/overlay-common.js?v=20261223-font1';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -394,34 +395,44 @@
     }
 
     function fitAllTeamTexts() {
-      autoFitSingleLine(document.getElementById('teamAName'), { maxFontPx: 32, minFontPx: 15, minScaleX: 0.85, padPx: 6 });
-      autoFitSingleLine(document.getElementById('teamBName'), { maxFontPx: 32, minFontPx: 15, minScaleX: 0.85, padPx: 6 });
-      autoFitSingleLine(document.getElementById('proNameA'), { maxFontPx: 27, minFontPx: 14, minScaleX: 0.86, origin: 'left center', padPx: 4 });
-      autoFitSingleLine(document.getElementById('proNameB'), { maxFontPx: 27, minFontPx: 14, minScaleX: 0.86, origin: 'right center', padPx: 4 });
+      autoFitUniformGroup(
+        [document.getElementById('teamAName'), document.getElementById('teamBName')],
+        { maxFontPx: 32, minFontPx: 15, minScaleX: 0.85, padPx: 6 }
+      );
+      autoFitUniformGroup(
+        [
+          { el: document.getElementById('proNameA'), origin: 'left center' },
+          { el: document.getElementById('proNameB'), origin: 'right center' }
+        ],
+        { maxFontPx: 27, minFontPx: 14, minScaleX: 0.86, padPx: 4 }
+      );
       autoFitSingleLine(document.getElementById('proStageText'), { maxFontPx: 22, minFontPx: 13, minScaleX: 0.86, origin: 'center center' });
       const brandTitleEl = document.querySelector('#proCenterBrand .pro-brand-title');
       if (brandTitleEl) {
         autoFitSingleLine(brandTitleEl, { maxFontPx: 20, minFontPx: 13, minScaleX: 0.86, origin: 'left center' });
       }
-      autoFitSingleLine(document.getElementById('cornerLeftTitle'), { maxFontPx: 26, minFontPx: 14, minScaleX: 0.86, allowWrap: true, maxLines: 2 });
-      autoFitSingleLine(document.getElementById('cornerRightTitle'), { maxFontPx: 26, minFontPx: 14, minScaleX: 0.86, allowWrap: true, maxLines: 2 });
+      autoFitUniformGroup(
+        [document.getElementById('cornerLeftTitle'), document.getElementById('cornerRightTitle')],
+        { maxFontPx: 26, minFontPx: 14, minScaleX: 0.86, allowWrap: true, maxLines: 2 }
+      );
 
       const tpl = lastRenderedState?.activeProfile?.customTemplate;
       if (tpl?.enabled && tpl?.ingameUrl && tpl?.slots) {
         const s = tpl.slots;
         const originFor = (align) => (align === 'left' ? 'left center' : align === 'right' ? 'right center' : 'center center');
-        autoFitSingleLine(document.getElementById('cTextTeamAName'), {
-          maxFontPx: Number(s.teamAName?.fontSize) || 39,
-          minFontPx: 18,
-          minScaleX: 0.72,
-          origin: originFor(s.teamAName?.align)
-        });
-        autoFitSingleLine(document.getElementById('cTextTeamBName'), {
-          maxFontPx: Number(s.teamBName?.fontSize) || 39,
-          minFontPx: 18,
-          minScaleX: 0.72,
-          origin: originFor(s.teamBName?.align)
-        });
+        const customMaxA = Number(s.teamAName?.fontSize) || 39;
+        const customMaxB = Number(s.teamBName?.fontSize) || 39;
+        autoFitUniformGroup(
+          [
+            { el: document.getElementById('cTextTeamAName'), origin: originFor(s.teamAName?.align) },
+            { el: document.getElementById('cTextTeamBName'), origin: originFor(s.teamBName?.align) }
+          ],
+          {
+            maxFontPx: Math.min(customMaxA, customMaxB),
+            minFontPx: 18,
+            minScaleX: 0.72
+          }
+        );
         autoFitSingleLine(document.getElementById('cTextDay'), {
           maxFontPx: Number(s.day?.fontSize) || 44,
           minFontPx: 16,

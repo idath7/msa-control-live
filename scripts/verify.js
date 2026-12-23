@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-desk1');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-font1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-desk1');
+    assert.strictEqual(initState.serverVersion, '20261223-font1');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -952,6 +952,21 @@ async function main() {
       assert.strictEqual(missingSafe.length, 0, `${jsRel} setInputSafe missing IDs: ${missingSafe.join(', ')}`);
     }
     console.log('[Verify] PASS: All HTML DOM IDs referenced by frontend scripts exist');
+
+    // 8b. Ensure uniform paired/group team-name typography helper is exported and wired in all 5 overlays
+    const commonJsSrc = await (await fetch(`${base}/js/overlay-common.js`)).text();
+    assert.ok(commonJsSrc.includes('export function autoFitUniformGroup'), 'overlay-common.js must export autoFitUniformGroup');
+    for (const rel of [
+      'public/overlay-ingame.html',
+      'public/overlay-roster.html',
+      'public/overlay-waiting.html',
+      'public/overlay-winner.html',
+      'public/overlay-draft.html'
+    ]) {
+      const content = fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+      assert.ok(content.includes('autoFitUniformGroup('), `${rel} must use autoFitUniformGroup`);
+    }
+    console.log('[Verify] PASS: Uniform team-name font fitting wired across all 5 team-name overlays');
 
     // 9. Reset clean default state and remove test upload files
     await fetch(`${base}/api/reset`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });

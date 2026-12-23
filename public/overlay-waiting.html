@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS Waiting / Break Screen</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-desk1" />
-  <link rel="stylesheet" href="/css/overlay-scenes.css?v=20261223-desk1" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-font1" />
+  <link rel="stylesheet" href="/css/overlay-scenes.css?v=20261223-font1" />
 </head>
 <body data-scene="waiting">
   <div class="stage-1080" id="stage">
@@ -143,7 +143,7 @@
     import {
       fitStageToViewport,
       applyTheme,
-      autoFitSingleLine,
+      autoFitUniformGroup,
       onFontsReady,
       connectOverlayState,
       getCenterBadgeSvg,
@@ -152,7 +152,7 @@
       formatCountdown,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-desk1';
+    } from '/js/overlay-common.js?v=20261223-font1';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -176,44 +176,44 @@
     particlesRoot.innerHTML = particleHtml.join('');
 
     function fitWaitingTeamNames() {
-      autoFitSingleLine(document.getElementById('nmNameA'), {
-        maxFontPx: 34,
-        minFontPx: 17,
-        hardMinFontPx: 14,
-        minScaleX: 0.86,
-        origin: 'left center',
-        allowWrap: true,
-        maxLines: 2
-      });
-      autoFitSingleLine(document.getElementById('nmNameB'), {
-        maxFontPx: 34,
-        minFontPx: 17,
-        hardMinFontPx: 14,
-        minScaleX: 0.86,
-        origin: 'right center',
-        allowWrap: true,
-        maxLines: 2
-      });
-      document.querySelectorAll('#queueList .qt-name').forEach((el) => {
-        const isRight = el.parentElement?.classList.contains('qt-right');
-        autoFitSingleLine(el, {
-          maxFontPx: 24,
-          minFontPx: 13,
+      autoFitUniformGroup(
+        [
+          { el: document.getElementById('nmNameA'), origin: 'left center' },
+          { el: document.getElementById('nmNameB'), origin: 'right center' }
+        ],
+        {
+          maxFontPx: 34,
+          minFontPx: 17,
+          hardMinFontPx: 14,
           minScaleX: 0.86,
-          origin: isRight ? 'right center' : 'left center'
-        });
+          allowWrap: true,
+          maxLines: 2
+        }
+      );
+      const queueEntries = Array.from(document.querySelectorAll('#queueList .qt-name')).map((el) => ({
+        el,
+        origin: el.parentElement?.classList.contains('qt-right') ? 'right center' : 'left center'
+      }));
+      autoFitUniformGroup(queueEntries, {
+        maxFontPx: 24,
+        minFontPx: 13,
+        minScaleX: 0.86
       });
-      document.querySelectorAll('#dockCardsRow .dock-team-fullname').forEach((el) => {
-        const isRight = el.closest('.dock-h-team.is-side-b') !== null;
-        autoFitSingleLine(el, {
-          maxFontPx: 24,
-          minFontPx: 13,
-          minScaleX: 0.86,
-          origin: isRight ? 'right center' : 'left center'
-        });
+      const dockFullEntries = Array.from(document.querySelectorAll('#dockCardsRow .dock-team-fullname')).map((el) => ({
+        el,
+        origin: el.closest('.dock-h-team.is-side-b') !== null ? 'right center' : 'left center'
+      }));
+      autoFitUniformGroup(dockFullEntries, {
+        maxFontPx: 24,
+        minFontPx: 13,
+        minScaleX: 0.86
       });
-      document.querySelectorAll('#dockCardsRow .dock-tag-name').forEach((el) => {
-        autoFitSingleLine(el, { maxFontPx: 22, minFontPx: 13, minScaleX: 0.86, origin: 'center center' });
+      const dockTagEntries = Array.from(document.querySelectorAll('#dockCardsRow .dock-tag-name'));
+      autoFitUniformGroup(dockTagEntries, {
+        maxFontPx: 22,
+        minFontPx: 13,
+        minScaleX: 0.86,
+        origin: 'center center'
       });
     }
 

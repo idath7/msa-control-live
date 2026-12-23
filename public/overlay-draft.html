@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS Draft Pick / Banning Phase Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-desk1" />
-  <link rel="stylesheet" href="/css/overlay-draft.css?v=20261223-desk1" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-font1" />
+  <link rel="stylesheet" href="/css/overlay-draft.css?v=20261223-font1" />
 </head>
 <body data-scene="draft">
   <div class="stage-1080" id="stage">
@@ -106,13 +106,14 @@
       fitStageToViewport,
       applyTheme,
       autoFitSingleLine,
+      autoFitUniformGroup,
       onFontsReady,
       connectOverlayState,
       renderTeamLogoHtml,
       resolveTeamById,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-desk1';
+    } from '/js/overlay-common.js?v=20261223-font1';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -142,18 +143,17 @@
     }
 
     function fitDraftTexts() {
-      autoFitSingleLine(document.getElementById('draftNameA'), {
-        maxFontPx: 26,
-        minFontPx: 14,
-        minScaleX: 0.86,
-        origin: 'left center'
-      });
-      autoFitSingleLine(document.getElementById('draftNameB'), {
-        maxFontPx: 26,
-        minFontPx: 14,
-        minScaleX: 0.86,
-        origin: 'right center'
-      });
+      autoFitUniformGroup(
+        [
+          { el: document.getElementById('draftNameA'), origin: 'left center' },
+          { el: document.getElementById('draftNameB'), origin: 'right center' }
+        ],
+        {
+          maxFontPx: 26,
+          minFontPx: 14,
+          minScaleX: 0.86
+        }
+      );
       autoFitSingleLine(document.getElementById('draftStageTitle'), {
         maxFontPx: 34,
         minFontPx: 18,

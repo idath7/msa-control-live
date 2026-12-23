@@ -1006,12 +1006,12 @@
 }
 
 .pro-team-logo {
-  width: 54px;
-  flex: 0 0 54px;
+  width: 50px;
+  flex: 0 0 50px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 7px;
+  padding: 6px;
   background: rgba(255, 255, 255, 0.03);
 }
 
@@ -1027,7 +1027,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  padding: 0 8px;
+  padding: 0 6px;
 }
 
 .pro-name-wrap {
@@ -1059,7 +1059,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 0 10px;
+  padding: 0 8px;
   flex: 0 0 auto;
 }
 
@@ -1077,8 +1077,8 @@
 }
 
 .pro-kill-box {
-  width: 62px;
-  flex: 0 0 62px;
+  width: 58px;
+  flex: 0 0 58px;
   display: flex;
   align-items: center;
   justify-content: center;

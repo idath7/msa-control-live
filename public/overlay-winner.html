@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS Match Result / Winner Screen</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-desk1" />
-  <link rel="stylesheet" href="/css/overlay-scenes.css?v=20261223-desk1" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-font1" />
+  <link rel="stylesheet" href="/css/overlay-scenes.css?v=20261223-font1" />
 </head>
 <body data-scene="winner">
   <div class="stage-1080" id="stage">
@@ -80,6 +80,7 @@
       fitStageToViewport,
       applyTheme,
       autoFitSingleLine,
+      autoFitUniformGroup,
       onFontsReady,
       connectOverlayState,
       getCenterBadgeSvg,
@@ -87,7 +88,7 @@
       resolveTeamById,
       SharedBroadcastWidgets,
       escapeHtml
-    } from '/js/overlay-common.js?v=20261223-desk1';
+    } from '/js/overlay-common.js?v=20261223-font1';
 
     const stage = document.getElementById('stage');
     fitStageToViewport(stage);
@@ -103,18 +104,17 @@
         allowWrap: true,
         maxLines: 2
       });
-      autoFitSingleLine(document.getElementById('wsNameA'), {
-        maxFontPx: 32,
-        minFontPx: 16,
-        minScaleX: 0.86,
-        origin: 'left center'
-      });
-      autoFitSingleLine(document.getElementById('wsNameB'), {
-        maxFontPx: 32,
-        minFontPx: 16,
-        minScaleX: 0.86,
-        origin: 'right center'
-      });
+      autoFitUniformGroup(
+        [
+          { el: document.getElementById('wsNameA'), origin: 'left center' },
+          { el: document.getElementById('wsNameB'), origin: 'right center' }
+        ],
+        {
+          maxFontPx: 32,
+          minFontPx: 16,
+          minScaleX: 0.86
+        }
+      );
     }
 
     onFontsReady(fitWinnerTeamNames);

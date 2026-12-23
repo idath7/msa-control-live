@@ -16,15 +16,18 @@ export function fitStageToViewport(stageEl) {
 }
 
 /**
- * Dynamically fits a team/school name inside its parent container with zero clipping.
- * - Subtracts parent horizontal padding accurately.
- * - Shrinks font-size FIRST (keeping upright natural letter proportions instead of squashing).
- * - If still too wide at minFontPx:
- *     - allowWrap: true  -> switches cleanly to balanced 2-line wrap inside the container height.
- *     - allowWrap: false -> applies gentle horizontal condense (minScaleX) then hardMinFontPx.
+ * Uniformly fits a symmetrical pair or group of team/school name elements so EVERY
+ * visible element in the group shares the exact same computed font-size (and scaleX
+ * when single-line condensation is needed).
+ * - Accepts an array of DOM elements OR objects `{ el, origin }`.
+ * - Subtracts each parent's horizontal padding accurately.
+ * - Binary searches the largest shared upright font-size in [minFontPx, maxFontPx].
+ * - If still overflowing at minFontPx:
+ *     - allowWrap: true  -> balanced 2-line wrap sharing the exact same font-size.
+ *     - allowWrap: false -> gentle uniform horizontal condense (minScaleX) down to hardMinFontPx.
  */
-export function autoFitSingleLine(
-  el,
+export function autoFitUniformGroup(
+  entries,
   {
     maxFontPx = 32,
     minFontPx = 15,
@@ -36,97 +39,161 @@ export function autoFitSingleLine(
     maxLines = 2
   } = {}
 ) {
-  if (!el || !el.parentElement) return;
-  const box = el.parentElement;
-  const boxStyle = window.getComputedStyle(box);
-  const padL = parseFloat(boxStyle.paddingLeft) || 0;
-  const padR = parseFloat(boxStyle.paddingRight) || 0;
-  const padT = parseFloat(boxStyle.paddingTop) || 0;
-  const padB = parseFloat(boxStyle.paddingBottom) || 0;
-  const available = Math.max(0, box.clientWidth - padL - padR - padPx);
-  if (available <= 0) return;
+  if (!Array.isArray(entries) || entries.length === 0) return;
 
-  const textAlign = origin.startsWith('left')
-    ? 'left'
-    : origin.startsWith('right')
-    ? 'right'
-    : 'center';
+  const items = [];
+  for (const raw of entries) {
+    const isDescriptor = raw && typeof raw === 'object' && 'el' in raw;
+    const el = isDescriptor ? raw.el : raw;
+    if (!el || !el.parentElement) continue;
+    const box = el.parentElement;
+    const boxStyle = window.getComputedStyle(box);
+    const padL = parseFloat(boxStyle.paddingLeft) || 0;
+    const padR = parseFloat(boxStyle.paddingRight) || 0;
+    const padT = parseFloat(boxStyle.paddingTop) || 0;
+    const padB = parseFloat(boxStyle.paddingBottom) || 0;
+    const available = Math.max(0, box.clientWidth - padL - padR - padPx);
+    if (available <= 0) continue;
+    const itemOrigin = (isDescriptor && raw.origin) ? raw.origin : origin;
+    const textAlign = itemOrigin.startsWith('left')
+      ? 'left'
+      : itemOrigin.startsWith('right')
+      ? 'right'
+      : 'center';
+    const innerBoxH = box.clientHeight > 0 ? box.clientHeight - padT - padB : 0;
+    items.push({ el, origin: itemOrigin, textAlign, available, innerBoxH });
+  }
+  if (items.length === 0) return;
 
-  // Reset to clean single-line baseline for accurate measurement
-  el.style.transformOrigin = origin;
-  el.style.transform = 'scaleX(1)';
-  el.style.whiteSpace = 'nowrap';
-  el.style.textWrap = '';
-  el.style.lineHeight = '';
-  el.style.maxWidth = '';
-  el.style.width = '';
-  el.style.textAlign = '';
-  el.style.fontSize = `${maxFontPx}px`;
-  el.classList.remove('is-wrapped-2line');
+  const setGroupFontSize = (px) => {
+    const val = `${px}px`;
+    for (const item of items) {
+      item.el.style.fontSize = val;
+    }
+  };
+  const setGroupScaleX = (sx) => {
+    const val = `scaleX(${sx === 1 ? '1' : sx.toFixed(4)})`;
+    for (const item of items) {
+      item.el.style.transform = val;
+    }
+  };
+  const allFitSingleLine = () => items.every((item) => item.el.scrollWidth <= item.available);
 
-  if (el.scrollWidth <= available) return;
+  // Reset every element in the group to a clean single-line baseline at maxFontPx
+  for (const item of items) {
+    const { el } = item;
+    el.style.transformOrigin = item.origin;
+    el.style.transform = 'scaleX(1)';
+    el.style.whiteSpace = 'nowrap';
+    el.style.textWrap = '';
+    el.style.lineHeight = '';
+    el.style.maxWidth = '';
+    el.style.width = '';
+    el.style.textAlign = '';
+    el.style.fontSize = `${maxFontPx}px`;
+    el.classList.remove('is-wrapped-2line');
+  }
 
-  // Stage 1: Shrink font-size first (binary search for crispest readable upright fit)
-  let lo = minFontPx;
-  let hi = maxFontPx;
-  let bestFit = -1;
-  while (hi - lo > 0.5) {
-    const mid = Math.floor(((lo + hi) / 2) * 2) / 2;
-    el.style.fontSize = `${mid}px`;
-    if (el.scrollWidth <= available) {
-      bestFit = mid;
-      lo = mid + 0.5;
+  if (allFitSingleLine()) return;
+
+  // Stage 1: Binary search the largest shared upright font-size in [minFontPx, maxFontPx] (0.5px steps)
+  const minSteps = Math.round(minFontPx * 2);
+  const maxSteps = Math.round(maxFontPx * 2);
+  let lo = minSteps;
+  let hi = maxSteps;
+  let bestSteps = -1;
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    setGroupFontSize(mid / 2);
+    if (allFitSingleLine()) {
+      bestSteps = mid;
+      lo = mid + 1;
     } else {
-      hi = mid - 0.5;
+      hi = mid - 1;
     }
   }
-  el.style.fontSize = `${bestFit > 0 ? bestFit : minFontPx}px`;
-  if (el.scrollWidth <= available) return;
-
-  // Stage 2a: Balanced 2-line wrap for spacious containers (Waiting NM, Roster, Winner)
-  if (allowWrap) {
-    el.classList.add('is-wrapped-2line');
-    el.style.whiteSpace = 'normal';
-    el.style.textWrap = 'balance';
-    el.style.lineHeight = '1.06';
-    el.style.width = '100%';
-    el.style.maxWidth = `${available}px`;
-    el.style.textAlign = textAlign;
-
-    const innerBoxH = box.clientHeight > 0 ? box.clientHeight - padT - padB : 0;
-    let wrapSize = Math.min(maxFontPx, Math.max(hardMinFontPx, Math.round(maxFontPx * 0.72)));
-    while (wrapSize > hardMinFontPx) {
-      el.style.fontSize = `${wrapSize}px`;
-      const maxAllowedH = innerBoxH > 0 ? Math.min(innerBoxH, wrapSize * 1.16 * maxLines + 4) : wrapSize * 1.16 * maxLines + 4;
-      if (el.scrollHeight <= maxAllowedH && el.scrollWidth <= available + 2) {
-        return;
-      }
-      wrapSize -= 1;
-    }
-    el.style.fontSize = `${hardMinFontPx}px`;
+  if (bestSteps >= 0) {
+    setGroupFontSize(bestSteps / 2);
+    setGroupScaleX(1);
     return;
   }
 
-  // Stage 2b: Single-line slim bars — gentle condense first, then shrink down to hardMinFontPx
-  let fs = minFontPx;
-  while (fs >= hardMinFontPx) {
-    el.style.fontSize = `${fs}px`;
-    const w = el.scrollWidth;
-    if (w <= available) {
-      el.style.transform = 'scaleX(1)';
-      return;
+  // Stage 2a: Balanced 2-line wrap sharing one uniform font-size across the group
+  if (allowWrap) {
+    for (const item of items) {
+      const { el } = item;
+      el.classList.add('is-wrapped-2line');
+      el.style.whiteSpace = 'normal';
+      el.style.textWrap = 'balance';
+      el.style.lineHeight = '1.06';
+      el.style.width = '100%';
+      el.style.maxWidth = `${item.available}px`;
+      el.style.textAlign = item.textAlign;
     }
-    const ratio = available / w;
-    if (ratio >= minScaleX) {
-      el.style.transform = `scaleX(${ratio.toFixed(4)})`;
-      return;
+
+    const startWrapSteps = Math.round(
+      Math.min(maxFontPx, Math.max(hardMinFontPx, Math.round(maxFontPx * 0.75))) * 2
+    );
+    const hardMinSteps = Math.round(hardMinFontPx * 2);
+    for (let step = startWrapSteps; step >= hardMinSteps; step -= 1) {
+      const wrapSize = step / 2;
+      setGroupFontSize(wrapSize);
+      const fitsAll = items.every((item) => {
+        const lineCap = wrapSize * 1.16 * maxLines + 4;
+        const maxAllowedH = item.innerBoxH > 0 ? Math.min(item.innerBoxH, lineCap) : lineCap;
+        return item.el.scrollHeight <= maxAllowedH && item.el.scrollWidth <= item.available + 2;
+      });
+      if (fitsAll) {
+        setGroupScaleX(1);
+        return;
+      }
     }
-    fs -= 0.5;
+    setGroupFontSize(hardMinFontPx);
+    setGroupScaleX(1);
+    return;
   }
 
-  el.style.fontSize = `${hardMinFontPx}px`;
-  const finalRatio = el.scrollWidth > available ? Math.max(0.74, available / el.scrollWidth) : 1;
-  el.style.transform = `scaleX(${finalRatio.toFixed(4)})`;
+  // Stage 2b: Single-line slim bars — shrink & apply identical gentle condense across the group
+  const hardMinSteps = Math.round(hardMinFontPx * 2);
+  for (let step = minSteps; step >= hardMinSteps; step -= 1) {
+    const fs = step / 2;
+    setGroupFontSize(fs);
+    let worstRatio = 1;
+    for (const item of items) {
+      const w = item.el.scrollWidth;
+      if (w > item.available && w > 0) {
+        worstRatio = Math.min(worstRatio, item.available / w);
+      }
+    }
+    if (worstRatio >= 1) {
+      setGroupScaleX(1);
+      return;
+    }
+    if (worstRatio >= minScaleX) {
+      setGroupScaleX(worstRatio);
+      return;
+    }
+  }
+
+  setGroupFontSize(hardMinFontPx);
+  let worstFinalRatio = 1;
+  for (const item of items) {
+    const w = item.el.scrollWidth;
+    if (w > item.available && w > 0) {
+      worstFinalRatio = Math.min(worstFinalRatio, item.available / w);
+    }
+  }
+  const finalScale = worstFinalRatio < 1 ? Math.max(0.74, worstFinalRatio) : 1;
+  setGroupScaleX(finalScale);
+}
+
+/**
+ * Dynamically fits a single team/title element inside its parent container with zero clipping.
+ * Delegates to autoFitUniformGroup so sizing rules never drift.
+ */
+export function autoFitSingleLine(el, opts = {}) {
+  if (!el) return;
+  autoFitUniformGroup([{ el, origin: opts.origin }], opts);
 }
 
 export function onFontsReady(callback) {
