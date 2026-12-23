@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS In-Game Overlay</title>
   <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-weight1" />
-  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261223-cinema1" />
+  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261224-wec2" />
 </head>
 <body data-scene="ingame">
   <div class="stage-1080" id="stage">
@@ -135,7 +135,7 @@
 
     <!-- =========================================================
          OPTIONAL MLBB GAMEPLAY HUD (EXACT 1920px PRO BROADCAST LAYOUT)
-         344px Minimap Open | 494px Blue | 244px Center (x=960) | 494px Red | 344px Stage+Sponsor
+         344px Minimap Open | 478px Blue | 276px Center (x=960) | 478px Red | 344px Stage+Sponsor
          ========================================================= -->
     <!-- 1. PRO BROADCAST TOP HEADER (layoutMode === 'mlbb-pro') -->
     <div class="mlbb-pro-hud is-hidden" id="mlbbProHud">
@@ -407,12 +407,12 @@
           { el: document.getElementById('proNameA'), origin: 'left center' },
           { el: document.getElementById('proNameB'), origin: 'right center' }
         ],
-        { maxFontPx: 27, minFontPx: 14, minScaleX: 0.86, padPx: 4 }
+        { maxFontPx: 38, minFontPx: 15, minScaleX: 0.84, padPx: 6 }
       );
-      autoFitSingleLine(document.getElementById('proStageText'), { maxFontPx: 22, minFontPx: 13, minScaleX: 0.86, origin: 'center center' });
+      autoFitSingleLine(document.getElementById('proStageText'), { maxFontPx: 28, minFontPx: 14, minScaleX: 0.84, origin: 'center center' });
       const brandTitleEl = document.querySelector('#proCenterBrand .pro-brand-title');
       if (brandTitleEl) {
-        autoFitSingleLine(brandTitleEl, { maxFontPx: 20, minFontPx: 13, minScaleX: 0.86, origin: 'left center' });
+        autoFitSingleLine(brandTitleEl, { maxFontPx: 24, minFontPx: 13, minScaleX: 0.84, origin: 'left center' });
       }
       autoFitUniformGroup(
         [document.getElementById('cornerLeftTitle'), document.getElementById('cornerRightTitle')],

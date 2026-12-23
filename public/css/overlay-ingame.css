@@ -856,15 +856,15 @@
 }
 
 /* =========================================================
-   MLBB PRO BROADCAST HUD — MINIMALIST ARCHITECTURAL EDITION
-   Unified with /overlay/draft: Flat Matte Obsidian, 1px Hairlines, 90deg Sharp Edges
-   344px Minimap Open | 494px Blue | 244px Center (x=960) | 494px Red | 344px Stage+Sponsor
+   MLBB PRO BROADCAST HUD — WEC / MPL BROADCAST EDITION
+   344px Minimap Open | 478px Blue | 276px Center (x=960) | 478px Red | 344px Stage+Sponsor
+   88px Top Bar (26px Telemetry + 62px Steel Team Row)
    ========================================================= */
 .mpl-ico {
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
   fill: currentColor;
-  flex: 0 0 12px;
+  flex: 0 0 13px;
   display: block;
 }
 
@@ -876,11 +876,14 @@
 }
 
 .mlbb-pro-hud {
-  --pro-accent: var(--br-accent, #e11d48);
-  --pro-accent-fill: var(--br-accent-fill, #e11d48);
-  --pro-trim: var(--br-border, rgba(255, 255, 255, 0.12));
-  --pro-bg: var(--br-surface, rgba(10, 9, 15, 0.94));
-  --pro-bg-deep: var(--br-bg, #09080e);
+  --pro-accent: #dc2626;
+  --pro-accent-fill: #dc2626;
+  --pro-on-accent: #ffffff;
+  --pro-trim: rgba(255, 255, 255, 0.14);
+  --pro-bg: linear-gradient(180deg, #272b34 0%, #17191f 58%, #0e1014 100%);
+  --pro-bg-flat: #12141a;
+  --pro-bg-deep: #090a0d;
+  --pro-text: #ffffff;
   position: absolute;
   top: 0;
   left: 344px;
@@ -890,6 +893,7 @@
   opacity: 1;
   visibility: visible;
   transform: translate3d(0, 0, 0);
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.52));
   transition:
     transform 1.34s cubic-bezier(0.28, 0.8, 0.32, 1),
     opacity 0.9s ease,
@@ -899,11 +903,18 @@
 .mlbb-pro-hud.style-mpl-gold {
   --pro-accent: #d97706;
   --pro-accent-fill: linear-gradient(120deg, #d97706 0%, #facc15 100%);
+  --pro-on-accent: #111111;
 }
 
 .mlbb-pro-hud.style-theme {
   --pro-accent: var(--br-accent, var(--ribbon-accent, #e5137e));
   --pro-accent-fill: var(--br-accent-fill, var(--ribbon-accent, #e5137e));
+  --pro-on-accent: var(--br-on-accent, #ffffff);
+  --pro-trim: var(--br-border, rgba(255, 255, 255, 0.14));
+  --pro-bg: var(--br-surface, rgba(16, 18, 24, 0.95));
+  --pro-bg-flat: var(--br-surface, rgba(16, 18, 24, 0.95));
+  --pro-bg-deep: var(--br-bg, #090a0d);
+  --pro-text: var(--br-text, #ffffff);
 }
 
 .mlbb-pro-hud.is-hidden {
@@ -952,33 +963,36 @@
   opacity: 0;
 }
 
-/* ---------- SLIM 78px TOP ROW (494 + 244 + 494 + 344 = 1576px) ---------- */
+/* ---------- 88px TOP ROW (478 + 276 + 478 + 344 = 1576px) ---------- */
 .pro-hud-topgrid {
   display: grid;
-  grid-template-columns: 494px 244px 494px 344px;
-  height: 78px;
-  background: var(--pro-bg);
-  border-bottom: 1px solid var(--pro-trim);
+  grid-template-columns: 478px 276px 478px 344px;
+  height: 88px;
+  background: var(--pro-bg-deep);
 }
 
-/* ---------- BLUE & RED TEAM WINGS (FLAT MATTE — ZERO BUSY GRADIENTS) ---------- */
+/* ---------- BLUE & RED TEAM WINGS ---------- */
 .pro-wing {
   display: flex;
   flex-direction: column;
-  height: 78px;
+  height: 88px;
   min-width: 0;
   position: relative;
 }
 
-/* Top Micro-Telemetry Row (22px slim) */
+/* Top Micro-Telemetry Row (26px solid deep black) */
 .pro-micro-row {
-  height: 22px;
+  height: 26px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 14px;
   background: var(--pro-bg-deep);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.pro-wing.side-blue .pro-micro-row {
+  border-left: 3px solid var(--pro-accent);
 }
 
 .pro-micro-gold {
@@ -990,16 +1004,16 @@
 }
 
 .pro-gold-lbl {
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.56);
 }
 
 .pro-gold-val {
-  font-size: 12px;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.94);
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.03em;
 }
@@ -1007,57 +1021,65 @@
 .pro-micro-objs {
   display: inline-flex;
   align-items: center;
-  gap: 13px;
+  gap: 15px;
 }
 
 .pro-stat-item {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.88);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #ffffff;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 
 .pro-stat-item .mpl-ico {
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.88);
 }
 
-/* Main Team Strip (56px slim, flat matte matching Draft Pick header) */
+/* Main Team Strip (62px steel gradient with bold bottom accent trim) */
 .pro-wing-main {
   flex: 1;
   display: flex;
   align-items: stretch;
   min-width: 0;
   background: var(--pro-bg);
-  border-bottom: 2px solid var(--pro-accent);
+  border-bottom: 3px solid var(--pro-accent);
 }
 
 .pro-wing.side-blue .pro-wing-main {
-  border-left: 1px solid var(--pro-trim);
+  border-left: 3px solid var(--pro-accent);
 }
 
 .pro-wing.side-red .pro-wing-main {
-  border-right: 1px solid var(--pro-trim);
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .pro-team-logo {
-  width: 50px;
-  flex: 0 0 50px;
+  width: 72px;
+  flex: 0 0 72px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px;
-  background: rgba(255, 255, 255, 0.03);
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.pro-wing.side-blue .pro-team-logo {
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pro-wing.side-red .pro-team-logo {
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .pro-team-logo img,
 .pro-team-logo svg {
-  width: 36px;
-  height: 36px;
+  width: 48px;
+  height: 42px;
   object-fit: contain;
 }
 
@@ -1066,7 +1088,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  padding: 0 6px;
+  padding: 0 12px;
 }
 
 .pro-name-wrap {
@@ -1083,78 +1105,85 @@
 .pro-team-name {
   display: inline-block;
   font-family: var(--font-team-condensed);
-  font-size: 27px;
-  font-weight: 600;
+  font-size: 38px;
+  font-weight: 700;
   font-style: normal;
   line-height: 1;
-  letter-spacing: 0.035em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--br-text, #ffffff);
+  color: var(--pro-text, #ffffff);
   white-space: nowrap;
 }
 
-/* Flat Minimal Series Score Pips (Zero Glow) */
+/* Flat Solid Angled Series Score Pips (Zero Glow / Blur) */
 .pro-pips {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 8px;
+  gap: 8px;
+  padding: 0 14px;
   flex: 0 0 auto;
 }
 
 .pro-pips .score-pip {
-  width: 18px;
-  height: 5px;
-  background: rgba(255, 255, 255, 0.16);
+  width: 26px;
+  height: 9px;
+  background: rgba(255, 255, 255, 0.22);
   box-shadow: none;
-  transform: none;
+}
+
+.pro-wing.side-blue .pro-pips .score-pip {
+  transform: skewX(-24deg);
+}
+
+.pro-wing.side-red .pro-pips .score-pip {
+  transform: skewX(24deg);
 }
 
 .pro-pips .score-pip.active {
-  background: var(--pro-accent-fill, var(--pro-accent));
+  background: #ffffff;
   box-shadow: none;
 }
 
 .pro-kill-box {
-  width: 58px;
-  flex: 0 0 58px;
+  width: 74px;
+  flex: 0 0 74px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 34px;
-  font-weight: 700;
-  color: var(--br-text, #ffffff);
+  font-size: 42px;
+  font-weight: 800;
+  color: #ffffff;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  background: var(--br-cell, rgba(255, 255, 255, 0.025));
+  background: #0a0b0f;
 }
 
 .pro-wing.side-blue .pro-kill-box {
-  border-left: 1px solid rgba(255, 255, 255, 0.07);
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .pro-wing.side-red .pro-kill-box {
-  border-right: 1px solid rgba(255, 255, 255, 0.07);
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-/* ---------- CENTER EVENT BRANDING HUB (244px — DEAD CENTER AT x=960) ---------- */
+/* ---------- CENTER EVENT BRANDING HUB (276px x 88px — DEAD CENTER AT x=960) ---------- */
 .pro-center-brand {
-  height: 78px;
+  height: 88px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 14px;
+  padding: 8px 16px;
   background: var(--pro-bg-deep);
   border-left: 1px solid var(--pro-trim);
   border-right: 1px solid var(--pro-trim);
-  border-bottom: 2px solid var(--pro-accent);
+  border-bottom: 3px solid var(--pro-accent);
   overflow: hidden;
 }
 
 .pro-center-logo-img {
-  max-width: 204px;
-  max-height: 62px;
+  max-width: 242px;
+  max-height: 70px;
   object-fit: contain;
   display: block;
 }
@@ -1163,91 +1192,90 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 12px;
   width: 100%;
 }
 
 .pro-brand-game {
   font-family: var(--font-team-condensed);
-  font-size: 25px;
+  font-size: 30px;
   font-weight: 700;
   font-style: normal;
   letter-spacing: 0.03em;
-  color: var(--br-text, #ffffff);
+  color: var(--pro-text, #ffffff);
   line-height: 1;
   flex: 0 0 auto;
 }
 
 .pro-brand-div {
   width: 1px;
-  height: 30px;
-  background: rgba(255, 255, 255, 0.2);
+  height: 36px;
+  background: rgba(255, 255, 255, 0.24);
   flex: 0 0 1px;
 }
 
 .pro-brand-event {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
-  flex: 1;
+  flex: 0 1 auto;
   overflow: hidden;
 }
 
 .pro-brand-title {
   display: inline-block;
   font-family: var(--font-team-condensed);
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
   font-style: normal;
   letter-spacing: 0.03em;
-  color: var(--pro-accent);
+  color: var(--pro-text, #ffffff);
   line-height: 1;
   white-space: nowrap;
 }
 
 .pro-brand-sub {
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.62);
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.68);
   text-transform: uppercase;
   white-space: nowrap;
 }
 
-/* ---------- TOP-RIGHT STAGE + INTEGRATED SPONSOR MODULE (344px) ---------- */
+/* ---------- TOP-RIGHT STAGE + INTEGRATED SPONSOR MODULE (344px x 88px) ---------- */
 .pro-right-module {
   display: grid;
   grid-template-columns: 1fr;
-  height: 78px;
+  height: 88px;
   background: var(--pro-bg-deep);
-  border-left: 1px solid var(--pro-trim);
 }
 
 .pro-right-module.has-sponsor {
-  grid-template-columns: 172px 172px;
+  grid-template-columns: 182px 162px;
 }
 
 .pro-stage-cell {
   display: flex;
   flex-direction: column;
-  height: 78px;
+  height: 88px;
   min-width: 0;
 }
 
 .pro-season-strip {
-  height: 22px;
+  height: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 8px;
+  padding: 0 10px;
   background: var(--pro-accent-fill, var(--pro-accent));
-  color: var(--br-on-accent, #ffffff);
+  color: var(--pro-on-accent, #ffffff);
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
@@ -1260,17 +1288,18 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  padding: 2px 10px;
+  gap: 2px;
+  padding: 4px 10px;
   background: var(--pro-bg-deep);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .pro-day-label {
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.54);
+  letter-spacing: 0.15em;
+  color: rgba(255, 255, 255, 0.62);
   text-transform: uppercase;
   line-height: 1;
 }
@@ -1285,24 +1314,25 @@
 .pro-stage-name {
   display: inline-block;
   font-family: var(--font-team-condensed);
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 700;
   font-style: normal;
   letter-spacing: 0.04em;
-  color: var(--br-text, #ffffff);
+  color: var(--pro-text, #ffffff);
   text-transform: uppercase;
   white-space: nowrap;
-  line-height: 1.04;
+  line-height: 1.02;
 }
 
 .pro-sponsor-cell {
   display: none;
   align-items: center;
   justify-content: center;
-  height: 78px;
+  height: 88px;
   padding: 10px 14px;
-  background: var(--br-bg, #07060b);
-  border-left: 1px solid var(--pro-trim);
+  background: #06070a;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .pro-right-module.has-sponsor .pro-sponsor-cell {
@@ -1343,10 +1373,10 @@
   text-align: center;
 }
 
-/* ---------- SUB-HEADER ROW (SHARP 90deg — ZERO SLANTS) ---------- */
+/* ---------- SUB-HEADER ROW (FLUSH TO TOP BAR — MATCHES WEC/MPL REFERENCE) ---------- */
 .pro-hud-subrow {
   display: grid;
-  grid-template-columns: 494px 244px 494px 344px;
+  grid-template-columns: 478px 276px 478px 344px;
   align-items: start;
 }
 
@@ -1354,15 +1384,16 @@
   grid-column: 1;
   display: flex;
   justify-content: flex-start;
-  padding-top: 3px;
+  padding-top: 0;
 }
 
 .pro-gold-lead-chip {
   display: inline-flex;
   align-items: stretch;
-  height: 23px;
-  border: 1px solid var(--pro-trim);
+  height: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-top: 0;
+  border-left: 0;
   overflow: hidden;
   opacity: 0;
   visibility: hidden;
@@ -1386,11 +1417,11 @@
 .pro-gold-lead-team {
   display: inline-flex;
   align-items: center;
-  padding: 0 10px;
-  background: var(--pro-bg);
-  color: rgba(255, 255, 255, 0.78);
+  padding: 0 12px;
+  background: rgba(12, 14, 19, 0.94);
+  color: rgba(255, 255, 255, 0.92);
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1399,22 +1430,24 @@
 .pro-gold-lead-val {
   display: inline-flex;
   align-items: center;
-  padding: 0 10px;
+  padding: 0 12px;
   background: var(--pro-accent-fill, var(--pro-accent));
-  color: var(--br-on-accent, #ffffff);
+  color: var(--pro-on-accent, #ffffff);
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
 }
 
 .pro-gold-lead-chip.lead-blue .pro-gold-lead-val {
   background: #0284c7;
+  color: #ffffff;
 }
 
 .pro-gold-lead-chip.lead-red .pro-gold-lead-val {
   background: var(--pro-accent);
+  color: var(--pro-on-accent, #ffffff);
 }
 
 .pro-sub-center {
@@ -1424,16 +1457,17 @@
 }
 
 .pro-clock-pill {
-  width: 106px;
-  height: 26px;
+  width: 124px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--pro-accent-fill, var(--pro-accent));
-  color: var(--br-on-accent, #ffffff);
+  color: var(--pro-on-accent, #ffffff);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 11px 100%);
   font-family: 'Chakra Petch', monospace;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 800;
   letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -1445,42 +1479,42 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
-  padding-top: 2px;
+  padding-top: 0;
 }
 
 .pro-match-meta-bar {
   width: 100%;
-  height: 21px;
+  height: 24px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 7px;
-  padding: 0 10px;
-  background: var(--pro-bg);
+  padding: 0 12px;
+  background: rgba(9, 10, 14, 0.94);
   border-left: 1px solid var(--pro-trim);
-  color: rgba(255, 255, 255, 0.84);
+  color: rgba(255, 255, 255, 0.92);
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
 }
 
 .pro-live-dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--pro-accent);
-  flex: 0 0 5px;
+  flex: 0 0 6px;
 }
 
 .pro-casters-row {
   display: none;
   align-items: stretch;
-  height: 21px;
+  height: 23px;
   max-width: 100%;
   overflow: hidden;
-  border: 1px solid var(--pro-trim);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-right: 0;
 }
 
@@ -1491,13 +1525,13 @@
 .pro-casters-tag {
   display: inline-flex;
   align-items: center;
-  padding: 0 9px;
+  padding: 0 11px;
   background: var(--pro-accent-fill, var(--pro-accent));
-  color: var(--br-on-accent, #ffffff);
+  color: var(--pro-on-accent, #ffffff);
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
   flex: 0 0 auto;
 }
@@ -1505,11 +1539,11 @@
 .pro-casters-names {
   display: inline-flex;
   align-items: center;
-  padding: 0 10px;
-  background: var(--pro-bg);
-  color: rgba(255, 255, 255, 0.88);
+  padding: 0 12px;
+  background: rgba(12, 14, 19, 0.94);
+  color: #ffffff;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1568,7 +1602,7 @@
 /* ---------- MINIMALIST OBJECTIVE RESPAWN CARD (TOP-RIGHT BELOW CASTERS) ---------- */
 .mlbb-obj-widget {
   position: absolute;
-  top: 136px;
+  top: 148px;
   right: 16px;
   z-index: 38;
   display: flex;
