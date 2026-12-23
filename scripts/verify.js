@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261224-matchctl1');
+    assert.strictEqual(healthInfo.serverVersion, '20261224-wec10');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261224-matchctl1');
+    assert.strictEqual(initState.serverVersion, '20261224-wec10');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -729,12 +729,18 @@ async function main() {
       return { status: resp.status, data: await resp.json() };
     };
 
-    // Enable HUD + set optional API key + verify mpl-gold theme
+    // Enable HUD + set optional API key + verify mpl-gold theme & logoLayout rollback toggle
     r = await patchHud({ enabled: true, layoutMode: 'mlbb-pro', accentStyle: 'mpl-gold', telemetryApiKey: 'hud_secret_123' });
     assert.strictEqual(r.status, 200);
     assert.strictEqual(r.data.ingameHud.enabled, true);
     assert.strictEqual(r.data.ingameHud.layoutMode, 'mlbb-pro');
     assert.strictEqual(r.data.ingameHud.accentStyle, 'mpl-gold');
+    assert.strictEqual(r.data.ingameHud.logoLayout, 'oversized');
+    r = await patchHud({ logoLayout: 'inline' });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.ingameHud.logoLayout, 'inline');
+    r = await patchHud({ logoLayout: 'oversized' });
+    assert.strictEqual(r.data.ingameHud.logoLayout, 'oversized');
 
     // External API call without key must return 401
     r = await postHud('/api/ingame-hud/telemetry', { source: 'external-api', killsA: 1 });

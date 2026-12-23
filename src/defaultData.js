@@ -90,6 +90,7 @@ function createDefaultIngameHud() {
     enabled: false, // Opsi tambahan untuk Draft Pick (default OFF agar tampilan In-Game klasik tidak berubah)
     layoutMode: 'mlbb-pro', // 'mlbb-pro' (MPL Top Bar Penuh) | 'classic-plus' (Header MSA + Timer/Popup) | 'classic'
     accentStyle: 'esports-crimson', // 'esports-crimson' | 'mpl-gold' | 'theme'
+    logoLayout: 'oversized', // 'oversized' (Logo besar naik samping Gold) | 'inline' (Klasik di dalam sayap)
     showDraftStrip: false, // Default OFF (sesuai MPL asli: Spectator MLBB sudah menampilkan bar 5v5 hero di sisi kiri/kanan)
     showGoldDiffBar: true,
     showObjectiveTimers: true,

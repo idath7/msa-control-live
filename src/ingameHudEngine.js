@@ -128,6 +128,9 @@ function applyIngameHudPatch(hud, body = {}) {
   if (typeof body.accentStyle === 'string' && ['esports-crimson', 'mpl-gold', 'theme'].includes(body.accentStyle)) {
     hud.accentStyle = body.accentStyle;
   }
+  if (typeof body.logoLayout === 'string' && ['oversized', 'inline'].includes(body.logoLayout)) {
+    hud.logoLayout = body.logoLayout;
+  }
   if (typeof body.showDraftStrip === 'boolean') hud.showDraftStrip = body.showDraftStrip;
   if (typeof body.showGoldDiffBar === 'boolean') hud.showGoldDiffBar = body.showGoldDiffBar;
   if (typeof body.showObjectiveTimers === 'boolean') hud.showObjectiveTimers = body.showObjectiveTimers;

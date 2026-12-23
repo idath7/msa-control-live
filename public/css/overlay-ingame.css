@@ -1176,6 +1176,55 @@
   border-right: 0;
 }
 
+/* ---------- OVERSIZED TEAM LOGO VARIANT (RISES OVER TOP BAR BESIDE INWARD GOLD) ---------- */
+.mlbb-pro-hud.logo-oversized .pro-wing.side-blue .pro-micro-row {
+  padding-left: 112px;
+  padding-right: 14px;
+}
+
+.mlbb-pro-hud.logo-oversized .pro-wing.side-red .pro-micro-row {
+  padding-right: 112px;
+  padding-left: 14px;
+}
+
+.mlbb-pro-hud.logo-oversized .pro-wing.side-blue .pro-wing-main {
+  padding-left: 102px;
+}
+
+.mlbb-pro-hud.logo-oversized .pro-wing.side-red .pro-wing-main {
+  padding-right: 102px;
+}
+
+.mlbb-pro-hud.logo-oversized .pro-team-logo {
+  position: absolute;
+  top: -6px;
+  width: 98px;
+  height: 106px;
+  padding: 0;
+  z-index: 6;
+  align-items: flex-start;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.mlbb-pro-hud.logo-oversized .pro-wing.side-blue .pro-team-logo {
+  left: 4px;
+  padding: 0;
+}
+
+.mlbb-pro-hud.logo-oversized .pro-wing.side-red .pro-team-logo {
+  right: 4px;
+  padding: 0;
+}
+
+.mlbb-pro-hud.logo-oversized .pro-team-logo img,
+.mlbb-pro-hud.logo-oversized .pro-team-logo svg {
+  width: 98px;
+  height: 98px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.72));
+}
+
 /* ---------- CENTER EVENT BRANDING HUB (226px x 104px — DEAD CENTER AT x=961) ---------- */
 .pro-center-brand {
   height: 104px;

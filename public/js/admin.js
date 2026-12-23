@@ -1476,6 +1476,7 @@ function renderIngameHudTab() {
   setInputSafe('hudEnabledToggle', isOn);
   setInputSafe('hudLayoutMode', hud.layoutMode || 'mlbb-pro');
   setInputSafe('hudAccentStyle', hud.accentStyle || 'esports-crimson');
+  setInputSafe('hudLogoLayout', hud.logoLayout || 'oversized');
   setInputSafe('hudShowGoldDiffBar', hud.showGoldDiffBar !== false);
   setInputSafe('hudShowObjectiveTimers', hud.showObjectiveTimers !== false);
   setInputSafe('hudShowEventPopups', hud.showEventPopups !== false);
@@ -4223,6 +4224,9 @@ function bindEvents() {
   });
   document.getElementById('hudAccentStyle').addEventListener('change', (e) => {
     api('/api/ingame-hud', 'PATCH', { accentStyle: e.target.value });
+  });
+  document.getElementById('hudLogoLayout').addEventListener('change', (e) => {
+    api('/api/ingame-hud', 'PATCH', { logoLayout: e.target.value });
   });
   document.getElementById('hudShowGoldDiffBar').addEventListener('change', (e) => {
     api('/api/ingame-hud', 'PATCH', { showGoldDiffBar: e.target.checked });

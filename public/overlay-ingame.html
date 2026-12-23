@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS In-Game Overlay</title>
   <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-weight1" />
-  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261224-wec9" />
+  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261224-wec10" />
 </head>
 <body data-scene="ingame">
   <div class="stage-1080" id="stage">
@@ -687,6 +687,7 @@
       const proHud = document.getElementById('mlbbProHud');
       proHud.classList.toggle('style-theme', hud.accentStyle === 'theme');
       proHud.classList.toggle('style-mpl-gold', hud.accentStyle === 'mpl-gold');
+      proHud.classList.toggle('logo-oversized', hud.logoLayout !== 'inline');
       proHud.classList.toggle('is-hidden', !(isProMode && scoreboardShown));
 
       const st = hud.stats || {};

@@ -1077,7 +1077,7 @@
                     Opsi tambahan khusus <b>MLBB</b> bergaya siaran pro turnamen (<b>MPL / IESF WEC</b>): Top Bar sejajar penuh di samping Minimap (Gold, Turret, Turtle, Lord, Kill, Logo Event, Jam Tengah, Stage, Sponsor &amp; Caster) tanpa mengganggu Minimap &amp; bar 5v5 Spectator. Matikan saklar kapan saja untuk kembali ke Scoreboard Klasik.
                   </p>
 
-                  <div class="form-grid-3" style="align-items:end;">
+                  <div class="form-grid-2" style="align-items:end;">
                     <div class="toggle-row" style="min-height:38px; border-color:rgba(247,166,0,0.45);">
                       <div>
                         <div class="toggle-label">Aktifkan HUD Gameplay MLBB</div>
@@ -1099,6 +1099,13 @@
                         <option value="esports-crimson">Pro Crimson &amp; Obsidian (IESF / MPL)</option>
                         <option value="mpl-gold">Championship Gold &amp; Carbon</option>
                         <option value="theme">Ikuti Warna Tema Profil MSA</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Posisi Logo Tim (Top Bar)</label>
+                      <select class="select" id="hudLogoLayout">
+                        <option value="oversized">Logo Besar (Naik Samping Gold)</option>
+                        <option value="inline">Klasik (Logo di Dalam Sayap — Semula)</option>
                       </select>
                     </div>
                   </div>
@@ -2654,6 +2661,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261224-matchctl1"></script>
+  <script type="module" src="/js/admin.js?v=20261224-wec10"></script>
 </body>
 </html>
