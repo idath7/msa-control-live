@@ -16,13 +16,113 @@
 }
 
 @keyframes draftHeroLockIn {
-  0% { transform: scale(1.16); filter: brightness(1.45); opacity: 0.2; }
-  100% { transform: scale(1); filter: brightness(1); opacity: 1; }
+  0% {
+    clip-path: inset(100% 0 0 0);
+    transform: translate3d(0, 32px, 0) scale(1.14);
+    opacity: 0.15;
+  }
+  42% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  74% {
+    transform: translate3d(0, -3px, 0) scale(0.992);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes draftHeroColorImpact {
+  0% {
+    filter: brightness(1.85) saturate(1.42) contrast(1.14);
+  }
+  48% {
+    filter: brightness(1.22) saturate(1.14) contrast(1.05);
+  }
+  100% {
+    filter: brightness(1) saturate(1) contrast(1);
+  }
+}
+
+@keyframes draftPickFlashBlade {
+  0% {
+    transform: translate3d(-160%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(240%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes draftPickBorderBurst {
+  0% {
+    opacity: 1;
+    box-shadow: inset 0 0 0 3px var(--lock-color, #ffffff), inset 0 0 36px var(--lock-soft, rgba(255, 255, 255, 0.55));
+  }
+  100% {
+    opacity: 0;
+    box-shadow: inset 0 0 0 1px var(--lock-color, #ffffff), inset 0 0 0 transparent;
+  }
+}
+
+@keyframes draftIgnSettle {
+  0% {
+    transform: translate3d(0, 10px, 0);
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
 }
 
 @keyframes draftBanLockIn {
-  0% { transform: scale(1.15); opacity: 0; }
-  100% { transform: scale(1); opacity: 1; }
+  0% {
+    clip-path: inset(0 0 100% 0);
+    transform: scale(1.22);
+    filter: grayscale(0%) contrast(1.08) brightness(1.45);
+    opacity: 0.25;
+  }
+  48% {
+    clip-path: inset(0 0 0 0);
+    filter: grayscale(35%) contrast(1.12) brightness(1.08);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    transform: scale(1);
+    filter: grayscale(100%) contrast(1.16) brightness(0.76);
+    opacity: 1;
+  }
+}
+
+@keyframes draftBanSlashDraw {
+  0% {
+    transform: rotate(-16deg) scaleX(0);
+    opacity: 0.2;
+  }
+  100% {
+    transform: rotate(-16deg) scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes draftBanNameIn {
+  0% {
+    transform: translate3d(-8px, 4px, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
 }
 
 @keyframes draftArrowGlow {
@@ -31,14 +131,14 @@
 }
 
 @keyframes draftHeroBreathDrift {
-  0% { transform: scale(1.03) translate3d(-2px, 1px, 0); }
-  50% { transform: scale(1.08) translate3d(2px, -3px, 0); }
-  100% { transform: scale(1.11) translate3d(-1px, -1px, 0); }
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  50% { transform: scale(1.06) translate3d(2px, -3px, 0); }
+  100% { transform: scale(1.09) translate3d(-2px, -1px, 0); }
 }
 
 @keyframes draftHeroBreathZoom {
-  0% { transform: scale(1.02); }
-  100% { transform: scale(1.11); }
+  0% { transform: scale(1); }
+  100% { transform: scale(1.09); }
 }
 
 @keyframes draftHeroSheenSweep {
@@ -132,10 +232,10 @@
   z-index: 10;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
   transform: translate3d(0, 0, 0);
   opacity: 1;
-  transition: transform 0.48s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.36s ease;
+  transition: transform 0.52s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.36s ease;
 }
 
 .draft-canvas.is-hidden .draft-deck-wrap {
@@ -392,10 +492,11 @@
   inset: 0;
   overflow: hidden;
   z-index: 1;
+  will-change: transform, clip-path, opacity;
 }
 
 .draft-hero-media.is-entering {
-  animation: draftHeroLockIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: draftHeroLockIn 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .draft-hero-portrait {
@@ -406,17 +507,87 @@
   object-fit: cover;
   object-position: top center;
   display: block;
-  transform: scale(1.03);
+  transform: scale(1);
   transform-origin: center 28%;
-  will-change: transform;
+  will-change: transform, filter;
 }
 
-.draft-canvas.motion-alive .draft-pick-slot.has-hero .draft-hero-portrait {
+.draft-hero-media.is-entering .draft-hero-portrait {
+  animation: draftHeroColorImpact 0.68s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.draft-canvas.motion-alive .draft-pick-slot.has-hero .draft-hero-media:not(.is-entering) .draft-hero-portrait {
   animation: draftHeroBreathDrift 7.6s ease-in-out var(--slot-delay, 0s) infinite alternate;
 }
 
-.draft-canvas.motion-zoom .draft-pick-slot.has-hero .draft-hero-portrait {
+.draft-canvas.motion-zoom .draft-pick-slot.has-hero .draft-hero-media:not(.is-entering) .draft-hero-portrait {
   animation: draftHeroBreathZoom 8.4s ease-in-out var(--slot-delay, 0s) infinite alternate;
+}
+
+.draft-canvas.motion-alive .draft-pick-slot.has-hero .draft-hero-media.is-entering .draft-hero-portrait {
+  animation:
+    draftHeroColorImpact 0.68s cubic-bezier(0.16, 1, 0.3, 1) both,
+    draftHeroBreathDrift 7.6s ease-in-out 0.68s infinite alternate;
+}
+
+.draft-canvas.motion-zoom .draft-pick-slot.has-hero .draft-hero-media.is-entering .draft-hero-portrait {
+  animation:
+    draftHeroColorImpact 0.68s cubic-bezier(0.16, 1, 0.3, 1) both,
+    draftHeroBreathZoom 8.4s ease-in-out 0.68s infinite alternate;
+}
+
+.draft-pick-flash {
+  position: absolute;
+  inset: -14% 0;
+  width: 68%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(244, 63, 94, 0.35) 38%,
+    rgba(255, 255, 255, 0.72) 52%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  z-index: 4;
+  will-change: transform, opacity;
+}
+
+.draft-wing.side-blue .draft-pick-flash {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(56, 189, 248, 0.38) 38%,
+    rgba(255, 255, 255, 0.76) 52%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+.draft-pick-slot.is-just-locked .draft-pick-flash {
+  animation: draftPickFlashBlade 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+}
+
+.draft-pick-burst {
+  --lock-color: #f43f5e;
+  --lock-soft: rgba(244, 63, 94, 0.55);
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.draft-wing.side-blue .draft-pick-burst {
+  --lock-color: #38bdf8;
+  --lock-soft: rgba(56, 189, 248, 0.55);
+}
+
+.draft-pick-slot.is-just-locked .draft-pick-burst {
+  animation: draftPickBorderBurst 0.68s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.draft-pick-slot.is-just-locked .draft-pick-footer {
+  animation: draftIgnSettle 0.48s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
 }
 
 .draft-pick-sheen {
@@ -576,6 +747,16 @@
   display: inline-block;
 }
 
+.draft-ban-media {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 1;
+}
+
 .draft-ban-img {
   position: absolute;
   inset: 0;
@@ -584,7 +765,23 @@
   object-fit: cover;
   object-position: center 22%;
   filter: grayscale(100%) contrast(1.16) brightness(0.76);
-  animation: draftBanLockIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.draft-ban-slot.is-entering .draft-ban-img {
+  animation: draftBanLockIn 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.draft-ban-slot.is-entering .draft-ban-slash::before {
+  transform-origin: center center;
+  animation: draftBanSlashDraw 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both;
+}
+
+.draft-ban-slot.is-entering .draft-ban-name {
+  animation: draftBanNameIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
+}
+
+.draft-ban-slot.is-skipped.is-entering .draft-ban-skipped-label {
+  animation: draftBanNameIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
 }
 
 .draft-ban-fallback {
@@ -838,10 +1035,35 @@
 }
 
 /* =========================================================
-   FULL-WIDTH HORIZONTAL SPONSOR BAR (exact match with deck width)
+   FULL-WIDTH HORIZONTAL SPONSOR BAR (silky collapse + stagger)
    ========================================================= */
+.draft-sponsor-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows 0.46s cubic-bezier(0.4, 0, 0.2, 1),
+    margin-top 0.46s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: grid-template-rows, margin-top;
+}
+
+.draft-sponsor-collapse.is-open {
+  grid-template-rows: 1fr;
+  margin-top: 10px;
+  pointer-events: auto;
+  transition:
+    grid-template-rows 0.54s cubic-bezier(0.16, 1, 0.3, 1),
+    margin-top 0.54s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.draft-sponsor-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
 .draft-sponsor-bar {
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: space-evenly;
   gap: 24px;
@@ -852,11 +1074,21 @@
   border-left: 4px solid var(--draft-accent);
   border-right: 4px solid var(--draft-accent);
   overflow: hidden;
+  opacity: 0;
+  transform: translate3d(0, 22px, 0) scaleY(0.92);
+  transform-origin: bottom center;
+  transition:
+    opacity 0.26s cubic-bezier(0.4, 0, 1, 1) 0s,
+    transform 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0s;
+  will-change: transform, opacity;
 }
 
-.draft-sponsor-bar.visible {
-  display: flex;
-  animation: draftSponsorIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+.draft-sponsor-collapse.is-open .draft-sponsor-bar {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scaleY(1);
+  transition:
+    opacity 0.36s ease 0.08s,
+    transform 0.54s cubic-bezier(0.16, 1, 0.3, 1) 0.04s;
 }
 
 .draft-sp-item {
@@ -866,6 +1098,19 @@
   height: 42px;
   min-width: 0;
   flex: 0 1 auto;
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition:
+    opacity 0.18s ease 0s,
+    transform 0.24s cubic-bezier(0.4, 0, 1, 1) 0s;
+}
+
+.draft-sponsor-collapse.is-open .draft-sp-item {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 0.34s ease calc(0.14s + var(--sp-i, 0) * 45ms),
+    transform 0.44s cubic-bezier(0.16, 1, 0.3, 1) calc(0.14s + var(--sp-i, 0) * 45ms);
 }
 
 .draft-sp-item img {
@@ -890,4 +1135,11 @@
   height: 24px;
   background: rgba(255, 255, 255, 0.16);
   flex: 0 0 1px;
+  opacity: 0;
+  transition: opacity 0.2s ease 0s;
+}
+
+.draft-sponsor-collapse.is-open .draft-sp-sep {
+  opacity: 1;
+  transition: opacity 0.34s ease calc(0.16s + var(--sp-i, 0) * 45ms);
 }

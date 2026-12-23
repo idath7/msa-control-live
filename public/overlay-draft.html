@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS Draft Pick / Banning Phase Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-draft3" />
-  <link rel="stylesheet" href="/css/overlay-draft.css?v=20261223-draft3" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-draft4" />
+  <link rel="stylesheet" href="/css/overlay-draft.css?v=20261223-draft4" />
 </head>
 <body data-scene="draft">
   <div class="stage-1080" id="stage">
@@ -91,8 +91,12 @@
           </div>
         </div>
 
-        <!-- FULL-WIDTH HORIZONTAL SPONSOR BAR -->
-        <div class="draft-sponsor-bar" id="draftSponsorBar"></div>
+        <!-- FULL-WIDTH HORIZONTAL SPONSOR BAR (animated smooth collapse) -->
+        <div class="draft-sponsor-collapse" id="draftSponsorCollapse">
+          <div class="draft-sponsor-inner">
+            <div class="draft-sponsor-bar" id="draftSponsorBar"></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -125,9 +129,10 @@
     let clockOffsetMs = 0;
     let isMasterActive = true;
     let lastSceneShown = null;
+    let hasSeededInitialDraft = false;
     const prevPickHeroIds = { A: ['', '', '', '', ''], B: ['', '', '', '', ''] };
-    let lastBansKeyA = '';
-    let lastBansKeyB = '';
+    const prevBanHeroIds = { A: ['', '', '', '', ''], B: ['', '', '', '', ''] };
+    let lastSponsorsKey = '';
 
     function formatDraftClock(totalSec) {
       const safe = Math.max(0, Math.floor(totalSec));
@@ -218,6 +223,8 @@
               <span class="draft-pick-status">PICKING</span>
               <div class="draft-hero-media"></div>
               <div class="draft-pick-sheen" aria-hidden="true"></div>
+              <div class="draft-pick-flash" aria-hidden="true"></div>
+              <div class="draft-pick-burst" aria-hidden="true"></div>
               <div class="draft-pick-rim" aria-hidden="true"></div>
               <div class="draft-pick-footer">
                 <div class="draft-player-ign"></div>
@@ -239,7 +246,7 @@
         slotEl.classList.toggle('has-hero', hasHero);
         slotEl.classList.toggle('is-active', isActive);
 
-        // Only replace media DOM & trigger lock-in entrance when this specific slot's hero actually changed
+        // Only replace media DOM & trigger cinematic lock-in entrance when this slot's hero changed live
         if (prevPickHeroIds[side][idx] !== heroToken) {
           prevPickHeroIds[side][idx] = heroToken;
           const mediaWrap = slotEl.querySelector('.draft-hero-media');
@@ -247,12 +254,21 @@
             mediaWrap.innerHTML = imgSrc
               ? `<img class="draft-hero-portrait" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(s.heroName)}" />`
               : `<div class="draft-hero-fallback"><span class="draft-hero-fallback-name">${escapeHtml(s.heroName)}</span></div>`;
-            mediaWrap.classList.remove('is-entering');
-            void mediaWrap.offsetWidth;
-            mediaWrap.classList.add('is-entering');
+            if (hasSeededInitialDraft) {
+              mediaWrap.classList.remove('is-entering');
+              slotEl.classList.remove('is-just-locked');
+              void mediaWrap.offsetWidth;
+              mediaWrap.classList.add('is-entering');
+              slotEl.classList.add('is-just-locked');
+              clearTimeout(slotEl._lockTimer);
+              slotEl._lockTimer = setTimeout(() => {
+                slotEl.classList.remove('is-just-locked');
+              }, 820);
+            }
           } else {
             mediaWrap.innerHTML = '';
             mediaWrap.classList.remove('is-entering');
+            slotEl.classList.remove('is-just-locked');
           }
         }
 
@@ -270,31 +286,69 @@
       }
     }
 
-    function buildBansHtml(slots, banCount, side, draft) {
-      return Array.from({ length: banCount }, (_, idx) => {
+    function updateBanWing(containerId, slots, banCount, side, draft) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.classList.toggle('mode-ranked-6', banCount === 3);
+
+      // Ensure exact ban slot nodes so unchanged bans never re-animate
+      if (container.children.length !== banCount) {
+        container.innerHTML = Array.from({ length: banCount }, () => `
+          <div class="draft-ban-slot">
+            <div class="draft-ban-media"></div>
+            <span class="draft-ban-active-label">BAN</span>
+            <span class="draft-ban-slash" aria-hidden="true"></span>
+            <span class="draft-ban-name" style="display:none;"></span>
+          </div>`).join('');
+      }
+
+      for (let idx = 0; idx < banCount; idx++) {
+        const slotEl = container.children[idx];
         const s = slots[idx] || {};
         const isSkipped = Boolean(s.skipped) && !s.heroName;
         const hasHero = Boolean(s.heroName);
+        const banToken = hasHero
+          ? `H:${s.heroId || s.heroName}|${s.bannerUrl || s.avatarUrl || ''}`
+          : isSkipped
+          ? 'SKIP'
+          : '';
         const isActive = draft.activeSide === side && draft.activeType === 'ban' && Number(draft.activeIndex) === idx;
         const imgSrc = s.bannerUrl || s.avatarUrl || '';
 
-        let mediaHtml = '';
-        if (hasHero) {
-          mediaHtml = imgSrc
-            ? `<img class="draft-ban-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(s.heroName)}" />`
-            : `<span class="draft-ban-fallback">${escapeHtml(s.heroName)}</span>`;
-        } else if (isSkipped) {
-          mediaHtml = `<span class="draft-ban-skipped-label">NO BAN</span>`;
-        }
+        slotEl.classList.toggle('has-hero', hasHero);
+        slotEl.classList.toggle('is-skipped', isSkipped);
+        slotEl.classList.toggle('is-active', isActive);
 
-        return `
-          <div class="draft-ban-slot ${hasHero ? 'has-hero' : ''} ${isSkipped ? 'is-skipped' : ''} ${isActive ? 'is-active' : ''}">
-            ${mediaHtml}
-            <span class="draft-ban-active-label">BAN</span>
-            <span class="draft-ban-slash" aria-hidden="true"></span>
-            ${hasHero ? `<span class="draft-ban-name">${escapeHtml(s.heroName)}</span>` : ''}
-          </div>`;
-      }).join('');
+        if (prevBanHeroIds[side][idx] !== banToken) {
+          prevBanHeroIds[side][idx] = banToken;
+          const mediaWrap = slotEl.querySelector('.draft-ban-media');
+          const nameEl = slotEl.querySelector('.draft-ban-name');
+          if (hasHero) {
+            mediaWrap.innerHTML = imgSrc
+              ? `<img class="draft-ban-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(s.heroName)}" />`
+              : `<span class="draft-ban-fallback">${escapeHtml(s.heroName)}</span>`;
+            nameEl.textContent = s.heroName;
+            nameEl.style.display = 'inline';
+            if (hasSeededInitialDraft) {
+              slotEl.classList.remove('is-entering');
+              void slotEl.offsetWidth;
+              slotEl.classList.add('is-entering');
+            }
+          } else if (isSkipped) {
+            mediaWrap.innerHTML = `<span class="draft-ban-skipped-label">NO BAN</span>`;
+            nameEl.style.display = 'none';
+            if (hasSeededInitialDraft) {
+              slotEl.classList.remove('is-entering');
+              void slotEl.offsetWidth;
+              slotEl.classList.add('is-entering');
+            }
+          } else {
+            mediaWrap.innerHTML = '';
+            nameEl.style.display = 'none';
+            slotEl.classList.remove('is-entering');
+          }
+        }
+      }
     }
 
     function resolvePhaseLabel(draft) {
@@ -371,56 +425,35 @@
       leftArrow.classList.toggle('is-blue', draft.activeType === 'pick' && activeSide === 'A');
       rightArrow.classList.toggle('is-active', activeSide === 'B' || activeSide === 'both');
 
-      // Picks & Bans (only rebuild DOM when slot content/active state changes to avoid re-triggering lock-in animation)
+      // Picks & Bans (per-slot patching keeps animations silky & uninterrupted)
       const banCount = draft.mode === 'ranked-6' ? 3 : 5;
-      const bansGridA = document.getElementById('draftBansA');
-      const bansGridB = document.getElementById('draftBansB');
-      bansGridA.classList.toggle('mode-ranked-6', banCount === 3);
-      bansGridB.classList.toggle('mode-ranked-6', banCount === 3);
-
       updatePickWing('draftPicksA', draft.picksA || [], teamA?.roster, 'A', draft);
       updatePickWing('draftPicksB', draft.picksB || [], teamB?.roster, 'B', draft);
+      updateBanWing('draftBansA', draft.bansA || [], banCount, 'A', draft);
+      updateBanWing('draftBansB', draft.bansB || [], banCount, 'B', draft);
+      hasSeededInitialDraft = true;
 
-      const bKeyA = JSON.stringify({
-        s: draft.bansA,
-        n: banCount,
-        act: draft.activeSide === 'A' && draft.activeType === 'ban' ? draft.activeIndex : -1
-      });
-      if (bKeyA !== lastBansKeyA) {
-        lastBansKeyA = bKeyA;
-        bansGridA.innerHTML = buildBansHtml(draft.bansA || [], banCount, 'A', draft);
-      }
-
-      const bKeyB = JSON.stringify({
-        s: draft.bansB,
-        n: banCount,
-        act: draft.activeSide === 'B' && draft.activeType === 'ban' ? draft.activeIndex : -1
-      });
-      if (bKeyB !== lastBansKeyB) {
-        lastBansKeyB = bKeyB;
-        bansGridB.innerHTML = buildBansHtml(draft.bansB || [], banCount, 'B', draft);
-      }
-
-      // Full-width horizontal sponsor strip underneath the Draft Deck (respects both Draft toggle and On-Air Sponsor toggle)
+      // Full-width horizontal sponsor strip underneath the Draft Deck (silky collapse + keep DOM during exit)
       const activeSponsors = (state.sponsors?.items || []).filter((i) => i.active !== false);
       const showStrip =
         draft.showSponsorStrip !== false &&
         state.sponsors?.visible !== false &&
         activeSponsors.length > 0;
+      const spCollapse = document.getElementById('draftSponsorCollapse');
       const spBar = document.getElementById('draftSponsorBar');
-      spBar.classList.toggle('visible', showStrip);
-      if (showStrip) {
+      const sponsorsKey = JSON.stringify(activeSponsors.map((i) => ({ id: i.id, n: i.name, u: i.logoUrl })));
+      if (sponsorsKey !== lastSponsorsKey && activeSponsors.length > 0) {
+        lastSponsorsKey = sponsorsKey;
         spBar.innerHTML = activeSponsors
           .map((item, idx) => {
             const inner = item.logoUrl
               ? `<img src="${escapeHtml(item.logoUrl)}" alt="${escapeHtml(item.name)}" />`
               : `<span class="draft-sp-text">${escapeHtml(item.name)}</span>`;
-            return `${idx > 0 ? '<span class="draft-sp-sep" aria-hidden="true"></span>' : ''}<div class="draft-sp-item">${inner}</div>`;
+            return `${idx > 0 ? `<span class="draft-sp-sep" style="--sp-i:${idx};" aria-hidden="true"></span>` : ''}<div class="draft-sp-item" style="--sp-i:${idx};">${inner}</div>`;
           })
           .join('');
-      } else {
-        spBar.innerHTML = '';
       }
+      spCollapse.classList.toggle('is-open', showStrip);
 
       fitDraftTexts();
       updateDraftTimer();

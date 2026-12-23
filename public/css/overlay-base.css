@@ -332,12 +332,12 @@ body {
     0 14px 34px rgba(0, 0, 0, 0.46);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(18px);
-  transition: opacity 0.28s ease,
-    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+  transform: translateY(20px) scale(0.95);
+  transition: opacity 0.28s cubic-bezier(0.4, 0, 1, 1),
+    transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
     top 0.28s ease,
     bottom 0.28s ease,
-    visibility 0s linear 0.36s;
+    visibility 0s linear 0.4s;
   pointer-events: none;
 }
 
@@ -351,7 +351,7 @@ body {
   right: auto;
   top: 32px;
   left: 56px;
-  transform: translateY(-18px);
+  transform: translateY(-20px) scale(0.95);
 }
 
 .sponsor-layer.pos-top-right {
@@ -359,15 +359,15 @@ body {
   left: auto;
   top: 32px;
   right: 56px;
-  transform: translateY(-18px);
+  transform: translateY(-20px) scale(0.95);
 }
 
 .sponsor-layer.visible {
   opacity: 1;
   visibility: visible;
-  transform: translateY(0);
-  transition: opacity 0.32s ease,
-    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+  transform: translateY(0) scale(1);
+  transition: opacity 0.34s ease,
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
     top 0.28s ease,
     bottom 0.28s ease,
     visibility 0s linear 0s;
@@ -588,10 +588,10 @@ body[data-scene='roster'] .sponsor-layer {
   border: 1.5px solid var(--wing-border);
   clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
-  transform: translateY(-16px);
+  transform: translateY(-18px) scale(0.96);
 }
 body[data-scene='roster'] .sponsor-layer.visible {
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
 }
 body[data-scene='roster'] .sponsor-layer .sponsor-label {
   margin-bottom: 0;
