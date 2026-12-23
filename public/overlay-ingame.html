@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS In-Game Overlay</title>
   <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-weight1" />
-  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261224-wec2" />
+  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261224-wec3" />
 </head>
 <body data-scene="ingame">
   <div class="stage-1080" id="stage">
@@ -407,7 +407,7 @@
           { el: document.getElementById('proNameA'), origin: 'left center' },
           { el: document.getElementById('proNameB'), origin: 'right center' }
         ],
-        { maxFontPx: 38, minFontPx: 15, minScaleX: 0.84, padPx: 6 }
+        { maxFontPx: 27, minFontPx: 14, minScaleX: 0.86, padPx: 4 }
       );
       autoFitSingleLine(document.getElementById('proStageText'), { maxFontPx: 28, minFontPx: 14, minScaleX: 0.84, origin: 'center center' });
       const brandTitleEl = document.querySelector('#proCenterBrand .pro-brand-title');
