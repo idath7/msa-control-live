@@ -30,6 +30,34 @@
   50% { opacity: 1; transform: translateX(var(--arrow-nudge, 4px)); }
 }
 
+@keyframes draftHeroBreathDrift {
+  0% { transform: scale(1.03) translate3d(-2px, 1px, 0); }
+  50% { transform: scale(1.08) translate3d(2px, -3px, 0); }
+  100% { transform: scale(1.11) translate3d(-1px, -1px, 0); }
+}
+
+@keyframes draftHeroBreathZoom {
+  0% { transform: scale(1.02); }
+  100% { transform: scale(1.11); }
+}
+
+@keyframes draftHeroSheenSweep {
+  0%, 62% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+  70% { opacity: 0.85; }
+  88% { transform: translateX(220%) skewX(-22deg); opacity: 0.35; }
+  100% { transform: translateX(220%) skewX(-22deg); opacity: 0; }
+}
+
+@keyframes draftPickRimPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+@keyframes draftSponsorIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .draft-canvas {
   --draft-accent: #e11d48;
   --draft-accent-soft: rgba(225, 29, 72, 0.24);
@@ -359,6 +387,17 @@
   display: inline-block;
 }
 
+.draft-hero-media {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.draft-hero-media.is-entering {
+  animation: draftHeroLockIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .draft-hero-portrait {
   position: absolute;
   inset: 0;
@@ -367,7 +406,67 @@
   object-fit: cover;
   object-position: top center;
   display: block;
-  animation: draftHeroLockIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform: scale(1.03);
+  transform-origin: center 28%;
+  will-change: transform;
+}
+
+.draft-canvas.motion-alive .draft-pick-slot.has-hero .draft-hero-portrait {
+  animation: draftHeroBreathDrift 7.6s ease-in-out var(--slot-delay, 0s) infinite alternate;
+}
+
+.draft-canvas.motion-zoom .draft-pick-slot.has-hero .draft-hero-portrait {
+  animation: draftHeroBreathZoom 8.4s ease-in-out var(--slot-delay, 0s) infinite alternate;
+}
+
+.draft-pick-sheen {
+  display: none;
+  position: absolute;
+  inset: -12% 0;
+  width: 58%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.14) 48%,
+    rgba(255, 255, 255, 0.24) 52%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+  will-change: transform, opacity;
+}
+
+.draft-canvas.motion-alive .draft-pick-slot.has-hero .draft-pick-sheen,
+.draft-canvas.motion-sheen .draft-pick-slot.has-hero .draft-pick-sheen {
+  display: block;
+  animation: draftHeroSheenSweep 6.8s ease-in-out var(--sheen-delay, 0s) infinite;
+}
+
+.draft-pick-rim {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, var(--draft-accent) 50%, transparent 100%);
+}
+
+.draft-wing.side-blue .draft-pick-rim {
+  background: linear-gradient(90deg, transparent 0%, var(--draft-blue) 50%, transparent 100%);
+}
+
+.draft-canvas.motion-alive .draft-pick-slot.has-hero .draft-pick-rim,
+.draft-canvas.motion-sheen .draft-pick-slot.has-hero .draft-pick-rim {
+  display: block;
+  animation: draftPickRimPulse 3.6s ease-in-out var(--slot-delay, 0s) infinite;
+}
+
+.draft-canvas.motion-off .draft-hero-portrait {
+  transform: scale(1);
+  animation: none !important;
 }
 
 .draft-hero-fallback {
@@ -757,6 +856,7 @@
 
 .draft-sponsor-bar.visible {
   display: flex;
+  animation: draftSponsorIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .draft-sp-item {

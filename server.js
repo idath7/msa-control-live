@@ -13,6 +13,7 @@ const { HeroCatalogService } = require('./src/heroApi');
 const {
   applyDraftPatch,
   applyDraftSlotAction,
+  reviseDraftSlot,
   undoLastDraftStep,
   skipCurrentBanTurn,
   swapDraftPickSlots,
@@ -20,6 +21,8 @@ const {
   resetDraftBoard,
   handleDraftTimerExpired
 } = require('./src/draftEngine');
+
+const SERVER_VERSION = '20261223-draft3';
 
 const PORT = Number(process.env.PORT) || 3456;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -641,7 +644,7 @@ async function handleApi(req, res, parsedUrl) {
   }
 
   if (pathname === '/api/health' && method === 'GET') {
-    sendJson(res, 200, { ok: true, clients: getClientStats(), time: Date.now() });
+    sendJson(res, 200, { ok: true, serverVersion: SERVER_VERSION, clients: getClientStats(), time: Date.now() });
     return;
   }
 
@@ -961,6 +964,16 @@ async function handleApi(req, res, parsedUrl) {
       applyDraftSlotAction(s.draft, body);
     });
     sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/draft/revise' && method === 'POST') {
+    let result = { changed: false, revision: null };
+    const state = store.mutate((s) => {
+      const r = reviseDraftSlot(s.draft, body);
+      result = { changed: r.changed, revision: r.revision };
+    });
+    sendJson(res, 200, { ...state, ...result });
     return;
   }
 

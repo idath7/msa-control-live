@@ -340,6 +340,9 @@ function applyDraftSlotAction(draft, body = {}) {
     slot.heroId = '';
     slot.heroName = '';
     slot.skipped = false;
+    slot.revised = false;
+    slot.revisedFrom = '';
+    slot.revisedAt = 0;
     slot.avatarUrl = '';
     if (type === 'ban') slot.bannerUrl = '';
     else slot.portraitUrl = '';
@@ -414,6 +417,144 @@ function applyDraftSlotAction(draft, body = {}) {
   return draft;
 }
 
+function normalizeDraftRevisionLog(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((item) => item && typeof item === 'object')
+    .slice(-20)
+    .map((item) => ({
+      id: String(item.id || ''),
+      ts: Number(item.ts) || Date.now(),
+      side: item.side === 'B' ? 'B' : 'A',
+      type: item.type === 'ban' ? 'ban' : 'pick',
+      index: Math.max(0, Math.min(4, Number(item.index) || 0)),
+      from: String(item.from || ''),
+      to: String(item.to || ''),
+      note: String(item.note || '').trim()
+    }));
+}
+
+function recordRevision(draft, entry) {
+  const log = normalizeDraftRevisionLog(draft.revisionLog);
+  log.push({
+    id: `rev-${Date.now()}-${Math.floor(Math.random() * 9999)}`,
+    ts: Date.now(),
+    side: entry.side,
+    type: entry.type,
+    index: entry.index,
+    from: entry.from,
+    to: entry.to,
+    note: String(entry.note || '').trim()
+  });
+  draft.revisionLog = log.slice(-20);
+  return draft.revisionLog[draft.revisionLog.length - 1];
+}
+
+function reviseDraftSlot(draft, body = {}) {
+  const side = body.side === 'B' ? 'B' : 'A';
+  const type = body.type === 'ban' ? 'ban' : 'pick';
+  const maxBanIdx = getActiveBanCount(draft) - 1;
+  const rawIdx = Number(body.index);
+  if (!Number.isInteger(rawIdx) || rawIdx < 0 || rawIdx > (type === 'ban' ? maxBanIdx : 4)) {
+    throw new Error(`Indeks slot ${type.toUpperCase()} tidak valid.`);
+  }
+  const index = rawIdx;
+  const slot = getDraftSlotRef(draft, side, type, index);
+  if (!slot) throw new Error('Slot draft tidak ditemukan.');
+
+  const strict = draft.strictRules !== false;
+  if (strict && draft.phase === 'done') {
+    throw new Error('Draft sudah dikunci (READY). Klik Buka Swap terlebih dahulu untuk melakukan revisi.');
+  }
+
+  if (strict && !isSlotFilled(slot)) {
+    throw new Error(
+      'Mode Ketat: slot ini masih kosong sehingga belum dapat direvisi. Isi sesuai urutan giliran terlebih dahulu.'
+    );
+  }
+
+  const prevLabel = slot.heroName ? String(slot.heroName) : slot.skipped ? 'NO BAN' : 'KOSONG';
+
+  // Option A: Revise a Ban slot to NO BAN
+  if (body.skip === true) {
+    if (type !== 'ban') {
+      throw new Error('NO BAN hanya berlaku pada slot BAN.');
+    }
+    if (slot.skipped && !slot.heroName) {
+      return { draft, changed: false, revision: null };
+    }
+    slot.heroId = '';
+    slot.heroName = '';
+    slot.bannerUrl = '';
+    slot.avatarUrl = '';
+    slot.skipped = true;
+    slot.revised = true;
+    slot.revisedFrom = prevLabel;
+    slot.revisedAt = Date.now();
+    draft.completedSteps = getCompletedStepCount(draft);
+    const revision = recordRevision(draft, {
+      side,
+      type,
+      index,
+      from: prevLabel,
+      to: 'NO BAN',
+      note: body.note
+    });
+    return { draft, changed: true, revision };
+  }
+
+  // Option B: Revise slot with a replacement hero
+  const h = body.hero;
+  const heroName = String(h?.name || h?.heroName || '').trim();
+  if (!heroName) {
+    throw new Error('Pilih hero pengganti yang valid untuk revisi.');
+  }
+
+  const prevKey = normalizeHeroKey(slot);
+  const nextKey = normalizeHeroKey(h);
+  const sameAsCurrent =
+    Boolean(slot.heroName) &&
+    ((prevKey.id && nextKey.id && prevKey.id === nextKey.id) || prevKey.name === nextKey.name);
+  if (sameAsCurrent) {
+    return { draft, changed: false, revision: null };
+  }
+
+  if (strict || body.enforceUnique === true) {
+    const conflict = findHeroConflict(draft, h, { side, type, index });
+    if (conflict) {
+      throw new Error(conflict.reason);
+    }
+  }
+
+  slot.heroId = String(h.id || h.heroId || '');
+  slot.heroName = heroName;
+  slot.skipped = false;
+  slot.avatarUrl = String(h.avatarUrl || '');
+  if (type === 'ban') {
+    slot.bannerUrl = String(h.bannerUrl || h.avatarUrl || h.portraitUrl || '');
+  } else {
+    slot.portraitUrl = String(h.portraitUrl || h.bannerUrl || h.avatarUrl || '');
+    if (typeof body.playerName === 'string') {
+      slot.playerName = body.playerName.trim();
+    }
+  }
+  slot.revised = true;
+  slot.revisedFrom = prevLabel;
+  slot.revisedAt = Date.now();
+
+  // Strictly preserve current draft turn pointer (activeSide / activeType / activeIndex / phase)
+  draft.completedSteps = getCompletedStepCount(draft);
+  const revision = recordRevision(draft, {
+    side,
+    type,
+    index,
+    from: prevLabel,
+    to: heroName,
+    note: body.note
+  });
+  return { draft, changed: true, revision };
+}
+
 function undoLastDraftStep(draft) {
   const last = getLastCompletedStep(draft);
   if (!last) {
@@ -424,6 +565,9 @@ function undoLastDraftStep(draft) {
     slot.heroId = '';
     slot.heroName = '';
     slot.skipped = false;
+    slot.revised = false;
+    slot.revisedFrom = '';
+    slot.revisedAt = 0;
     slot.avatarUrl = '';
     if (last.type === 'ban') slot.bannerUrl = '';
     else slot.portraitUrl = '';
@@ -582,6 +726,7 @@ function resetDraftBoard(draft, { keepPlayers = true, archiveToGlobalBans = fals
   }));
   draft.bansA = createDefaultDraftBans();
   draft.bansB = createDefaultDraftBans();
+  draft.revisionLog = [];
 
   const dur = Math.max(5, Number(draft.timer?.durationSec) || 45);
   draft.timer = { durationSec: dur, remainingSec: dur, running: false, endAt: null };
@@ -634,6 +779,7 @@ module.exports = {
   findHeroConflict,
   applyDraftPatch,
   applyDraftSlotAction,
+  reviseDraftSlot,
   undoLastDraftStep,
   skipCurrentBanTurn,
   swapDraftPickSlots,

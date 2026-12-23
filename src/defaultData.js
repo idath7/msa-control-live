@@ -24,7 +24,10 @@ function createDefaultDraftPicks() {
     heroName: '',
     portraitUrl: '',
     avatarUrl: '',
-    playerName: ''
+    playerName: '',
+    revised: false,
+    revisedFrom: '',
+    revisedAt: 0
   }));
 }
 
@@ -34,7 +37,10 @@ function createDefaultDraftBans() {
     heroName: '',
     bannerUrl: '',
     avatarUrl: '',
-    skipped: false
+    skipped: false,
+    revised: false,
+    revisedFrom: '',
+    revisedAt: 0
   }));
 }
 
@@ -62,8 +68,10 @@ function createDefaultDraft() {
     showPlayerNames: true,
     showHeroNames: false,
     showSponsorStrip: true,
+    heroMotion: 'alive', // alive | zoom | sheen | off
     transparentBg: true,
     customHeroApiUrl: '',
+    revisionLog: [],
     picksA: createDefaultDraftPicks(),
     picksB: createDefaultDraftPicks(),
     bansA: createDefaultDraftBans(),

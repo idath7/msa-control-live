@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS Draft Pick / Banning Phase Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-draft2" />
-  <link rel="stylesheet" href="/css/overlay-draft.css?v=20261223-draft2" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-draft3" />
+  <link rel="stylesheet" href="/css/overlay-draft.css?v=20261223-draft3" />
 </head>
 <body data-scene="draft">
   <div class="stage-1080" id="stage">
@@ -125,8 +125,7 @@
     let clockOffsetMs = 0;
     let isMasterActive = true;
     let lastSceneShown = null;
-    let lastPicksKeyA = '';
-    let lastPicksKeyB = '';
+    const prevPickHeroIds = { A: ['', '', '', '', ''], B: ['', '', '', '', ''] };
     let lastBansKeyA = '';
     let lastBansKeyB = '';
 
@@ -202,37 +201,73 @@
 
     setInterval(updateDraftTimer, 250);
 
-    function buildPicksHtml(slots, rosterArr, side, draft) {
+    function updatePickWing(containerId, slots, rosterArr, side, draft) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
       const showIgn = draft.showPlayerNames !== false;
       const showHero = Boolean(draft.showHeroNames);
-      return Array.from({ length: 5 }, (_, idx) => {
+
+      // Ensure 5 slot nodes exist so unchanged hero loops NEVER reset or re-flash!
+      if (container.children.length !== 5) {
+        container.innerHTML = Array.from({ length: 5 }, (_, idx) => {
+          const delay = -(idx * 1.45).toFixed(2);
+          const sheenDelay = (idx * 0.9).toFixed(2);
+          return `
+            <div class="draft-pick-slot" data-slot-idx="${idx}" style="--slot-delay:${delay}s; --sheen-delay:${sheenDelay}s;">
+              <div class="draft-pick-empty" aria-hidden="true">${EMPTY_EMBLEM_SVG}</div>
+              <span class="draft-pick-status">PICKING</span>
+              <div class="draft-hero-media"></div>
+              <div class="draft-pick-sheen" aria-hidden="true"></div>
+              <div class="draft-pick-rim" aria-hidden="true"></div>
+              <div class="draft-pick-footer">
+                <div class="draft-player-ign"></div>
+                <div class="draft-hero-subname" style="display:none;"></div>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      for (let idx = 0; idx < 5; idx++) {
+        const slotEl = container.children[idx];
         const s = slots[idx] || {};
         const hasHero = Boolean(s.heroName);
+        const heroToken = hasHero ? `${s.heroId || s.heroName}|${s.portraitUrl || s.avatarUrl || ''}` : '';
         const isActive = draft.activeSide === side && draft.activeType === 'pick' && Number(draft.activeIndex) === idx;
         const ign = (s.playerName || rosterArr?.[idx]?.name || `PLAYER ${idx + 1}`).trim();
         const imgSrc = s.portraitUrl || s.avatarUrl || '';
 
-        let mediaHtml = '';
-        if (hasHero) {
-          mediaHtml = imgSrc
-            ? `<img class="draft-hero-portrait" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(s.heroName)}" />`
-            : `<div class="draft-hero-fallback"><span class="draft-hero-fallback-name">${escapeHtml(s.heroName)}</span></div>`;
+        slotEl.classList.toggle('has-hero', hasHero);
+        slotEl.classList.toggle('is-active', isActive);
+
+        // Only replace media DOM & trigger lock-in entrance when this specific slot's hero actually changed
+        if (prevPickHeroIds[side][idx] !== heroToken) {
+          prevPickHeroIds[side][idx] = heroToken;
+          const mediaWrap = slotEl.querySelector('.draft-hero-media');
+          if (hasHero) {
+            mediaWrap.innerHTML = imgSrc
+              ? `<img class="draft-hero-portrait" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(s.heroName)}" />`
+              : `<div class="draft-hero-fallback"><span class="draft-hero-fallback-name">${escapeHtml(s.heroName)}</span></div>`;
+            mediaWrap.classList.remove('is-entering');
+            void mediaWrap.offsetWidth;
+            mediaWrap.classList.add('is-entering');
+          } else {
+            mediaWrap.innerHTML = '';
+            mediaWrap.classList.remove('is-entering');
+          }
         }
 
         const primaryLabel = showIgn ? ign : hasHero ? s.heroName : ign;
         const secondaryLabel = showIgn && showHero && hasHero ? s.heroName : '';
-
-        return `
-          <div class="draft-pick-slot ${hasHero ? 'has-hero' : ''} ${isActive ? 'is-active' : ''}">
-            <div class="draft-pick-empty" aria-hidden="true">${EMPTY_EMBLEM_SVG}</div>
-            <span class="draft-pick-status">PICKING</span>
-            ${mediaHtml}
-            <div class="draft-pick-footer">
-              <div class="draft-player-ign">${escapeHtml(primaryLabel)}</div>
-              ${secondaryLabel ? `<div class="draft-hero-subname">${escapeHtml(secondaryLabel)}</div>` : ''}
-            </div>
-          </div>`;
-      }).join('');
+        const ignEl = slotEl.querySelector('.draft-player-ign');
+        if (ignEl.textContent !== primaryLabel) ignEl.textContent = primaryLabel;
+        const subEl = slotEl.querySelector('.draft-hero-subname');
+        if (secondaryLabel) {
+          subEl.textContent = secondaryLabel;
+          subEl.style.display = 'block';
+        } else {
+          subEl.style.display = 'none';
+        }
+      }
     }
 
     function buildBansHtml(slots, banCount, side, draft) {
@@ -290,8 +325,11 @@
 
       const canvas = document.getElementById('draftCanvas');
       const isVisible = draft.visible !== false && isMasterActive;
+      const motionMode = ['alive', 'zoom', 'sheen', 'off'].includes(draft.heroMotion) ? draft.heroMotion : 'alive';
       canvas.classList.toggle('transparent-bg', draft.transparentBg !== false);
       canvas.classList.toggle('style-theme', draft.accentStyle === 'theme');
+      canvas.classList.remove('motion-alive', 'motion-zoom', 'motion-sheen', 'motion-off');
+      canvas.classList.add(`motion-${motionMode}`);
       applySceneVisibility(isVisible);
 
       // Teams & Scores
@@ -340,29 +378,8 @@
       bansGridA.classList.toggle('mode-ranked-6', banCount === 3);
       bansGridB.classList.toggle('mode-ranked-6', banCount === 3);
 
-      const pKeyA = JSON.stringify({
-        s: draft.picksA,
-        r: (teamA?.roster || []).map((x) => x.name),
-        act: draft.activeSide === 'A' && draft.activeType === 'pick' ? draft.activeIndex : -1,
-        sp: draft.showPlayerNames,
-        sh: draft.showHeroNames
-      });
-      if (pKeyA !== lastPicksKeyA) {
-        lastPicksKeyA = pKeyA;
-        document.getElementById('draftPicksA').innerHTML = buildPicksHtml(draft.picksA || [], teamA?.roster, 'A', draft);
-      }
-
-      const pKeyB = JSON.stringify({
-        s: draft.picksB,
-        r: (teamB?.roster || []).map((x) => x.name),
-        act: draft.activeSide === 'B' && draft.activeType === 'pick' ? draft.activeIndex : -1,
-        sp: draft.showPlayerNames,
-        sh: draft.showHeroNames
-      });
-      if (pKeyB !== lastPicksKeyB) {
-        lastPicksKeyB = pKeyB;
-        document.getElementById('draftPicksB').innerHTML = buildPicksHtml(draft.picksB || [], teamB?.roster, 'B', draft);
-      }
+      updatePickWing('draftPicksA', draft.picksA || [], teamA?.roster, 'A', draft);
+      updatePickWing('draftPicksB', draft.picksB || [], teamB?.roster, 'B', draft);
 
       const bKeyA = JSON.stringify({
         s: draft.bansA,
@@ -384,9 +401,12 @@
         bansGridB.innerHTML = buildBansHtml(draft.bansB || [], banCount, 'B', draft);
       }
 
-      // Full-width horizontal sponsor strip underneath the Draft Deck
+      // Full-width horizontal sponsor strip underneath the Draft Deck (respects both Draft toggle and On-Air Sponsor toggle)
       const activeSponsors = (state.sponsors?.items || []).filter((i) => i.active !== false);
-      const showStrip = draft.showSponsorStrip !== false && activeSponsors.length > 0;
+      const showStrip =
+        draft.showSponsorStrip !== false &&
+        state.sponsors?.visible !== false &&
+        activeSponsors.length > 0;
       const spBar = document.getElementById('draftSponsorBar');
       spBar.classList.toggle('visible', showStrip);
       if (showStrip) {

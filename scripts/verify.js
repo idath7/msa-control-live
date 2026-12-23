@@ -99,7 +99,10 @@ async function main() {
     console.log(`[Verify] PASS: All ${routes.length} HTML/CSS/JS routes returned 200 OK`);
 
     // 2. Check initial state, health, network
+    const healthInfo = await (await fetch(`${base}/api/health`)).json();
+    assert.strictEqual(healthInfo.serverVersion, '20261223-draft3');
     const initState = await (await fetch(`${base}/api/state`)).json();
+    assert.strictEqual(initState.serverVersion, '20261223-draft3');
     assert.strictEqual(initState.activeProfile.id, 'msa-s5');
     assert.strictEqual(initState.live.teamAName, 'MTS MIFUL RAMBIPUJI');
     assert.strictEqual(initState.live.teamBName, 'SMPN 1 PUGER (A)');
@@ -568,11 +571,49 @@ async function main() {
     assert.strictEqual(r.data.draft.picksA[1].heroName, H[6].name);
     assert.strictEqual(r.data.draft.picksA[1].playerName, 'MIEKO');
 
-    // Finalize (READY) locks swaps; Re-open restores Adjustment
+    // Revise slot rules: mid-draft Ban revision, duplicate rejection, Ban->NO BAN, NO BAN->Hero, Pick revision preserving IGN & turn pointer
+    r = await postDraft('/api/draft/revise', { side: 'A', type: 'ban', index: 0, hero: H[1] });
+    assert.strictEqual(r.status, 400, 'Revise must block hero already used in another slot');
+    // H[25] is unused!
+    const hAlt = H[25] || H[H.length - 1];
+    const hAlt2 = H[26] || H[H.length - 2];
+    r = await postDraft('/api/draft/revise', { side: 'A', type: 'ban', index: 0, hero: hAlt });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.changed, true);
+    assert.strictEqual(r.data.draft.bansA[0].heroName, hAlt.name);
+    assert.strictEqual(r.data.draft.bansA[0].revised, true);
+    assert.strictEqual(r.data.draft.bansA[0].revisedFrom, H[0].name);
+    assert.strictEqual(r.data.draft.phase, 'adjust', 'Revise must preserve current draft phase/turn');
+    assert.strictEqual(r.data.draft.revisionLog.length, 1);
+
+    // Revise Ban #1 -> NO BAN, then NO BAN -> hAlt2
+    r = await postDraft('/api/draft/revise', { side: 'A', type: 'ban', index: 0, skip: true });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.draft.bansA[0].skipped, true);
+    assert.strictEqual(r.data.draft.bansA[0].heroName, '');
+    r = await postDraft('/api/draft/revise', { side: 'A', type: 'ban', index: 0, hero: hAlt2 });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.draft.bansA[0].skipped, false);
+    assert.strictEqual(r.data.draft.bansA[0].heroName, hAlt2.name);
+
+    // Revise Pick #1 preserves IGN (KUJOU_PRO) and frees old hero (H[9])
+    r = await postDraft('/api/draft/revise', { side: 'A', type: 'pick', index: 0, hero: hAlt });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.draft.picksA[0].heroName, hAlt.name);
+    assert.strictEqual(r.data.draft.picksA[0].playerName, 'KUJOU_PRO');
+
+    // Hero motion loop config patch
+    r = await patchDraft({ heroMotion: 'zoom', showSponsorStrip: false });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.draft.heroMotion, 'zoom');
+    assert.strictEqual(r.data.draft.showSponsorStrip, false);
+
+    // Finalize (READY) locks swaps AND revisions; Re-open restores Adjustment
     r = await postDraft('/api/draft/finalize', {});
     assert.strictEqual(r.status, 200);
     assert.strictEqual(r.data.draft.phase, 'done');
     assert.strictEqual((await postDraft('/api/draft/swap-slots', { side: 'A', fromIndex: 0, toIndex: 1 })).status, 400);
+    assert.strictEqual((await postDraft('/api/draft/revise', { side: 'A', type: 'pick', index: 0, hero: H[9] })).status, 400);
     r = await postDraft('/api/draft/finalize', { reopen: true });
     assert.strictEqual(r.status, 200);
     assert.strictEqual(r.data.draft.phase, 'adjust');
@@ -584,6 +625,7 @@ async function main() {
     assert.strictEqual(r.data.draft.picksA[0].heroName, '');
     assert.strictEqual(r.data.draft.picksA[0].playerName, 'KUJOU_PRO');
     assert.strictEqual(r.data.draft.globalBannedHeroes.length, 10);
+    assert.strictEqual(r.data.draft.revisionLog.length, 0, 'Reset must clear revisionLog');
     // H[6] was picked in Game 1 -> must be rejected by Fearless Global Ban in Game 2
     assert.strictEqual((await postDraft('/api/draft/slot', { side: 'A', type: 'ban', index: 0, hero: H[6] })).status, 400);
 
@@ -592,11 +634,11 @@ async function main() {
     assert.strictEqual(r.data.draft.timer.remainingSec, 30);
     r = await postDraft('/api/draft/timer', { action: 'start' });
     assert.strictEqual(r.data.draft.timer.running, true);
-    await patchDraft({ fearlessEnabled: false });
+    await patchDraft({ fearlessEnabled: false, heroMotion: 'alive', showSponsorStrip: true });
     r = await postDraft('/api/draft/reset', { keepPlayers: true, clearGlobalBans: true });
     assert.strictEqual(r.data.draft.timer.running, false);
     assert.strictEqual(r.data.draft.globalBannedHeroes.length, 0);
-    console.log(`[Verify] PASS: Strict 20-step Draft Pick rules, anti-duplicate, Undo, Skip-Ban, Finalize & Fearless Global Ban (${H.length} heroes via ${heroCatalog.source})`);
+    console.log(`[Verify] PASS: Strict 20-step Draft Pick rules, Revise Slot, anti-duplicate, Undo, Skip-Ban, Finalize & Fearless Global Ban (${H.length} heroes via ${heroCatalog.source})`);
 
     // 5g. Portal Turnamen 2-Way Sync (Pull teams/5v5 roster/matches + Push live/final score)
     const httpMod = require('http');

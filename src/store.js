@@ -90,7 +90,8 @@ class StateStore {
     return {
       ...s,
       activeProfile,
-      serverTime: Date.now()
+      serverTime: Date.now(),
+      serverVersion: '20261223-draft3'
     };
   }
 
@@ -156,7 +157,10 @@ class StateStore {
           heroName: String(slot.heroName || ''),
           portraitUrl: String(slot.portraitUrl || ''),
           avatarUrl: String(slot.avatarUrl || ''),
-          playerName: String(slot.playerName || '')
+          playerName: String(slot.playerName || ''),
+          revised: Boolean(slot.revised),
+          revisedFrom: String(slot.revisedFrom || ''),
+          revisedAt: Number(slot.revisedAt) || 0
         };
       });
     const normBanArr = (arr) =>
@@ -167,13 +171,31 @@ class StateStore {
           heroName: String(slot.heroName || ''),
           bannerUrl: String(slot.bannerUrl || ''),
           avatarUrl: String(slot.avatarUrl || ''),
-          skipped: Boolean(slot.skipped)
+          skipped: Boolean(slot.skipped),
+          revised: Boolean(slot.revised),
+          revisedFrom: String(slot.revisedFrom || ''),
+          revisedAt: Number(slot.revisedAt) || 0
         };
       });
     s.draft.picksA = normPickArr(s.draft.picksA);
     s.draft.picksB = normPickArr(s.draft.picksB);
     s.draft.bansA = normBanArr(s.draft.bansA);
     s.draft.bansB = normBanArr(s.draft.bansB);
+    s.draft.revisionLog = Array.isArray(s.draft.revisionLog)
+      ? s.draft.revisionLog
+          .filter((item) => item && typeof item === 'object')
+          .slice(-20)
+          .map((item) => ({
+            id: String(item.id || ''),
+            ts: Number(item.ts) || 0,
+            side: item.side === 'B' ? 'B' : 'A',
+            type: item.type === 'ban' ? 'ban' : 'pick',
+            index: Math.max(0, Math.min(4, Number(item.index) || 0)),
+            from: String(item.from || ''),
+            to: String(item.to || ''),
+            note: String(item.note || '').trim()
+          }))
+      : [];
     s.draft.globalBannedHeroes = Array.isArray(s.draft.globalBannedHeroes)
       ? s.draft.globalBannedHeroes
           .map((g) => ({

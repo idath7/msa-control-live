@@ -4,11 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA OBS Live Broadcast Desk</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-draft2" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-draft3" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
     ⚠️ Anda membuka file ini secara langsung (<code>file://</code>). Jalankan <code>START-ADMIN-OBS.bat</code> di PC Server lalu buka <code>http://&lt;IP-LAN-SERVER&gt;:3456</code> (atau <code>http://localhost:3456</code> di PC Server) agar Live Preview &amp; sinkronisasi OBS berfungsi.
+  </div>
+  <div class="server-version-banner" id="serverVersionWarn" style="display:none;">
+    <span>⚠️ Server OBS sedang menjalankan versi lama — fitur baru (No Ban, Revisi Draft, Undo) membutuhkan restart server.</span>
+    <button type="button" class="btn btn-xs btn-primary" id="btnRestartOutdatedServer">🔄 Restart Server Sekarang</button>
   </div>
 
   <div class="studio-shell" id="studioShell" data-active-tab="live">
@@ -698,6 +702,7 @@
                     </div>
                     <div class="btn-row">
                       <button type="button" class="btn btn-sm btn-green" id="btnToggleDraftMain">Tampilkan On-Air</button>
+                      <button type="button" class="btn btn-sm" id="btnToggleDraftSponsor" title="Tampilkan / sembunyikan bar sponsor horizontal di bawah Draft Pick">🤝 Sponsor: HIDE</button>
                       <button type="button" class="btn btn-sm" id="btnDraftSwapFirstPick" title="Tukar tim pemegang 1st Pick (Blue / Red) — hanya bisa sebelum draft mulai di Mode Ketat">⇄ 1st Pick: BLUE</button>
                       <button type="button" class="btn btn-sm btn-danger" id="btnDraftReset" title="Kosongkan semua Pick &amp; Ban">↺ Reset</button>
                       <a href="/overlay/draft" target="_blank" class="btn btn-sm">Buka ↗</a>
@@ -730,6 +735,14 @@
                   <div class="draft-swap-banner" id="draftSwapBanner" style="display:none;">
                     <span id="draftSwapBannerText">Mode Tukar Hero aktif: klik slot Pick lain pada tim yang sama.</span>
                     <button type="button" class="btn btn-xs" id="btnCancelDraftSwap">Batal</button>
+                  </div>
+
+                  <div class="draft-revise-banner" id="draftReviseBanner" style="display:none;">
+                    <span id="draftReviseBannerText">Mode Revisi aktif: pilih hero pengganti di daftar hero bawah.</span>
+                    <div class="btn-row">
+                      <button type="button" class="btn btn-xs btn-danger" id="btnReviseToNoBan" style="display:none;">⊘ Ubah ke NO BAN</button>
+                      <button type="button" class="btn btn-xs" id="btnCancelDraftRevise">Batal</button>
+                    </div>
                   </div>
 
                   <div class="form-grid-4" style="margin-top:10px; align-items:end;">
@@ -767,6 +780,15 @@
                   <div class="draft-board-wings" style="margin-top:12px;">
                     <div class="draft-wing-panel is-blue" id="draftBoardBlue"></div>
                     <div class="draft-wing-panel is-red" id="draftBoardRed"></div>
+                  </div>
+
+                  <!-- REVISION AUDIT LOG (shown when at least 1 slot was revised) -->
+                  <div class="draft-revlog-wrap" id="draftRevisionLogWrap" style="display:none;">
+                    <div class="draft-revlog-head">
+                      <span>✎ Riwayat Revisi Draft</span>
+                      <button type="button" class="mini-link-btn" id="btnClearDraftRevLog">Bersihkan log</button>
+                    </div>
+                    <div class="draft-revlog-list" id="draftRevisionLogList"></div>
                   </div>
                 </div>
 
@@ -850,7 +872,16 @@
                       </div>
                     </div>
 
-                    <div class="form-grid-2">
+                    <div class="form-grid-3">
+                      <div class="field">
+                        <label>Animasi Motion Hero Pick</label>
+                        <select class="select" id="draftHeroMotionSelect">
+                          <option value="alive">Motion Loop Hidup (Zoom + Drift + Sheen)</option>
+                          <option value="zoom">Ken Burns Zoom (Halus)</option>
+                          <option value="sheen">Kilau Cahaya (Sheen Sweep)</option>
+                          <option value="off">Statis (Tanpa Loop)</option>
+                        </select>
+                      </div>
                       <div class="field">
                         <label>Sub-Judul Event Tengah</label>
                         <input type="text" class="input" id="draftSubtitleInput" placeholder="Kosongkan = nama profil turnamen aktif" />
@@ -879,7 +910,7 @@
                       <div class="toggle-row">
                         <div>
                           <div class="toggle-label">Bar Sponsor Horizontal di Bawah</div>
-                          <div class="toggle-sub">Sejajar penuh tepat di bawah Draft Deck</div>
+                          <div class="toggle-sub" id="draftSponsorHintText">Sejajar penuh tepat di bawah Draft Deck</div>
                         </div>
                         <label class="switch"><input type="checkbox" id="draftShowSponsorStrip" /><span class="slider"></span></label>
                       </div>
@@ -1807,6 +1838,6 @@
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-draft2"></script>
+  <script type="module" src="/js/admin.js?v=20261223-draft3"></script>
 </body>
 </html>
