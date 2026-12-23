@@ -3,7 +3,14 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { createDefaultState, createDefaultCustomTemplate, createDefaultRoster } = require('./defaultData');
+const {
+  createDefaultState,
+  createDefaultCustomTemplate,
+  createDefaultRoster,
+  createDefaultDraft,
+  createDefaultDraftPicks,
+  createDefaultDraftBans
+} = require('./defaultData');
 
 const DATA_DIR = process.env.OBS_DATA_DIR
   ? path.resolve(process.env.OBS_DATA_DIR)
@@ -138,6 +145,34 @@ class StateStore {
         };
       });
     }
+
+    // Ensure draft pick state and fixed 5-slot pick/ban arrays are normalized
+    s.draft = deepMergeDefaults(createDefaultDraft(), s.draft);
+    const normPickArr = (arr) =>
+      createDefaultDraftPicks().map((def, idx) => {
+        const slot = Array.isArray(arr) && arr[idx] && typeof arr[idx] === 'object' ? arr[idx] : {};
+        return {
+          heroId: String(slot.heroId || ''),
+          heroName: String(slot.heroName || ''),
+          portraitUrl: String(slot.portraitUrl || ''),
+          avatarUrl: String(slot.avatarUrl || ''),
+          playerName: String(slot.playerName || '')
+        };
+      });
+    const normBanArr = (arr) =>
+      createDefaultDraftBans().map((def, idx) => {
+        const slot = Array.isArray(arr) && arr[idx] && typeof arr[idx] === 'object' ? arr[idx] : {};
+        return {
+          heroId: String(slot.heroId || ''),
+          heroName: String(slot.heroName || ''),
+          bannerUrl: String(slot.bannerUrl || ''),
+          avatarUrl: String(slot.avatarUrl || '')
+        };
+      });
+    s.draft.picksA = normPickArr(s.draft.picksA);
+    s.draft.picksB = normPickArr(s.draft.picksB);
+    s.draft.bansA = normBanArr(s.draft.bansA);
+    s.draft.bansB = normBanArr(s.draft.bansB);
 
     // Clamp scores to valid range based on bestOf
     const maxWins = Math.ceil((Number(s.live.bestOf) || 3) / 2);

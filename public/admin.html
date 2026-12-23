@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA OBS Live Broadcast Desk</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-alpha1" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-draft1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -132,6 +132,7 @@
               <div class="scene-chip-bar" id="previewSceneButtons">
                 <button type="button" class="btn btn-xs active-pill" data-preview="/overlay/ingame">In-Game</button>
                 <button type="button" class="btn btn-xs" data-preview="/overlay/waiting">Waiting</button>
+                <button type="button" class="btn btn-xs" data-preview="/overlay/draft">Draft Pick</button>
                 <button type="button" class="btn btn-xs" data-preview="/overlay/roster">Roster 5v5</button>
                 <button type="button" class="btn btn-xs" data-preview="/overlay/winner">Winner</button>
                 <button type="button" class="btn btn-xs" data-preview="/overlay/lower-third">Lower Third</button>
@@ -147,6 +148,7 @@
                 <div class="master-btn-grid" id="masterViewBtns">
                   <button type="button" class="btn btn-xs" data-master="ingame">🎮 In-Game</button>
                   <button type="button" class="btn btn-xs" data-master="waiting">⏳ Waiting</button>
+                  <button type="button" class="btn btn-xs" data-master="draft">⚔️ Draft</button>
                   <button type="button" class="btn btn-xs" data-master="roster">👥 Roster</button>
                   <button type="button" class="btn btn-xs" data-master="winner">🏆 Winner</button>
                   <button type="button" class="btn btn-xs" data-master="blank">⬛ Kosong</button>
@@ -181,6 +183,10 @@
                 <span class="vis-left"><span class="vis-dot"></span>Waiting</span>
                 <span class="vis-state">TAMPIL</span>
               </button>
+              <button type="button" class="vis-btn" id="visBtnDraft" data-vis-toggle="draft">
+                <span class="vis-left"><span class="vis-dot"></span>Draft Pick</span>
+                <span class="vis-state">TAMPIL</span>
+              </button>
               <button type="button" class="vis-btn" id="visBtnRoster" data-vis-toggle="roster">
                 <span class="vis-left"><span class="vis-dot"></span>Roster 5v5</span>
                 <span class="vis-state">TAMPIL</span>
@@ -203,8 +209,9 @@
               </button>
             </div>
             <div class="onair-shortcuts-line">
-              <button type="button" class="mini-link-btn" data-goto-tab="graphics" data-goto-subtab="lowerthird">📣 Edit Lower Third →</button>
-              <button type="button" class="mini-link-btn" data-goto-tab="graphics" data-goto-subtab="ticker-sponsor">🤝 Edit Ticker/Sponsor →</button>
+              <button type="button" class="mini-link-btn" data-goto-tab="graphics" data-goto-subtab="draft">⚔️ Kontrol Draft →</button>
+              <button type="button" class="mini-link-btn" data-goto-tab="graphics" data-goto-subtab="lowerthird">📣 Lower Third →</button>
+              <button type="button" class="mini-link-btn" data-goto-tab="graphics" data-goto-subtab="ticker-sponsor">🤝 Sponsor →</button>
             </div>
           </div>
         </aside>
@@ -458,9 +465,10 @@
           <div class="graphics-col-main stack">
             <!-- INTERNAL SCENE SUB-TABS -->
             <div class="subtab-bar" role="tablist" data-subtab-group="graphics">
-              <button type="button" class="subtab-btn active" data-subtab="waiting" data-sync-preview="/overlay/waiting">⏳ Waiting Screen</button>
+              <button type="button" class="subtab-btn active" data-subtab="waiting" data-sync-preview="/overlay/waiting">⏳ Waiting</button>
+              <button type="button" class="subtab-btn" data-subtab="draft" data-sync-preview="/overlay/draft">⚔️ Draft Pick</button>
               <button type="button" class="subtab-btn" data-subtab="roster" data-sync-preview="/overlay/roster">👥 Roster 5v5</button>
-              <button type="button" class="subtab-btn" data-subtab="winner" data-sync-preview="/overlay/winner">🏆 Winner &amp; MVP</button>
+              <button type="button" class="subtab-btn" data-subtab="winner" data-sync-preview="/overlay/winner">🏆 Winner</button>
               <button type="button" class="subtab-btn" data-subtab="lowerthird" data-sync-preview="/overlay/lower-third">📣 Lower Third</button>
               <button type="button" class="subtab-btn" data-subtab="ticker-sponsor" data-sync-preview="/overlay/lower-third">📜 Ticker &amp; Sponsor</button>
             </div>
@@ -675,6 +683,183 @@
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            <!-- SUB-PANE 1B: DRAFT PICK / BANNING PHASE -->
+            <div class="subtab-pane" data-subtab-pane="graphics:draft">
+              <div class="stack" style="gap:12px;">
+                <!-- CARD 1: DRAFT BOARD & TURN/TIMER CONTROL -->
+                <div class="card">
+                  <div class="card-head">
+                    <div class="card-title">⚔️ Draft Pick / Banning Phase</div>
+                    <div class="btn-row">
+                      <button type="button" class="btn btn-sm btn-green" id="btnToggleDraftMain">Tampilkan On-Air</button>
+                      <button type="button" class="btn btn-sm" id="btnDraftSwapFirstPick" title="Tukar tim pemegang 1st Pick (Blue / Red)">⇄ 1st Pick: BLUE</button>
+                      <button type="button" class="btn btn-sm btn-danger" id="btnDraftReset" title="Kosongkan semua Pick &amp; Ban">↺ Reset</button>
+                      <a href="/overlay/draft" target="_blank" class="btn btn-sm">Buka ↗</a>
+                    </div>
+                  </div>
+
+                  <!-- TURN STATUS & COUNTDOWN STRIP -->
+                  <div class="draft-turn-bar">
+                    <div class="draft-turn-info">
+                      <span class="draft-turn-pill" id="draftActiveTurnLabel">BLUE • BAN #1</span>
+                      <span class="muted" style="font-size:11.5px;">Klik slot mana saja di papan bawah lalu klik hero untuk mengisi.</span>
+                    </div>
+                    <div class="draft-timer-controls">
+                      <span class="draft-admin-clock" id="draftAdminClock">0:45</span>
+                      <button type="button" class="btn btn-xs btn-green" data-draft-timer-action="start" title="Mulai Timer Draft">▶</button>
+                      <button type="button" class="btn btn-xs" data-draft-timer-action="pause" title="Pause Timer">⏸</button>
+                      <button type="button" class="btn btn-xs" data-draft-timer-action="reset" title="Reset Timer">↺</button>
+                      <button type="button" class="btn btn-xs" data-draft-timer-set="30">30s</button>
+                      <button type="button" class="btn btn-xs" data-draft-timer-set="45">45s</button>
+                      <button type="button" class="btn btn-xs" data-draft-timer-set="60">60s</button>
+                    </div>
+                  </div>
+
+                  <div class="draft-swap-banner" id="draftSwapBanner" style="display:none;">
+                    <span id="draftSwapBannerText">Mode Tukar Hero aktif: klik slot Pick lain pada tim yang sama.</span>
+                    <button type="button" class="btn btn-xs" id="btnCancelDraftSwap">Batal</button>
+                  </div>
+
+                  <div class="form-grid-4" style="margin-top:10px; align-items:end;">
+                    <div class="field">
+                      <label>Fase Tengah</label>
+                      <select class="select" id="draftPhaseSelect">
+                        <option value="ban">BANNING</option>
+                        <option value="pick">PICKING</option>
+                        <option value="adjust">ADJUSTMENT (Tukar Hero)</option>
+                        <option value="done">READY / SELESAI</option>
+                        <option value="idle">DRAFT PHASE</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Mode Ban MLBB</label>
+                      <select class="select" id="draftModeSelect">
+                        <option value="tournament-10">Turnamen (10 Ban • 5/Tim)</option>
+                        <option value="ranked-6">Ranked (6 Ban • 3/Tim)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Tema Aksen</label>
+                      <select class="select" id="draftAccentStyle">
+                        <option value="esports-crimson">Esports Crimson &amp; Dark</option>
+                        <option value="theme">Ikuti Warna Tema Profil</option>
+                      </select>
+                    </div>
+                    <div class="toggle-row" style="min-height:38px;">
+                      <span class="toggle-label" style="font-size:12px;">Auto-Next Giliran</span>
+                      <label class="switch"><input type="checkbox" id="draftAutoAdvance" /><span class="slider"></span></label>
+                    </div>
+                  </div>
+
+                  <!-- INTERACTIVE 2-WING DRAFT BOARD -->
+                  <div class="draft-board-wings" style="margin-top:12px;">
+                    <div class="draft-wing-panel is-blue" id="draftBoardBlue"></div>
+                    <div class="draft-wing-panel is-red" id="draftBoardRed"></div>
+                  </div>
+                </div>
+
+                <!-- CARD 2: EXTERNAL MLBB HERO API PICKER -->
+                <div class="card">
+                  <div class="card-head compact-head">
+                    <div class="card-title">
+                      <span>🦸 Daftar Hero MLBB</span>
+                      <span class="badge" id="draftHeroApiStatus">Memuat API...</span>
+                    </div>
+                    <div class="btn-row">
+                      <label class="inline-check" style="font-size:11.5px; color:var(--text-muted);">
+                        <input type="checkbox" id="draftHideUsedHeroes" />
+                        <span>Sembunyikan terpakai</span>
+                      </label>
+                      <button type="button" class="btn btn-xs btn-primary" id="btnSyncHeroApi" title="Tarik ulang daftar &amp; gambar hero terbaru dari API eksternal">🔄 Sync API</button>
+                    </div>
+                  </div>
+
+                  <div class="draft-hero-toolbar">
+                    <div class="draft-search-wrap">
+                      <input type="text" class="input" id="draftHeroSearch" placeholder="Cari hero (mis. Fanny, Ling, Chou)... lalu tekan Enter untuk langsung kunci" autocomplete="off" />
+                      <button type="button" class="btn btn-xs" id="btnClearHeroSearch" title="Hapus pencarian">✕</button>
+                    </div>
+                    <div class="chip-group" id="draftRoleFilterChips">
+                      <button type="button" class="chip selected" data-hero-role="all">Semua</button>
+                      <button type="button" class="chip" data-hero-role="Tank">Tank</button>
+                      <button type="button" class="chip" data-hero-role="Fighter">Fighter</button>
+                      <button type="button" class="chip" data-hero-role="Assassin">Assassin</button>
+                      <button type="button" class="chip" data-hero-role="Mage">Mage</button>
+                      <button type="button" class="chip" data-hero-role="Marksman">Marksman</button>
+                      <button type="button" class="chip" data-hero-role="Support">Support</button>
+                    </div>
+                  </div>
+
+                  <div class="draft-hero-grid" id="draftHeroGrid">
+                    <div class="muted" style="grid-column:1/-1; text-align:center; padding:24px;">Memuat katalog hero MLBB dari API eksternal...</div>
+                  </div>
+                </div>
+
+                <!-- CARD 3: DISPLAY OPTIONS & CUSTOM API URL -->
+                <details class="card studio-accordion" id="draftAdvancedAccordion">
+                  <summary class="accordion-summary">
+                    <span>⚙️ Opsi Tampilan Draft &amp; Custom Hero API Eksternal</span>
+                    <span class="accordion-caret" aria-hidden="true">▾</span>
+                  </summary>
+                  <div class="accordion-body stack" style="gap:10px;">
+                    <div class="form-grid-2">
+                      <div class="field">
+                        <label>Sub-Judul Event Tengah</label>
+                        <input type="text" class="input" id="draftSubtitleInput" placeholder="Kosongkan = nama profil turnamen aktif" />
+                      </div>
+                      <div class="field">
+                        <label>Teks Fase Custom (Opsional)</label>
+                        <input type="text" class="input" id="draftPhaseLabelInput" placeholder="Contoh: BAN PHASE 1 (kosongkan = otomatis)" />
+                      </div>
+                    </div>
+
+                    <div class="form-grid-2">
+                      <div class="toggle-row">
+                        <div>
+                          <div class="toggle-label">Nama / IGN Pemain di Kartu Pick</div>
+                          <div class="toggle-sub">Otomatis ambil dari Roster 5v5 tim (bisa diedit per slot)</div>
+                        </div>
+                        <label class="switch"><input type="checkbox" id="draftShowPlayerNames" /><span class="slider"></span></label>
+                      </div>
+                      <div class="toggle-row">
+                        <div>
+                          <div class="toggle-label">Tampilkan Nama Hero di Bawah IGN</div>
+                          <div class="toggle-sub">Tambahkan label nama hero kecil di kartu pick</div>
+                        </div>
+                        <label class="switch"><input type="checkbox" id="draftShowHeroNames" /><span class="slider"></span></label>
+                      </div>
+                      <div class="toggle-row">
+                        <div>
+                          <div class="toggle-label">Bar Sponsor Horizontal di Bawah</div>
+                          <div class="toggle-sub">Sejajar penuh tepat di bawah Draft Deck</div>
+                        </div>
+                        <label class="switch"><input type="checkbox" id="draftShowSponsorStrip" /><span class="slider"></span></label>
+                      </div>
+                      <div class="toggle-row">
+                        <div>
+                          <div class="toggle-label">Background Alpha Transparan (OBS)</div>
+                          <div class="toggle-sub">Bagian atas transparan untuk kamera pemain tanpa green screen</div>
+                        </div>
+                        <label class="switch"><input type="checkbox" id="draftTransparentBg" /><span class="slider"></span></label>
+                      </div>
+                    </div>
+
+                    <div class="field" style="padding-top:8px; border-top:1px solid var(--border);">
+                      <label>Custom External Hero API URL (Opsional — JSON)</label>
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <input type="text" class="input" id="draftCustomHeroApiUrl" style="flex:1; min-width:220px;" placeholder="Kosongkan = Moonton Official GMS API + Fallback otomatis + Cache LAN" />
+                        <button type="button" class="btn btn-sm btn-primary" id="btnApplyCustomHeroApi">Terapkan &amp; Sync</button>
+                        <button type="button" class="btn btn-sm" id="btnResetCustomHeroApi">Default API</button>
+                      </div>
+                      <div class="muted" style="font-size:11.5px;">
+                        Hasil API disimpan di cache lokal server (<code>data/heroes-cache.json</code>) sehingga tetap jalan lancar di jaringan LAN meski internet studio terputus.
+                      </div>
+                    </div>
+                  </div>
+                </details>
               </div>
             </div>
 
@@ -1577,6 +1762,6 @@
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-sp1"></script>
+  <script type="module" src="/js/admin.js?v=20261223-draft1"></script>
 </body>
 </html>

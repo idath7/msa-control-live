@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS Draft Pick / Banning Phase Overlay</title>
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-draft1" />
+  <link rel="stylesheet" href="/css/overlay-draft.css?v=20261223-draft1" />
+</head>
+<body data-scene="draft">
+  <div class="stage-1080" id="stage">
+    <div class="draft-canvas transparent-bg is-hidden" id="draftCanvas">
+      <div class="draft-lower-scrim" aria-hidden="true"></div>
+
+      <div class="draft-deck-wrap">
+        <div class="draft-deck">
+          <!-- LEFT WING: BLUE SIDE (TEAM A) -->
+          <div class="draft-wing side-blue">
+            <div class="draft-wing-head">
+              <div class="draft-team-ident">
+                <div class="draft-team-logo" id="draftLogoA"></div>
+                <div class="draft-team-name-wrap">
+                  <span class="draft-team-name" id="draftNameA">TIM KIRI</span>
+                </div>
+                <div class="draft-team-score" id="draftScoreA">0</div>
+              </div>
+              <div class="draft-side-badges">
+                <span class="draft-side-pill">BLUE SIDE</span>
+                <span class="draft-first-pick-tag visible" id="draftFirstPickA">1ST PICK</span>
+              </div>
+            </div>
+
+            <div class="draft-picks-grid" id="draftPicksA"></div>
+            <div class="draft-bans-grid" id="draftBansA"></div>
+          </div>
+
+          <!-- CENTER BROADCAST TOWER -->
+          <div class="draft-center-tower">
+            <div class="draft-center-top">
+              <div class="draft-stage-wrap">
+                <span class="draft-stage-title" id="draftStageTitle">BABAK 8 BESAR</span>
+              </div>
+              <div class="draft-event-sub-wrap">
+                <span class="draft-event-sub" id="draftEventSub">MLBB SEMARAK ALIYAH</span>
+              </div>
+            </div>
+
+            <div class="draft-center-mid">
+              <div class="draft-arrow left" id="draftArrowLeft" aria-hidden="true">
+                <svg width="32" height="44" viewBox="0 0 32 44" fill="none">
+                  <path d="M24 4L8 22L24 40" stroke="currentColor" stroke-width="4" stroke-linecap="square"/>
+                </svg>
+              </div>
+              <div class="draft-phase-clock-col">
+                <div class="draft-phase-text" id="draftPhaseText">BANNING</div>
+                <div class="draft-clock" id="draftClock">0:45</div>
+              </div>
+              <div class="draft-arrow right" id="draftArrowRight" aria-hidden="true">
+                <svg width="32" height="44" viewBox="0 0 32 44" fill="none">
+                  <path d="M8 4L24 22L8 40" stroke="currentColor" stroke-width="4" stroke-linecap="square"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="draft-center-bottom">
+              <div class="draft-bo-badge" id="draftBoBadge">BO3</div>
+            </div>
+          </div>
+
+          <!-- RIGHT WING: RED SIDE (TEAM B) -->
+          <div class="draft-wing side-red">
+            <div class="draft-wing-head">
+              <div class="draft-team-ident">
+                <div class="draft-team-logo" id="draftLogoB"></div>
+                <div class="draft-team-name-wrap">
+                  <span class="draft-team-name" id="draftNameB">TIM KANAN</span>
+                </div>
+                <div class="draft-team-score" id="draftScoreB">0</div>
+              </div>
+              <div class="draft-side-badges">
+                <span class="draft-side-pill">RED SIDE</span>
+                <span class="draft-first-pick-tag" id="draftFirstPickB">1ST PICK</span>
+              </div>
+            </div>
+
+            <div class="draft-picks-grid" id="draftPicksB"></div>
+            <div class="draft-bans-grid" id="draftBansB"></div>
+          </div>
+        </div>
+
+        <!-- FULL-WIDTH HORIZONTAL SPONSOR BAR -->
+        <div class="draft-sponsor-bar" id="draftSponsorBar"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      fitStageToViewport,
+      applyTheme,
+      autoFitSingleLine,
+      onFontsReady,
+      connectOverlayState,
+      renderTeamLogoHtml,
+      resolveTeamById,
+      SharedBroadcastWidgets,
+      escapeHtml
+    } from '/js/overlay-common.js?v=20261223-draft1';
+
+    const stage = document.getElementById('stage');
+    fitStageToViewport(stage);
+    const widgets = new SharedBroadcastWidgets(stage);
+    const isPreviewMode = new URLSearchParams(window.location.search).get('preview') === '1';
+
+    const EMPTY_EMBLEM_SVG = `
+      <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="40,6 70,22 70,58 40,74 10,58 10,22" stroke="currentColor" stroke-width="3"/>
+        <polygon points="40,18 58,28 58,52 40,62 22,52 22,28" fill="currentColor" fill-opacity="0.35"/>
+      </svg>`;
+
+    let latestState = null;
+    let clockOffsetMs = 0;
+    let isMasterActive = true;
+    let lastSceneShown = null;
+    let lastPicksKeyA = '';
+    let lastPicksKeyB = '';
+    let lastBansKeyA = '';
+    let lastBansKeyB = '';
+
+    function formatDraftClock(totalSec) {
+      const safe = Math.max(0, Math.floor(totalSec));
+      const mins = Math.floor(safe / 60);
+      const secs = safe % 60;
+      return `${mins}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function fitDraftTexts() {
+      autoFitSingleLine(document.getElementById('draftNameA'), {
+        maxFontPx: 34,
+        minFontPx: 18,
+        minScaleX: 0.72,
+        origin: 'left center'
+      });
+      autoFitSingleLine(document.getElementById('draftNameB'), {
+        maxFontPx: 34,
+        minFontPx: 18,
+        minScaleX: 0.72,
+        origin: 'right center'
+      });
+      autoFitSingleLine(document.getElementById('draftStageTitle'), {
+        maxFontPx: 38,
+        minFontPx: 20,
+        minScaleX: 0.74,
+        origin: 'center center'
+      });
+      autoFitSingleLine(document.getElementById('draftEventSub'), {
+        maxFontPx: 12.5,
+        minFontPx: 9,
+        minScaleX: 0.78,
+        origin: 'center center'
+      });
+    }
+
+    onFontsReady(fitDraftTexts);
+
+    function applySceneVisibility(shouldShow) {
+      const canvas = document.getElementById('draftCanvas');
+      if (lastSceneShown === null) {
+        lastSceneShown = shouldShow;
+        if (shouldShow && isPreviewMode) {
+          canvas.classList.remove('is-hidden');
+        } else if (shouldShow) {
+          canvas.classList.add('is-hidden');
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              canvas.classList.remove('is-hidden');
+            });
+          });
+        } else {
+          canvas.classList.add('is-hidden');
+        }
+        return;
+      }
+      lastSceneShown = shouldShow;
+      canvas.classList.toggle('is-hidden', !shouldShow);
+    }
+
+    function updateDraftTimer() {
+      if (!latestState) return;
+      const t = latestState.draft?.timer || {};
+      let left = Number(t.remainingSec) || 0;
+      if (t.running && t.endAt) {
+        left = Math.max(0, Math.ceil((t.endAt - (Date.now() + clockOffsetMs)) / 1000));
+      }
+      const clockEl = document.getElementById('draftClock');
+      clockEl.textContent = formatDraftClock(left);
+      clockEl.classList.toggle('is-urgent', Boolean(t.running) && left <= 10 && left > 0);
+    }
+
+    setInterval(updateDraftTimer, 250);
+
+    function buildPicksHtml(slots, rosterArr, side, draft) {
+      const showIgn = draft.showPlayerNames !== false;
+      const showHero = Boolean(draft.showHeroNames);
+      return Array.from({ length: 5 }, (_, idx) => {
+        const s = slots[idx] || {};
+        const hasHero = Boolean(s.heroName);
+        const isActive = draft.activeSide === side && draft.activeType === 'pick' && Number(draft.activeIndex) === idx;
+        const ign = (s.playerName || rosterArr?.[idx]?.name || `PLAYER ${idx + 1}`).trim();
+        const imgSrc = s.portraitUrl || s.avatarUrl || '';
+
+        let mediaHtml = '';
+        if (hasHero) {
+          mediaHtml = imgSrc
+            ? `<img class="draft-hero-portrait" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(s.heroName)}" />`
+            : `<div class="draft-hero-fallback"><span class="draft-hero-fallback-name">${escapeHtml(s.heroName)}</span></div>`;
+        }
+
+        const primaryLabel = showIgn ? ign : hasHero ? s.heroName : ign;
+        const secondaryLabel = showIgn && showHero && hasHero ? s.heroName : '';
+
+        return `
+          <div class="draft-pick-slot ${hasHero ? 'has-hero' : ''} ${isActive ? 'is-active' : ''}">
+            <div class="draft-pick-empty" aria-hidden="true">${EMPTY_EMBLEM_SVG}</div>
+            <span class="draft-pick-status">PICKING</span>
+            ${mediaHtml}
+            <div class="draft-pick-footer">
+              <div class="draft-player-ign">${escapeHtml(primaryLabel)}</div>
+              ${secondaryLabel ? `<div class="draft-hero-subname">${escapeHtml(secondaryLabel)}</div>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function buildBansHtml(slots, banCount, side, draft) {
+      return Array.from({ length: banCount }, (_, idx) => {
+        const s = slots[idx] || {};
+        const hasHero = Boolean(s.heroName);
+        const isActive = draft.activeSide === side && draft.activeType === 'ban' && Number(draft.activeIndex) === idx;
+        const imgSrc = s.bannerUrl || s.avatarUrl || '';
+
+        let mediaHtml = '';
+        if (hasHero) {
+          mediaHtml = imgSrc
+            ? `<img class="draft-ban-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(s.heroName)}" />`
+            : `<span class="draft-ban-fallback">${escapeHtml(s.heroName)}</span>`;
+        }
+
+        return `
+          <div class="draft-ban-slot ${hasHero ? 'has-hero' : ''} ${isActive ? 'is-active' : ''}">
+            ${mediaHtml}
+            <span class="draft-ban-active-label">BAN</span>
+            <span class="draft-ban-slash" aria-hidden="true"></span>
+            ${hasHero ? `<span class="draft-ban-name">${escapeHtml(s.heroName)}</span>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    function resolvePhaseLabel(draft) {
+      if (draft.phaseLabel && draft.phaseLabel.trim()) return draft.phaseLabel.trim().toUpperCase();
+      switch (draft.phase) {
+        case 'ban': return 'BANNING';
+        case 'pick': return 'PICKING';
+        case 'adjust': return 'ADJUSTMENT';
+        case 'done': return 'READY';
+        default: return 'DRAFT PHASE';
+      }
+    }
+
+    function render(state, meta = {}) {
+      latestState = state;
+      if (typeof meta.masterActive === 'boolean') {
+        isMasterActive = meta.masterActive;
+      }
+      if (state.serverTime) {
+        clockOffsetMs = state.serverTime - Date.now();
+      }
+
+      const profile = state.activeProfile || {};
+      const live = state.live || {};
+      const draft = state.draft || {};
+      applyTheme(profile);
+
+      const canvas = document.getElementById('draftCanvas');
+      const isVisible = draft.visible !== false && isMasterActive;
+      canvas.classList.toggle('transparent-bg', draft.transparentBg !== false);
+      canvas.classList.toggle('style-theme', draft.accentStyle === 'theme');
+      applySceneVisibility(isVisible);
+
+      // Teams & Scores
+      const teamA = resolveTeamById(state, live.teamAId);
+      const teamB = resolveTeamById(state, live.teamBId);
+      document.getElementById('draftNameA').textContent = (live.teamAName || 'TIM KIRI').toUpperCase();
+      document.getElementById('draftNameB').textContent = (live.teamBName || 'TIM KANAN').toUpperCase();
+      document.getElementById('draftScoreA').textContent = String(live.scoreA ?? 0);
+      document.getElementById('draftScoreB').textContent = String(live.scoreB ?? 0);
+      document.getElementById('draftLogoA').innerHTML = renderTeamLogoHtml(
+        live.teamALogo,
+        profile.defaultTeamLogoUrl,
+        teamA?.shortName || 'A'
+      );
+      document.getElementById('draftLogoB').innerHTML = renderTeamLogoHtml(
+        live.teamBLogo,
+        profile.defaultTeamLogoUrl,
+        teamB?.shortName || 'B'
+      );
+
+      const firstSide = draft.firstPickSide === 'B' ? 'B' : 'A';
+      document.getElementById('draftFirstPickA').classList.toggle('visible', firstSide === 'A');
+      document.getElementById('draftFirstPickB').classList.toggle('visible', firstSide === 'B');
+
+      // Center Tower
+      const stageText = `${(live.stagePrefix || '').trim()} ${(live.stage || 'TOURNAMENT').trim()}`.trim();
+      document.getElementById('draftStageTitle').textContent = stageText.toUpperCase();
+      document.getElementById('draftEventSub').textContent = (draft.subtitle || profile.name || 'MLBB TOURNAMENT').trim();
+      document.getElementById('draftPhaseText').textContent = resolvePhaseLabel(draft);
+      document.getElementById('draftBoBadge').textContent = `BO${Number(live.bestOf) || 3}`;
+
+      const activeSide = draft.activeSide || '';
+      const leftArrow = document.getElementById('draftArrowLeft');
+      const rightArrow = document.getElementById('draftArrowRight');
+      leftArrow.classList.toggle('is-active', activeSide === 'A' || activeSide === 'both');
+      leftArrow.classList.toggle('is-blue', draft.activeType === 'pick' && activeSide === 'A');
+      rightArrow.classList.toggle('is-active', activeSide === 'B' || activeSide === 'both');
+
+      // Picks & Bans (only rebuild DOM when slot content/active state changes to avoid re-triggering lock-in animation)
+      const banCount = draft.mode === 'ranked-6' ? 3 : 5;
+      const bansGridA = document.getElementById('draftBansA');
+      const bansGridB = document.getElementById('draftBansB');
+      bansGridA.classList.toggle('mode-ranked-6', banCount === 3);
+      bansGridB.classList.toggle('mode-ranked-6', banCount === 3);
+
+      const pKeyA = JSON.stringify({
+        s: draft.picksA,
+        r: (teamA?.roster || []).map((x) => x.name),
+        act: draft.activeSide === 'A' && draft.activeType === 'pick' ? draft.activeIndex : -1,
+        sp: draft.showPlayerNames,
+        sh: draft.showHeroNames
+      });
+      if (pKeyA !== lastPicksKeyA) {
+        lastPicksKeyA = pKeyA;
+        document.getElementById('draftPicksA').innerHTML = buildPicksHtml(draft.picksA || [], teamA?.roster, 'A', draft);
+      }
+
+      const pKeyB = JSON.stringify({
+        s: draft.picksB,
+        r: (teamB?.roster || []).map((x) => x.name),
+        act: draft.activeSide === 'B' && draft.activeType === 'pick' ? draft.activeIndex : -1,
+        sp: draft.showPlayerNames,
+        sh: draft.showHeroNames
+      });
+      if (pKeyB !== lastPicksKeyB) {
+        lastPicksKeyB = pKeyB;
+        document.getElementById('draftPicksB').innerHTML = buildPicksHtml(draft.picksB || [], teamB?.roster, 'B', draft);
+      }
+
+      const bKeyA = JSON.stringify({
+        s: draft.bansA,
+        n: banCount,
+        act: draft.activeSide === 'A' && draft.activeType === 'ban' ? draft.activeIndex : -1
+      });
+      if (bKeyA !== lastBansKeyA) {
+        lastBansKeyA = bKeyA;
+        bansGridA.innerHTML = buildBansHtml(draft.bansA || [], banCount, 'A', draft);
+      }
+
+      const bKeyB = JSON.stringify({
+        s: draft.bansB,
+        n: banCount,
+        act: draft.activeSide === 'B' && draft.activeType === 'ban' ? draft.activeIndex : -1
+      });
+      if (bKeyB !== lastBansKeyB) {
+        lastBansKeyB = bKeyB;
+        bansGridB.innerHTML = buildBansHtml(draft.bansB || [], banCount, 'B', draft);
+      }
+
+      // Full-width horizontal sponsor strip underneath the Draft Deck
+      const activeSponsors = (state.sponsors?.items || []).filter((i) => i.active !== false);
+      const showStrip = draft.showSponsorStrip !== false && activeSponsors.length > 0;
+      const spBar = document.getElementById('draftSponsorBar');
+      spBar.classList.toggle('visible', showStrip);
+      if (showStrip) {
+        spBar.innerHTML = activeSponsors
+          .map((item, idx) => {
+            const inner = item.logoUrl
+              ? `<img src="${escapeHtml(item.logoUrl)}" alt="${escapeHtml(item.name)}" />`
+              : `<span class="draft-sp-text">${escapeHtml(item.name)}</span>`;
+            return `${idx > 0 ? '<span class="draft-sp-sep" aria-hidden="true"></span>' : ''}<div class="draft-sp-item">${inner}</div>`;
+          })
+          .join('');
+      } else {
+        spBar.innerHTML = '';
+      }
+
+      fitDraftTexts();
+      updateDraftTimer();
+
+      // Suppress corner Sponsor bug when Draft's own full-width sponsor strip is visible
+      widgets.update(state, {
+        lowerThird: isMasterActive,
+        ticker: false,
+        sponsor: false
+      });
+    }
+
+    connectOverlayState('draft', render);
+  </script>
+</body>
+</html>

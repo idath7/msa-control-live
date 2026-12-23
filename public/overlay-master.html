@@ -31,15 +31,17 @@
   <iframe class="layer" id="view-ingame" src="/overlay/ingame?preview=1" allowtransparency="true"></iframe>
   <iframe class="layer" id="view-waiting" src="/overlay/waiting?preview=1" allowtransparency="true"></iframe>
   <iframe class="layer" id="view-roster" src="/overlay/roster?preview=1" allowtransparency="true"></iframe>
+  <iframe class="layer" id="view-draft" src="/overlay/draft?preview=1" allowtransparency="true"></iframe>
   <iframe class="layer" id="view-winner" src="/overlay/winner?preview=1" allowtransparency="true"></iframe>
 
   <script type="module">
-    import { connectOverlayState } from '/js/overlay-common.js';
+    import { connectOverlayState } from '/js/overlay-common.js?v=20261223-draft1';
 
     const views = {
       ingame: document.getElementById('view-ingame'),
       waiting: document.getElementById('view-waiting'),
       roster: document.getElementById('view-roster'),
+      draft: document.getElementById('view-draft'),
       winner: document.getElementById('view-winner')
     };
 

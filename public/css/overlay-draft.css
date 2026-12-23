@@ -1,0 +1,756 @@
+/* =========================================================
+   DRAFT PICK / BANNING PHASE BROADCAST OVERLAY (1920 x 1080)
+   Top 57% Pure RGBA Alpha Transparent for Live Player Cams
+   Lower Broadcast Deck + Center Turn Tower + Full-Width Sponsor Bar
+   ========================================================= */
+
+@keyframes draftActivePulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@keyframes draftScanUp {
+  0% { transform: translateY(105%); opacity: 0; }
+  25% { opacity: 0.7; }
+  100% { transform: translateY(-105%); opacity: 0; }
+}
+
+@keyframes draftHeroLockIn {
+  0% { transform: scale(1.16); filter: brightness(1.45); opacity: 0.2; }
+  100% { transform: scale(1); filter: brightness(1); opacity: 1; }
+}
+
+@keyframes draftBanLockIn {
+  0% { transform: scale(1.15); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes draftArrowGlow {
+  0%, 100% { opacity: 0.65; transform: translateX(0); }
+  50% { opacity: 1; transform: translateX(var(--arrow-nudge, 4px)); }
+}
+
+.draft-canvas {
+  --draft-accent: #e11d48;
+  --draft-accent-soft: rgba(225, 29, 72, 0.24);
+  --draft-blue: #38bdf8;
+  --draft-red: #f43f5e;
+  --draft-bg: rgba(10, 9, 15, 0.95);
+  --draft-slot-bg: #111018;
+  --draft-border: rgba(255, 255, 255, 0.14);
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: transparent;
+  color: #ffffff;
+  font-family: 'Chakra Petch', 'Plus Jakarta Sans', sans-serif;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.36s ease 0s, visibility 0s linear 0s;
+}
+
+.draft-canvas.style-theme {
+  --draft-accent: var(--ribbon-accent, #e5137e);
+  --draft-accent-soft: rgba(247, 166, 0, 0.24);
+  --draft-bg: rgba(14, 9, 26, 0.95);
+  --draft-slot-bg: #140d24;
+}
+
+.draft-canvas:not(.transparent-bg) {
+  background:
+    radial-gradient(circle at 20% 25%, rgba(56, 189, 248, 0.16), transparent 45%),
+    radial-gradient(circle at 80% 25%, rgba(225, 29, 72, 0.16), transparent 45%),
+    linear-gradient(180deg, #0b0913 0%, #130d20 55%, #07050c 100%);
+}
+
+.draft-canvas.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s ease 0.12s, visibility 0s linear 0.42s;
+}
+
+/* Soft bottom scrim only right behind deck for crisp legibility over bright player cams */
+.draft-lower-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 480px;
+  background: linear-gradient(
+    to top,
+    rgba(5, 4, 10, 0.88) 0%,
+    rgba(5, 4, 10, 0.44) 68%,
+    rgba(5, 4, 10, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.35s ease;
+}
+
+.draft-canvas.is-hidden .draft-lower-scrim {
+  opacity: 0;
+}
+
+/* =========================================================
+   LOWER BROADCAST DRAFT DECK (1808px wide, centered)
+   ========================================================= */
+.draft-deck-wrap {
+  position: absolute;
+  left: 56px;
+  right: 56px;
+  bottom: 24px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  transition: transform 0.48s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.36s ease;
+}
+
+.draft-canvas.is-hidden .draft-deck-wrap {
+  transform: translate3d(0, 72px, 0);
+  opacity: 0;
+}
+
+.draft-deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 268px minmax(0, 1fr);
+  gap: 6px;
+  align-items: stretch;
+  filter: drop-shadow(0 18px 42px rgba(0, 0, 0, 0.68));
+}
+
+/* ---------- SIDE WING (BLUE LEFT / RED RIGHT) ---------- */
+.draft-wing {
+  display: flex;
+  flex-direction: column;
+  background: var(--draft-bg);
+  border: 1px solid var(--draft-border);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.draft-wing-head {
+  height: 46px;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+  background: #09080e;
+  border-bottom: 2px solid var(--draft-accent);
+  position: relative;
+}
+
+.draft-wing.side-blue .draft-wing-head {
+  border-bottom-color: var(--draft-accent);
+}
+
+.draft-wing.side-red .draft-wing-head {
+  flex-direction: row-reverse;
+  border-bottom-color: var(--draft-accent);
+}
+
+.draft-team-ident {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  flex: 1;
+}
+
+.draft-wing.side-red .draft-team-ident {
+  flex-direction: row-reverse;
+}
+
+.draft-team-logo {
+  width: 52px;
+  flex: 0 0 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.draft-team-logo img,
+.draft-team-logo svg {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.draft-team-name-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  overflow: hidden;
+}
+
+.draft-wing.side-red .draft-team-name-wrap {
+  justify-content: flex-end;
+}
+
+.draft-team-name {
+  display: inline-block;
+  font-family: var(--font-team-condensed);
+  font-size: 34px;
+  font-weight: 900;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.draft-team-score {
+  width: 50px;
+  flex: 0 0 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--draft-accent);
+  color: #ffffff;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.draft-side-badges {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex: 0 0 auto;
+}
+
+.draft-wing.side-red .draft-side-badges {
+  flex-direction: row-reverse;
+}
+
+.draft-side-pill {
+  height: 100%;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.draft-wing.side-blue .draft-side-pill {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+.draft-wing.side-red .draft-side-pill {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fda4af;
+}
+
+.draft-first-pick-tag {
+  height: 100%;
+  padding: 0 14px;
+  display: none;
+  align-items: center;
+  background: #ffffff;
+  color: #0b0912;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.draft-first-pick-tag.visible {
+  display: inline-flex;
+}
+
+/* ---------- 5 VERTICAL HERO PICK CARDS ---------- */
+.draft-picks-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px 4px 3px;
+  background: #08070d;
+}
+
+.draft-pick-slot {
+  position: relative;
+  height: 234px;
+  background: var(--draft-slot-bg);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* Subtle empty crest watermark */
+.draft-pick-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.08;
+  pointer-events: none;
+}
+
+.draft-pick-empty svg {
+  width: 68px;
+  height: 68px;
+}
+
+.draft-pick-slot.has-hero .draft-pick-empty {
+  display: none;
+}
+
+/* Active selecting pick highlight */
+.draft-pick-slot.is-active {
+  border: 2px solid var(--draft-accent);
+  box-shadow: inset 0 0 28px var(--draft-accent-soft);
+}
+
+.draft-wing.side-blue .draft-pick-slot.is-active {
+  border-color: var(--draft-blue);
+  box-shadow: inset 0 0 28px rgba(56, 189, 248, 0.28);
+}
+
+.draft-pick-slot.is-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.14) 50%, transparent 100%);
+  animation: draftScanUp 1.8s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.draft-pick-status {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 3px 10px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  background: var(--draft-accent);
+  color: #ffffff;
+  display: none;
+  animation: draftActivePulse 1.2s ease-in-out infinite;
+}
+
+.draft-wing.side-blue .draft-pick-status {
+  background: #0284c7;
+}
+
+.draft-pick-slot.is-active .draft-pick-status {
+  display: inline-block;
+}
+
+.draft-hero-portrait {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  animation: draftHeroLockIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.draft-hero-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(10, 8, 18, 0.92));
+  padding-bottom: 34px;
+}
+
+.draft-hero-fallback-name {
+  font-family: var(--font-team-condensed);
+  font-size: 32px;
+  font-weight: 900;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-align: center;
+  padding: 0 8px;
+}
+
+.draft-pick-footer {
+  position: relative;
+  z-index: 4;
+  padding: 26px 6px 8px;
+  background: linear-gradient(180deg, transparent 0%, rgba(7, 6, 12, 0.84) 44%, rgba(7, 6, 12, 0.97) 100%);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.draft-player-ign {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+
+.draft-hero-subname {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f7a600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.05;
+}
+
+/* ---------- 5 HORIZONTAL BAN SLOTS (aligned under the 5 pick cards) ---------- */
+.draft-bans-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  padding: 0 4px 4px;
+  background: #08070d;
+}
+
+.draft-bans-grid.mode-ranked-6 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.draft-ban-slot {
+  position: relative;
+  height: 62px;
+  background: #0d0c13;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.draft-ban-slot.is-active {
+  border: 2px solid var(--draft-accent);
+  background: linear-gradient(180deg, rgba(225, 29, 72, 0.24), rgba(14, 10, 18, 0.96));
+  box-shadow: inset 0 0 18px rgba(225, 29, 72, 0.35);
+}
+
+.draft-ban-active-label {
+  display: none;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #fda4af;
+  text-transform: uppercase;
+  animation: draftActivePulse 1.15s ease-in-out infinite;
+}
+
+.draft-ban-slot.is-active:not(.has-hero) .draft-ban-active-label {
+  display: inline-block;
+}
+
+.draft-ban-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  filter: grayscale(100%) contrast(1.16) brightness(0.76);
+  animation: draftBanLockIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.draft-ban-fallback {
+  font-family: var(--font-team-condensed);
+  font-size: 22px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.65);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.draft-ban-slot.has-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 5, 11, 0.08) 0%, rgba(6, 5, 11, 0.16) 45%, rgba(6, 5, 11, 0.88) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Crisp crimson diagonal ban slash line (subtle when empty, bold when banned) */
+.draft-ban-slash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.draft-ban-slash::before {
+  content: '';
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  top: 50%;
+  height: 2px;
+  background: rgba(225, 29, 72, 0.32);
+  transform: rotate(-16deg);
+}
+
+.draft-ban-slot.has-hero .draft-ban-slash::before {
+  height: 2.5px;
+  background: #e11d48;
+  box-shadow: 0 0 6px rgba(225, 29, 72, 0.65);
+}
+
+.draft-ban-slot.is-active:not(.has-hero) .draft-ban-slash::before {
+  display: none;
+}
+
+.draft-ban-name {
+  position: absolute;
+  left: 5px;
+  bottom: 3px;
+  z-index: 4;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  max-width: calc(100% - 10px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   CENTER BROADCAST TOWER (STAGE, TURN ARROWS, TIMER, BO)
+   ========================================================= */
+.draft-center-tower {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  background: #0a0910;
+  border: 1px solid var(--draft-border);
+  border-top: 4px solid var(--draft-accent);
+  padding: 20px 16px 18px;
+  text-align: center;
+  min-width: 0;
+}
+
+.draft-center-top {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.draft-stage-wrap {
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+}
+
+.draft-stage-title {
+  display: inline-block;
+  font-family: var(--font-team-condensed);
+  font-size: 38px;
+  font-weight: 900;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.draft-event-sub-wrap {
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+}
+
+.draft-event-sub {
+  display: inline-block;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+}
+
+/* Turn Chevrons + Phase + Clock */
+.draft-center-mid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 38px;
+  align-items: center;
+  gap: 4px;
+}
+
+.draft-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.2);
+  transition: color 0.22s ease, opacity 0.22s ease;
+}
+
+.draft-arrow.left {
+  --arrow-nudge: -4px;
+}
+
+.draft-arrow.right {
+  --arrow-nudge: 4px;
+}
+
+.draft-arrow.is-active {
+  color: var(--draft-accent);
+  filter: drop-shadow(0 0 8px rgba(225, 29, 72, 0.65));
+  animation: draftArrowGlow 1.2s ease-in-out infinite;
+}
+
+.draft-arrow.left.is-active.is-blue {
+  color: var(--draft-blue);
+  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.65));
+}
+
+.draft-phase-clock-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.draft-phase-text {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.draft-clock {
+  font-family: 'Chakra Petch', monospace;
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.draft-clock.is-urgent {
+  color: #fb7185;
+  animation: draftActivePulse 0.65s ease-in-out infinite;
+}
+
+.draft-center-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.draft-bo-badge {
+  min-width: 74px;
+  padding: 5px 18px;
+  background: var(--draft-accent);
+  color: #ffffff;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+/* =========================================================
+   FULL-WIDTH HORIZONTAL SPONSOR BAR (exact match with deck width)
+   ========================================================= */
+.draft-sponsor-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 24px;
+  height: 58px;
+  padding: 6px 28px;
+  background: rgba(9, 8, 15, 0.94);
+  border: 1px solid var(--draft-border);
+  border-left: 4px solid var(--draft-accent);
+  border-right: 4px solid var(--draft-accent);
+  overflow: hidden;
+}
+
+.draft-sponsor-bar.visible {
+  display: flex;
+}
+
+.draft-sp-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.draft-sp-item img {
+  max-height: 38px;
+  max-width: 170px;
+  object-fit: contain;
+  display: block;
+}
+
+.draft-sp-text {
+  font-family: var(--font-team-condensed);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.92);
+  white-space: nowrap;
+}
+
+.draft-sp-sep {
+  width: 1px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.16);
+  flex: 0 0 1px;
+}

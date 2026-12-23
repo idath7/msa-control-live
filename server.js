@@ -7,8 +7,10 @@ const os = require('os');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { URL } = require('url');
-const { StateStore, UPLOADS_DIR } = require('./src/store');
+const { StateStore, DATA_DIR, UPLOADS_DIR } = require('./src/store');
 const { processTemplateUpload } = require('./src/templateConverter');
+const { HeroCatalogService } = require('./src/heroApi');
+const { createDefaultDraftPicks, createDefaultDraftBans } = require('./src/defaultData');
 
 const PORT = Number(process.env.PORT) || 3456;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -40,12 +42,92 @@ const PAGE_ROUTES = {
   '/overlay/waiting': 'overlay-waiting.html',
   '/overlay/winner': 'overlay-winner.html',
   '/overlay/roster': 'overlay-roster.html',
+  '/overlay/draft': 'overlay-draft.html',
   '/overlay/lower-third': 'overlay-lower-third.html',
   '/overlay/master': 'overlay-master.html'
 };
 
 const store = new StateStore();
+const heroCatalog = new HeroCatalogService(DATA_DIR);
 const sseClients = new Map(); // id -> { res, role, view, connectedAt }
+
+function buildDraftSequence(mode = 'tournament-10', firstPickSide = 'A') {
+  const f = firstPickSide === 'B' ? 'B' : 'A';
+  const s = f === 'A' ? 'B' : 'A';
+  if (mode === 'ranked-6') {
+    return [
+      { side: f, type: 'ban', index: 0, phase: 'ban' },
+      { side: s, type: 'ban', index: 0, phase: 'ban' },
+      { side: f, type: 'ban', index: 1, phase: 'ban' },
+      { side: s, type: 'ban', index: 1, phase: 'ban' },
+      { side: f, type: 'ban', index: 2, phase: 'ban' },
+      { side: s, type: 'ban', index: 2, phase: 'ban' },
+      { side: f, type: 'pick', index: 0, phase: 'pick' },
+      { side: s, type: 'pick', index: 0, phase: 'pick' },
+      { side: s, type: 'pick', index: 1, phase: 'pick' },
+      { side: f, type: 'pick', index: 1, phase: 'pick' },
+      { side: f, type: 'pick', index: 2, phase: 'pick' },
+      { side: s, type: 'pick', index: 2, phase: 'pick' },
+      { side: s, type: 'pick', index: 3, phase: 'pick' },
+      { side: f, type: 'pick', index: 3, phase: 'pick' },
+      { side: f, type: 'pick', index: 4, phase: 'pick' },
+      { side: s, type: 'pick', index: 4, phase: 'pick' }
+    ];
+  }
+  return [
+    { side: f, type: 'ban', index: 0, phase: 'ban' },
+    { side: s, type: 'ban', index: 0, phase: 'ban' },
+    { side: f, type: 'ban', index: 1, phase: 'ban' },
+    { side: s, type: 'ban', index: 1, phase: 'ban' },
+    { side: f, type: 'ban', index: 2, phase: 'ban' },
+    { side: s, type: 'ban', index: 2, phase: 'ban' },
+    { side: f, type: 'pick', index: 0, phase: 'pick' },
+    { side: s, type: 'pick', index: 0, phase: 'pick' },
+    { side: s, type: 'pick', index: 1, phase: 'pick' },
+    { side: f, type: 'pick', index: 1, phase: 'pick' },
+    { side: f, type: 'pick', index: 2, phase: 'pick' },
+    { side: s, type: 'pick', index: 2, phase: 'pick' },
+    { side: s, type: 'ban', index: 3, phase: 'ban' },
+    { side: f, type: 'ban', index: 3, phase: 'ban' },
+    { side: s, type: 'ban', index: 4, phase: 'ban' },
+    { side: f, type: 'ban', index: 4, phase: 'ban' },
+    { side: s, type: 'pick', index: 3, phase: 'pick' },
+    { side: f, type: 'pick', index: 3, phase: 'pick' },
+    { side: f, type: 'pick', index: 4, phase: 'pick' },
+    { side: s, type: 'pick', index: 4, phase: 'pick' }
+  ];
+}
+
+function getDraftSlotRef(draft, side, type, index) {
+  const key = type === 'ban' ? (side === 'B' ? 'bansB' : 'bansA') : side === 'B' ? 'picksB' : 'picksA';
+  return draft[key]?.[index] || null;
+}
+
+function advanceDraftTurn(draft, currentStep = null) {
+  const seq = buildDraftSequence(draft.mode, draft.firstPickSide);
+  let startIdx = 0;
+  if (currentStep) {
+    const found = seq.findIndex(
+      (st) => st.side === currentStep.side && st.type === currentStep.type && st.index === currentStep.index
+    );
+    if (found >= 0) startIdx = found + 1;
+  }
+  for (let offset = 0; offset < seq.length; offset++) {
+    const step = seq[(startIdx + offset) % seq.length];
+    const slot = getDraftSlotRef(draft, step.side, step.type, step.index);
+    if (slot && !slot.heroName) {
+      draft.phase = step.phase;
+      draft.activeSide = step.side;
+      draft.activeType = step.type;
+      draft.activeIndex = step.index;
+      return;
+    }
+  }
+  draft.phase = 'adjust';
+  draft.activeSide = 'both';
+  draft.activeType = '';
+  draft.activeIndex = -1;
+}
 
 function makeId(prefix) {
   return `${prefix}-${crypto.randomBytes(4).toString('hex')}`;
@@ -176,6 +258,16 @@ const serverTick = setInterval(() => {
       s.waiting.timer.running = false;
       s.waiting.timer.remainingSec = 0;
       s.waiting.timer.endAt = null;
+      changed = true;
+    }
+  }
+
+  if (s.draft?.timer?.running && s.draft.timer.endAt) {
+    const left = Math.max(0, Math.ceil((s.draft.timer.endAt - Date.now()) / 1000));
+    if (left <= 0) {
+      s.draft.timer.running = false;
+      s.draft.timer.remainingSec = 0;
+      s.draft.timer.endAt = null;
       changed = true;
     }
   }
@@ -634,6 +726,15 @@ async function handleApi(req, res, parsedUrl) {
     return;
   }
 
+  // External MLBB Hero catalog (cached locally for offline LAN resilience)
+  if (pathname === '/api/heroes' && method === 'GET') {
+    const forceRefresh = parsedUrl.searchParams.get('refresh') === '1';
+    const customApiUrl = store.getState().draft?.customHeroApiUrl || '';
+    const catalog = await heroCatalog.getCatalog({ forceRefresh, customApiUrl });
+    sendJson(res, 200, catalog);
+    return;
+  }
+
   if (pathname === '/api/backup' && method === 'GET') {
     const data = JSON.stringify(store.getState(), null, 2);
     res.writeHead(200, {
@@ -684,6 +785,7 @@ async function handleApi(req, res, parsedUrl) {
         s.waiting.visible = false;
         s.winner.visible = false;
         s.roster.visible = false;
+        s.draft.visible = false;
         s.lowerThird.visible = false;
         s.ticker.visible = false;
         s.sponsors.visible = false;
@@ -696,6 +798,7 @@ async function handleApi(req, res, parsedUrl) {
         s.waiting.visible = true;
         s.winner.visible = true;
         s.roster.visible = true;
+        s.draft.visible = true;
         return;
       }
       if (typeof body.showScoreboard === 'boolean') s.live.showScoreboard = body.showScoreboard;
@@ -704,6 +807,7 @@ async function handleApi(req, res, parsedUrl) {
       if (typeof body.waiting === 'boolean') s.waiting.visible = body.waiting;
       if (typeof body.winner === 'boolean') s.winner.visible = body.winner;
       if (typeof body.roster === 'boolean') s.roster.visible = body.roster;
+      if (typeof body.draft === 'boolean') s.draft.visible = body.draft;
       if (typeof body.lowerThird === 'boolean') {
         s.lowerThird.visible = body.lowerThird;
         if (body.lowerThird) s.lowerThird.shownAt = Date.now();
@@ -892,6 +996,182 @@ async function handleApi(req, res, parsedUrl) {
   if (pathname === '/api/roster' && method === 'PATCH') {
     const state = store.mutate((s) => {
       Object.assign(s.roster, body);
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Force sync external MLBB Hero catalog
+  if (pathname === '/api/heroes/sync' && method === 'POST') {
+    const customApiUrl =
+      typeof body.customApiUrl === 'string'
+        ? body.customApiUrl.trim()
+        : store.getState().draft?.customHeroApiUrl || '';
+    if (typeof body.customApiUrl === 'string') {
+      store.mutate((s) => {
+        s.draft.customHeroApiUrl = customApiUrl;
+      });
+    }
+    const catalog = await heroCatalog.syncFromExternal({ customApiUrl });
+    sendJson(res, 200, catalog);
+    return;
+  }
+
+  // Draft Pick / Banning Phase controls
+  if (pathname === '/api/draft' && method === 'PATCH') {
+    const state = store.mutate((s) => {
+      const { timer, ...rest } = body;
+      Object.assign(s.draft, rest);
+      if (timer && typeof timer === 'object') {
+        Object.assign(s.draft.timer, timer);
+      }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/draft/slot' && method === 'POST') {
+    const side = body.side === 'B' ? 'B' : 'A';
+    const type = body.type === 'ban' ? 'ban' : 'pick';
+    const index = Math.max(0, Math.min(4, Number(body.index) || 0));
+    const state = store.mutate((s) => {
+      const d = s.draft;
+      const slot = getDraftSlotRef(d, side, type, index);
+      if (!slot) return;
+      // Player IGN-only update without modifying hero assignment
+      if (!body.clear && !body.hero && typeof body.playerName === 'string' && type === 'pick') {
+        slot.playerName = body.playerName.trim();
+        return;
+      }
+      if (body.clear || !body.hero) {
+        slot.heroId = '';
+        slot.heroName = '';
+        if (type === 'ban') {
+          slot.bannerUrl = '';
+        } else {
+          slot.portraitUrl = '';
+        }
+        slot.avatarUrl = '';
+        if (typeof body.playerName === 'string' && type === 'pick') {
+          slot.playerName = body.playerName.trim();
+        }
+        d.activeSide = side;
+        d.activeType = type;
+        d.activeIndex = index;
+        d.phase = type;
+        return;
+      }
+      const h = body.hero;
+      slot.heroId = String(h.id || h.heroId || '');
+      slot.heroName = String(h.name || h.heroName || '').trim();
+      slot.avatarUrl = String(h.avatarUrl || '');
+      if (type === 'ban') {
+        slot.bannerUrl = String(h.bannerUrl || h.avatarUrl || h.portraitUrl || '');
+      } else {
+        slot.portraitUrl = String(h.portraitUrl || h.bannerUrl || h.avatarUrl || '');
+        if (typeof body.playerName === 'string') {
+          slot.playerName = body.playerName.trim();
+        }
+      }
+      const shouldAdvance = body.autoAdvance !== undefined ? Boolean(body.autoAdvance) : d.autoAdvance !== false;
+      if (shouldAdvance) {
+        advanceDraftTurn(d, { side, type, index });
+        if (d.timer?.running) {
+          const sec = Math.max(5, Number(d.timer.durationSec) || 45);
+          d.timer.remainingSec = sec;
+          d.timer.endAt = Date.now() + sec * 1000;
+        }
+      }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/draft/swap-slots' && method === 'POST') {
+    const side = body.side === 'B' ? 'B' : 'A';
+    const fromIndex = Math.max(0, Math.min(4, Number(body.fromIndex) || 0));
+    const toIndex = Math.max(0, Math.min(4, Number(body.toIndex) || 0));
+    const state = store.mutate((s) => {
+      const arr = side === 'B' ? s.draft.picksB : s.draft.picksA;
+      const a = arr[fromIndex];
+      const b = arr[toIndex];
+      if (!a || !b || fromIndex === toIndex) return;
+      // Swap hero only, keeping each player's seat/IGN intact
+      const tmp = { heroId: a.heroId, heroName: a.heroName, portraitUrl: a.portraitUrl, avatarUrl: a.avatarUrl };
+      a.heroId = b.heroId;
+      a.heroName = b.heroName;
+      a.portraitUrl = b.portraitUrl;
+      a.avatarUrl = b.avatarUrl;
+      b.heroId = tmp.heroId;
+      b.heroName = tmp.heroName;
+      b.portraitUrl = tmp.portraitUrl;
+      b.avatarUrl = tmp.avatarUrl;
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/draft/reset' && method === 'POST') {
+    const keepPlayers = body.keepPlayers !== false;
+    const state = store.mutate((s) => {
+      const d = s.draft;
+      const oldA = d.picksA || [];
+      const oldB = d.picksB || [];
+      d.picksA = createDefaultDraftPicks().map((slot, i) => ({
+        ...slot,
+        playerName: keepPlayers ? oldA[i]?.playerName || '' : ''
+      }));
+      d.picksB = createDefaultDraftPicks().map((slot, i) => ({
+        ...slot,
+        playerName: keepPlayers ? oldB[i]?.playerName || '' : ''
+      }));
+      d.bansA = createDefaultDraftBans();
+      d.bansB = createDefaultDraftBans();
+      const first = d.firstPickSide === 'B' ? 'B' : 'A';
+      d.phase = 'ban';
+      d.activeSide = first;
+      d.activeType = 'ban';
+      d.activeIndex = 0;
+      const dur = Math.max(5, Number(d.timer?.durationSec) || 45);
+      d.timer = { durationSec: dur, remainingSec: dur, running: false, endAt: null };
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/draft/timer' && method === 'POST') {
+    const { action, seconds } = body;
+    const state = store.mutate((s) => {
+      const t = s.draft.timer;
+      if (action === 'set') {
+        const sec = Math.max(5, Math.min(600, Number(seconds) || 45));
+        t.durationSec = sec;
+        t.remainingSec = sec;
+        t.running = false;
+        t.endAt = null;
+      } else if (action === 'start') {
+        if (t.remainingSec <= 0) t.remainingSec = t.durationSec || 45;
+        t.running = true;
+        t.endAt = Date.now() + t.remainingSec * 1000;
+      } else if (action === 'pause') {
+        if (t.running && t.endAt) {
+          t.remainingSec = Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000));
+        }
+        t.running = false;
+        t.endAt = null;
+      } else if (action === 'reset') {
+        t.remainingSec = t.durationSec || 45;
+        t.running = false;
+        t.endAt = null;
+      } else if (action === 'add') {
+        const addSec = Number(seconds) || 10;
+        if (t.running && t.endAt) {
+          t.endAt = Math.max(Date.now(), t.endAt + addSec * 1000);
+          t.remainingSec = Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000));
+        } else {
+          t.remainingSec = Math.max(0, (t.remainingSec || 0) + addSec);
+        }
+      }
     });
     sendJson(res, 200, state);
     return;
@@ -1636,6 +1916,7 @@ if (require.main === module) {
       console.log(`  • In-Game     : ${primaryBase}/overlay/ingame`);
       console.log(`  • Waiting     : ${primaryBase}/overlay/waiting`);
       console.log(`  • Roster 5v5  : ${primaryBase}/overlay/roster`);
+      console.log(`  • Draft Pick  : ${primaryBase}/overlay/draft`);
       console.log(`  • Winner      : ${primaryBase}/overlay/winner`);
       console.log(`  • Lower Third : ${primaryBase}/overlay/lower-third`);
       console.log(`  • Master All  : ${primaryBase}/overlay/master`);

@@ -18,6 +18,56 @@ function createDefaultRoster() {
   return Array.from({ length: 5 }, () => ({ name: '', role: '', photoUrl: '' }));
 }
 
+function createDefaultDraftPicks() {
+  return Array.from({ length: 5 }, () => ({
+    heroId: '',
+    heroName: '',
+    portraitUrl: '',
+    avatarUrl: '',
+    playerName: ''
+  }));
+}
+
+function createDefaultDraftBans() {
+  return Array.from({ length: 5 }, () => ({
+    heroId: '',
+    heroName: '',
+    bannerUrl: '',
+    avatarUrl: ''
+  }));
+}
+
+function createDefaultDraft() {
+  return {
+    visible: true,
+    mode: 'tournament-10', // tournament-10 (5 bans/side) | ranked-6 (3 bans/side)
+    firstPickSide: 'A', // A | B
+    phase: 'ban', // idle | ban | pick | adjust | done
+    activeSide: 'A', // A | B | both | ''
+    activeType: 'ban', // ban | pick | ''
+    activeIndex: 0, // 0..4 | -1
+    autoAdvance: true,
+    phaseLabel: '',
+    subtitle: '',
+    accentStyle: 'esports-crimson', // esports-crimson | theme
+    showPlayerNames: true,
+    showHeroNames: false,
+    showSponsorStrip: true,
+    transparentBg: true,
+    customHeroApiUrl: '',
+    picksA: createDefaultDraftPicks(),
+    picksB: createDefaultDraftPicks(),
+    bansA: createDefaultDraftBans(),
+    bansB: createDefaultDraftBans(),
+    timer: {
+      durationSec: 45,
+      remainingSec: 45,
+      running: false,
+      endAt: null
+    }
+  };
+}
+
 function createDefaultCustomTemplate() {
   return {
     enabled: false,
@@ -243,6 +293,7 @@ function createDefaultState() {
       bottomBadgeUrl: '',
       transparentBg: false
     },
+    draft: createDefaultDraft(),
     lowerThird: {
       visible: false,
       badge: 'INFO MATCH',
@@ -308,5 +359,8 @@ module.exports = {
   createDefaultState,
   createDefaultCustomTemplate,
   createDefaultCustomSlots,
-  createDefaultRoster
+  createDefaultRoster,
+  createDefaultDraft,
+  createDefaultDraftPicks,
+  createDefaultDraftBans
 };

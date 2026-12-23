@@ -74,6 +74,7 @@ async function main() {
       '/',
       '/overlay/ingame',
       '/overlay/waiting',
+      '/overlay/draft',
       '/overlay/roster',
       '/overlay/winner',
       '/overlay/lower-third',
@@ -81,6 +82,7 @@ async function main() {
       '/css/overlay-base.css',
       '/css/overlay-ingame.css',
       '/css/overlay-scenes.css',
+      '/css/overlay-draft.css',
       '/css/overlay-roster.css',
       '/css/admin.css',
       '/js/overlay-common.js',
@@ -94,7 +96,7 @@ async function main() {
       const txt = await res.text();
       assert.ok(txt.length > 50, `Expected non-empty content for ${r}`);
     }
-    console.log('[Verify] PASS: All 15 HTML/CSS/JS routes returned 200 OK');
+    console.log(`[Verify] PASS: All ${routes.length} HTML/CSS/JS routes returned 200 OK`);
 
     // 2. Check initial state, health, network
     const initState = await (await fetch(`${base}/api/state`)).json();
@@ -253,6 +255,7 @@ async function main() {
     assert.strictEqual(st.waiting.visible, false);
     assert.strictEqual(st.winner.visible, false);
     assert.strictEqual(st.roster.visible, false);
+    assert.strictEqual(st.draft.visible, false);
     assert.strictEqual(st.lowerThird.visible, false);
     assert.strictEqual(st.ticker.visible, false);
     assert.strictEqual(st.sponsors.visible, false);
@@ -270,6 +273,7 @@ async function main() {
     assert.strictEqual(st.waiting.visible, true);
     assert.strictEqual(st.winner.visible, true);
     assert.strictEqual(st.roster.visible, true);
+    assert.strictEqual(st.draft.visible, true);
     assert.strictEqual(st.lowerThird.visible, false);
 
     st = await (
@@ -440,6 +444,96 @@ async function main() {
     assert.strictEqual(st.roster.transparentBg, true);
     assert.strictEqual(st.roster.showPlayerNames, true);
     console.log('[Verify] PASS: 5v5 Roster photo upload, team roster & overlay config');
+
+    // 5f-2. Draft Pick / Banning Phase & External MLBB Hero API catalog
+    const heroCatalog = await (await fetch(`${base}/api/heroes`)).json();
+    assert.ok(Array.isArray(heroCatalog.heroes) && heroCatalog.heroes.length >= 20, 'Hero catalog must return MLBB heroes');
+    const h1 = heroCatalog.heroes[0];
+    const h2 = heroCatalog.heroes[1];
+    assert.ok(h1.name && h1.id, 'Hero item must include id and name');
+
+    // Ban #1 Blue -> should auto-advance to Red Ban #1
+    st = await (
+      await fetch(`${base}/api/draft/slot`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ side: 'A', type: 'ban', index: 0, hero: h1 })
+      })
+    ).json();
+    assert.strictEqual(st.draft.bansA[0].heroName, h1.name);
+    assert.strictEqual(st.draft.activeSide, 'B');
+    assert.strictEqual(st.draft.activeType, 'ban');
+    assert.strictEqual(st.draft.activeIndex, 0);
+
+    // Pick slots + IGN-only update + Swap heroes keeping IGNs
+    st = await (
+      await fetch(`${base}/api/draft/slot`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ side: 'A', type: 'pick', index: 0, hero: h1, playerName: 'KUJOU', autoAdvance: false })
+      })
+    ).json();
+    st = await (
+      await fetch(`${base}/api/draft/slot`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ side: 'A', type: 'pick', index: 1, hero: h2, playerName: 'MIEKO', autoAdvance: false })
+      })
+    ).json();
+    // IGN-only update must keep picked hero intact
+    st = await (
+      await fetch(`${base}/api/draft/slot`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ side: 'A', type: 'pick', index: 0, playerName: 'KUJOU_PRO' })
+      })
+    ).json();
+    assert.strictEqual(st.draft.picksA[0].heroName, h1.name);
+    assert.strictEqual(st.draft.picksA[0].playerName, 'KUJOU_PRO');
+
+    // Swap slot 0 and 1 heroes, keeping IGNs in their seats
+    st = await (
+      await fetch(`${base}/api/draft/swap-slots`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ side: 'A', fromIndex: 0, toIndex: 1 })
+      })
+    ).json();
+    assert.strictEqual(st.draft.picksA[0].heroName, h2.name);
+    assert.strictEqual(st.draft.picksA[0].playerName, 'KUJOU_PRO');
+    assert.strictEqual(st.draft.picksA[1].heroName, h1.name);
+    assert.strictEqual(st.draft.picksA[1].playerName, 'MIEKO');
+
+    // Draft timer & reset
+    st = await (
+      await fetch(`${base}/api/draft/timer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'set', seconds: 30 })
+      })
+    ).json();
+    assert.strictEqual(st.draft.timer.remainingSec, 30);
+    st = await (
+      await fetch(`${base}/api/draft/timer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'start' })
+      })
+    ).json();
+    assert.strictEqual(st.draft.timer.running, true);
+
+    st = await (
+      await fetch(`${base}/api/draft/reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ keepPlayers: true })
+      })
+    ).json();
+    assert.strictEqual(st.draft.picksA[0].heroName, '');
+    assert.strictEqual(st.draft.picksA[0].playerName, 'KUJOU_PRO');
+    assert.strictEqual(st.draft.bansA[0].heroName, '');
+    assert.strictEqual(st.draft.timer.running, false);
+    console.log(`[Verify] PASS: Draft Pick / Banning Phase & External Hero API (${heroCatalog.heroes.length} heroes via ${heroCatalog.source})`);
 
     // 5g. Portal Turnamen 2-Way Sync (Pull teams/5v5 roster/matches + Push live/final score)
     const httpMod = require('http');
@@ -617,6 +711,7 @@ async function main() {
       ['public/admin.html', 'public/js/admin.js'],
       ['public/overlay-ingame.html', 'public/overlay-ingame.html'],
       ['public/overlay-waiting.html', 'public/overlay-waiting.html'],
+      ['public/overlay-draft.html', 'public/overlay-draft.html'],
       ['public/overlay-roster.html', 'public/overlay-roster.html'],
       ['public/overlay-winner.html', 'public/overlay-winner.html'],
       ['public/overlay-master.html', 'public/overlay-master.html']
