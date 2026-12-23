@@ -1083,7 +1083,7 @@
   line-height: 1;
   letter-spacing: 0.035em;
   text-transform: uppercase;
-  color: #ffffff;
+  color: var(--br-text, #ffffff);
   white-space: nowrap;
 }
 
@@ -1118,10 +1118,10 @@
   font-family: 'Chakra Petch', sans-serif;
   font-size: 34px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--br-text, #ffffff);
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--br-cell, rgba(255, 255, 255, 0.025));
 }
 
 .pro-wing.side-blue .pro-kill-box {
@@ -1167,7 +1167,7 @@
   font-weight: 700;
   font-style: normal;
   letter-spacing: 0.03em;
-  color: #ffffff;
+  color: var(--br-text, #ffffff);
   line-height: 1;
   flex: 0 0 auto;
 }
@@ -1283,7 +1283,7 @@
   font-weight: 700;
   font-style: normal;
   letter-spacing: 0.04em;
-  color: #ffffff;
+  color: var(--br-text, #ffffff);
   text-transform: uppercase;
   white-space: nowrap;
   line-height: 1.04;
@@ -1295,7 +1295,7 @@
   justify-content: center;
   height: 78px;
   padding: 10px 14px;
-  background: #07060b;
+  background: var(--br-bg, #07060b);
   border-left: 1px solid var(--pro-trim);
 }
 

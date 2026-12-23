@@ -4,11 +4,12 @@ import {
   formatCountdown,
   BROADCAST_THEME_PRESETS,
   buildAccentFillCss
-} from '/js/overlay-common.js?v=20261223-equal1';
-import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-equal1';
+} from '/js/overlay-common.js?v=20261223-palettes1';
+import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-palettes1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-equal1';
+const EXPECTED_SERVER_VERSION = '20261223-palettes1';
+let activeThemeCategory = 'all';
 const LAST_VIEW_STORAGE_KEY = 'msa_obs_last_view_v1';
 
 const WAITING_QUICK_PRESETS = {
@@ -1871,19 +1872,24 @@ function renderProfileEditor() {
   const mode = ['solid', 'gradient-2', 'gradient-3'].includes(t.accentMode) ? t.accentMode : 'gradient-2';
   const presetGrid = document.getElementById('themePresetsGrid');
   if (presetGrid) {
-    presetGrid.innerHTML = BROADCAST_THEME_PRESETS.map((pr) => {
+    const visiblePresets = activeThemeCategory === 'all'
+      ? BROADCAST_THEME_PRESETS
+      : BROADCAST_THEME_PRESETS.filter((pr) => pr.category === activeThemeCategory);
+    presetGrid.innerHTML = visiblePresets.map((pr) => {
       const active = t.presetId === pr.id;
       const accentBg = buildAccentFillCss(pr, 90);
-      const modeTag = pr.id === 'studio-light'
+      const modeTag = pr.category === 'light'
         ? 'TERANG'
+        : pr.category === 'vibrant'
+        ? 'WARNA'
         : pr.accentMode === 'gradient-3'
-        ? '3 WARNA'
-        : pr.accentMode === 'gradient-2'
-        ? '2 WARNA'
-        : 'SOLID';
+        ? '3 STOP'
+        : pr.accentMode === 'solid'
+        ? 'SOLID'
+        : 'GELAP';
       return `
         <button type="button" class="theme-preset-card ${active ? 'is-active' : ''}" data-preset-id="${escapeHtml(pr.id)}">
-          <div class="tp-swatch" style="background:linear-gradient(125deg, ${escapeHtml(pr.brBg)} 0%, ${escapeHtml(pr.brBg2)} 100%);">
+          <div class="tp-swatch" style="background:linear-gradient(125deg, ${escapeHtml(pr.brBg)} 0%, ${escapeHtml(pr.brBg2)} 100%); border-color:${pr.category === 'light' ? 'rgba(15,23,42,0.16)' : 'rgba(255,255,255,0.14)'};">
             <div class="tp-swatch-dots">
               <span style="background:${escapeHtml(pr.brSideA)};"></span>
               <span style="background:${escapeHtml(pr.brSideB)};"></span>
@@ -1898,6 +1904,9 @@ function renderProfileEditor() {
         </button>`;
     }).join('');
   }
+  document.querySelectorAll('#themeCategoryTabs [data-theme-cat]').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.themeCat === activeThemeCategory);
+  });
 
   document.querySelectorAll('#themeModeGroup [data-theme-mode]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.themeMode === mode);
@@ -3967,12 +3976,19 @@ function bindEvents() {
     }, 120);
   };
 
+  document.getElementById('themeCategoryTabs')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-theme-cat]');
+    if (!btn) return;
+    activeThemeCategory = btn.dataset.themeCat || 'all';
+    renderProfileEditor();
+  });
+
   document.getElementById('themePresetsGrid')?.addEventListener('click', async (e) => {
     const card = e.target.closest('[data-preset-id]');
     if (!card) return;
     const pr = BROADCAST_THEME_PRESETS.find((x) => x.id === card.dataset.presetId);
     if (!pr) return;
-    const { id, name, desc, ...tokens } = pr;
+    const { id, category, name, desc, ...tokens } = pr;
     await api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', {
       theme: { presetId: id, ...tokens, ribbonAccent: tokens.brAccent }
     });
@@ -4019,17 +4035,43 @@ function bindEvents() {
     });
   });
 
-  document.getElementById('btnRandomHarmonyTheme')?.addEventListener('click', async () => {
+  const applyRandomMoodTheme = async (mood) => {
     const baseH = Math.floor(Math.random() * 360);
-    const mode = Math.random() > 0.45 ? 'gradient-3' : 'gradient-2';
-    const spread = mode === 'gradient-3' ? 48 : 42;
+    const mode = Math.random() > 0.4 ? 'gradient-3' : 'gradient-2';
+    const spread = mode === 'gradient-3' ? 46 : 40;
     const angle = [90, 115, 125, 135, 150][Math.floor(Math.random() * 5)];
-    const brAccent = hslToHex(baseH, 86, 56);
-    const brAccent2 = hslToHex(baseH + spread, 88, 60);
-    const brAccent3 = hslToHex(baseH + spread * 2, 85, 62);
-    const brBg = hslToHex(baseH + 10, 42, 6);
-    const brBg2 = hslToHex(baseH + spread, 48, 12);
-    const brSurface = hslToHex(baseH + 8, 38, 8);
+    let brAccent, brAccent2, brAccent3, brBg, brBg2, brSurface, brText, brMuted, brSideA;
+    if (mood === 'light') {
+      brAccent = hslToHex(baseH, 78, 44);
+      brAccent2 = hslToHex(baseH + spread, 80, 48);
+      brAccent3 = hslToHex(baseH + spread * 2, 76, 46);
+      brSideA = hslToHex(baseH + 190, 82, 42);
+      brBg = hslToHex(baseH, 55, 97);
+      brBg2 = hslToHex(baseH + spread, 50, 90);
+      brSurface = '#ffffff';
+      brText = hslToHex(baseH, 45, 14);
+      brMuted = hslToHex(baseH, 16, 40);
+    } else if (mood === 'vibrant') {
+      brAccent = hslToHex(baseH + 145, 92, 60);
+      brAccent2 = hslToHex(baseH + 185, 90, 62);
+      brAccent3 = hslToHex(baseH + 55, 95, 65);
+      brSideA = hslToHex(baseH + 185, 90, 62);
+      brBg = hslToHex(baseH, 68, 22);
+      brBg2 = hslToHex(baseH + 28, 72, 34);
+      brSurface = hslToHex(baseH, 62, 16);
+      brText = '#ffffff';
+      brMuted = hslToHex(baseH, 42, 82);
+    } else {
+      brAccent = hslToHex(baseH, 86, 56);
+      brAccent2 = hslToHex(baseH + spread, 88, 60);
+      brAccent3 = hslToHex(baseH + spread * 2, 85, 62);
+      brSideA = hslToHex(baseH + 185, 86, 58);
+      brBg = hslToHex(baseH + 10, 42, 6);
+      brBg2 = hslToHex(baseH + spread, 48, 12);
+      brSurface = hslToHex(baseH + 8, 38, 8);
+      brText = '#ffffff';
+      brMuted = '#a8b0c0';
+    }
     await api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', {
       theme: {
         presetId: 'custom',
@@ -4038,24 +4080,29 @@ function bindEvents() {
         brAccent,
         brAccent2,
         brAccent3,
-        brSideA: hslToHex(baseH + 185, 86, 58),
+        brSideA,
         brSideB: brAccent,
         brBg,
         brBg2,
         brSurface,
-        brSurfaceOpacity: 93,
-        brText: '#ffffff',
-        brMuted: '#a8b0c0',
+        brSurfaceOpacity: mood === 'light' ? 96 : 93,
+        brText,
+        brMuted,
         bgGradientEnabled: true,
         ribbonAccent: brAccent
       }
     });
-    toast(`Harmoni gradasi ${mode === 'gradient-3' ? '3 warna' : '2 warna'} baru diterapkan!`);
-  });
+    const labelMood = mood === 'light' ? 'Terang' : mood === 'vibrant' ? 'Berwarna' : 'Gelap';
+    toast(`Tema acak ${labelMood} (${mode === 'gradient-3' ? '3 warna' : '2 warna'}) diterapkan!`);
+  };
+
+  document.getElementById('btnRandomLightTheme')?.addEventListener('click', () => applyRandomMoodTheme('light'));
+  document.getElementById('btnRandomVibrantTheme')?.addEventListener('click', () => applyRandomMoodTheme('vibrant'));
+  document.getElementById('btnRandomHarmonyTheme')?.addEventListener('click', () => applyRandomMoodTheme('dark'));
 
   document.getElementById('btnResetBroadcastTheme')?.addEventListener('click', async () => {
-    const def = BROADCAST_THEME_PRESETS[0];
-    const { id, name, desc, ...tokens } = def;
+    const def = BROADCAST_THEME_PRESETS.find((x) => x.id === 'crimson-obsidian') || BROADCAST_THEME_PRESETS[0];
+    const { id, category, name, desc, ...tokens } = def;
     await api(`/api/profiles/${appState.activeProfileId}`, 'PATCH', {
       theme: { presetId: id, ...tokens, ribbonAccent: tokens.brAccent }
     });

@@ -444,7 +444,7 @@
   transform: translate3d(0, -24px, 0);
   transition: transform 0.44s var(--rs-ease-in) 0.08s, opacity 0.32s ease 0.08s;
 }
-.roster-stage-pill span.round { color: #ffffff; }
+.roster-stage-pill span.round { color: var(--br-text, #ffffff); }
 
 /* ---------- TOP CENTER EMBLEM / CREST ---------- */
 .roster-top-crest {
@@ -855,8 +855,8 @@
   font-size: 48px;
   font-weight: 700;
   line-height: 1;
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.04);
+  color: var(--br-text, #ffffff);
+  background: var(--br-cell, rgba(255, 255, 255, 0.04));
   font-variant-numeric: tabular-nums;
 }
 
@@ -876,6 +876,7 @@
    LIGHT CANVAS CONTRAST OVERRIDES (bgAnimation: light-white / light-motion)
    Automatically flips VS, stage badge, and shadows to sharp dark ink
    ========================================================= */
+html.theme-is-light .roster-center-vs,
 .roster-canvas.is-light-bg .roster-center-vs {
   color: #0f172a;
 }

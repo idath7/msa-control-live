@@ -450,7 +450,7 @@
   letter-spacing: 0.03em;
   line-height: 0.96;
   text-transform: uppercase;
-  color: #ffffff;
+  color: var(--br-text, #ffffff);
 }
 
 .scene-brand-season {
@@ -494,7 +494,7 @@
   font-weight: 700;
   font-style: normal;
   letter-spacing: 0.04em;
-  color: #ffffff;
+  color: var(--br-text, #ffffff);
   text-transform: uppercase;
   line-height: 1;
 }
@@ -734,7 +734,7 @@
   line-height: 0.94;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: #ffffff;
+  color: var(--br-text, #ffffff);
   opacity: 1;
   transform: translate3d(0, 0, 0);
   transition: transform 0.86s var(--sc-ease-out) 0.2s, opacity 0.56s ease 0.2s;
@@ -773,7 +773,7 @@
   font-weight: 700;
   line-height: 0.92;
   letter-spacing: 0.04em;
-  color: #ffffff;
+  color: var(--br-text, #ffffff);
   font-variant-numeric: tabular-nums;
 }
 
@@ -915,7 +915,7 @@
   letter-spacing: 0.035em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: #ffffff;
+  color: var(--br-text, #ffffff);
 }
 
 .nm-score-vs {
@@ -978,7 +978,7 @@
 }
 
 .queue-item {
-  background: #111018;
+  background: var(--br-cell, #111018);
   border: 1px solid var(--sc-border-soft);
   padding: 14px 16px;
   display: flex;
@@ -1264,7 +1264,7 @@
   letter-spacing: 0.03em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: #ffffff;
+  color: var(--br-text, #ffffff);
 }
 
 /* Final Score Recap Bar — Razor-Sharp Flat Obsidian */
@@ -1338,14 +1338,14 @@
   text-transform: uppercase;
   white-space: nowrap;
   line-height: 1;
-  color: #ffffff;
+  color: var(--br-text, #ffffff);
 }
 
 .ws-score-box {
   display: flex;
   align-items: center;
   gap: 14px;
-  background: #111018;
+  background: var(--br-cell, #111018);
   border: 1px solid var(--sc-border);
   padding: 8px 26px;
 }
@@ -1405,7 +1405,7 @@
   font-style: normal;
   letter-spacing: 0.035em;
   text-transform: uppercase;
-  color: #ffffff;
+  color: var(--br-text, #ffffff);
   line-height: 1;
 }
 
@@ -1523,12 +1523,12 @@
   right: 0;
   bottom: 0;
   height: calc(340px + var(--active-ticker-h, 0px));
-  background: linear-gradient(
+  background: var(--br-dock-scrim, linear-gradient(
     to top,
     rgba(6, 5, 10, 0.9) 0%,
     rgba(6, 5, 10, 0.44) 55%,
     rgba(6, 5, 10, 0) 100%
-  );
+  ));
   pointer-events: none;
   z-index: 4;
   transition: opacity 0.4s ease, height 0.42s var(--sc-ease-out);
@@ -1686,7 +1686,7 @@
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--br-muted, rgba(255, 255, 255, 0.85));
   line-height: 1;
 }
 
@@ -1697,8 +1697,8 @@
   line-height: 0.9;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
-  color: #ffffff;
-  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+  color: var(--br-text, #ffffff);
+  text-shadow: none;
   padding: 2px 0 10px;
   white-space: nowrap;
 }
@@ -1734,11 +1734,11 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--br-text, rgba(255, 255, 255, 0.85));
   white-space: nowrap;
 }
 
-.dock-day-text { color: rgba(255, 255, 255, 0.58); }
+.dock-day-text { color: var(--br-muted, rgba(255, 255, 255, 0.58)); }
 
 .dock-emblem {
   display: inline-flex;
@@ -1887,8 +1887,8 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  background: rgba(255, 255, 255, 0.07);
-  color: rgba(255, 255, 255, 0.85);
+  background: var(--br-badge-bg, rgba(255, 255, 255, 0.07));
+  color: var(--br-text, rgba(255, 255, 255, 0.85));
 }
 
 .dock-card-badge.is-live {
@@ -1897,9 +1897,9 @@
 }
 
 .dock-card-badge.is-final {
-  background: rgba(148, 163, 184, 0.22);
-  color: rgba(226, 232, 240, 0.92);
-  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: var(--br-badge-bg, rgba(148, 163, 184, 0.22));
+  color: var(--br-text, rgba(226, 232, 240, 0.92));
+  border: 1px solid var(--br-border, rgba(148, 163, 184, 0.3));
 }
 
 .dock-live-dot {

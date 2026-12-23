@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA Control Desk — Broadcast Console</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-equal1" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-palettes1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -2200,8 +2200,10 @@ Content-Type: application/json
                         <div class="muted" style="font-size:12px;">1 klik langsung mengubah warna In-Game Pro, Waiting, Broadcast Dock, Roster 5v5, Draft Pick, Winner, Lower Third, Ticker &amp; Stinger.</div>
                       </div>
                       <div class="btn-row">
-                        <button type="button" class="btn btn-sm" id="btnRandomHarmonyTheme">🔀 Acak Harmoni</button>
-                        <button type="button" class="btn btn-sm" id="btnResetBroadcastTheme">↺ Reset Tema</button>
+                        <button type="button" class="btn btn-sm" id="btnRandomLightTheme">🔀 Acak Terang</button>
+                        <button type="button" class="btn btn-sm" id="btnRandomVibrantTheme">🔀 Acak Berwarna</button>
+                        <button type="button" class="btn btn-sm" id="btnRandomHarmonyTheme">🔀 Acak Gelap</button>
+                        <button type="button" class="btn btn-sm" id="btnResetBroadcastTheme">↺ Reset</button>
                       </div>
                     </div>
 
@@ -2227,7 +2229,15 @@ Content-Type: application/json
                     </div>
 
                     <div class="field">
-                      <label>Pilih Preset Tema Siaran (12 Variasi Warna &amp; Gradasi)</label>
+                      <div class="theme-filter-head">
+                        <label>Pilih Preset Tema Siaran (24 Variasi Terang, Berwarna &amp; Gelap)</label>
+                        <div class="theme-cat-tabs" id="themeCategoryTabs">
+                          <button type="button" class="theme-cat-btn is-active" data-theme-cat="all">Semua (24)</button>
+                          <button type="button" class="theme-cat-btn" data-theme-cat="light">Terang / Putih (8)</button>
+                          <button type="button" class="theme-cat-btn" data-theme-cat="vibrant">Berwarna (8)</button>
+                          <button type="button" class="theme-cat-btn" data-theme-cat="dark">Gelap (8)</button>
+                        </div>
+                      </div>
                       <div class="theme-preset-grid" id="themePresetsGrid"></div>
                     </div>
 
@@ -2422,6 +2432,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-equal1"></script>
+  <script type="module" src="/js/admin.js?v=20261223-palettes1"></script>
 </body>
 </html>
