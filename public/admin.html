@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA Control Desk — Broadcast Console</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-caster1" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-promo1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -738,18 +738,34 @@
                       </div>
                       <label class="switch"><input type="checkbox" id="waitDockPromoEnabled" /><span class="slider"></span></label>
                     </div>
-                    <div id="waitDockPromoFields" class="form-grid-3" style="display:none;">
-                      <div class="field">
-                        <label>Judul Segmen</label>
-                        <input type="text" class="input" id="waitDockPromoTitle" placeholder="SHOWMATCH / OPENING" />
+                    <div id="waitDockPromoFields" class="stack" style="display:none; gap:8px;">
+                      <div class="chip-group" id="waitDockPromoLabelChips">
+                        <button type="button" class="chip" data-promo-label="OPENING">OPENING</button>
+                        <button type="button" class="chip" data-promo-label="SHOWMATCH">SHOWMATCH</button>
+                        <button type="button" class="chip" data-promo-label="PRE-SHOW">PRE-SHOW</button>
+                        <button type="button" class="chip" data-promo-label="ISTIRAHAT">ISTIRAHAT</button>
+                        <button type="button" class="chip" data-promo-label="ANALISIS">ANALISIS</button>
+                        <button type="button" class="chip" data-promo-label="CEREMONY">CEREMONY</button>
+                        <button type="button" class="chip" data-promo-label="PENGUMUMAN">PENGUMUMAN</button>
+                        <button type="button" class="chip" data-promo-label="">Tanpa Label</button>
                       </div>
-                      <div class="field">
-                        <label>Jam / Info</label>
-                        <input type="text" class="input" id="waitDockPromoTime" placeholder="13:10 WIB" />
-                      </div>
-                      <div class="field">
-                        <label>Sub-Teks</label>
-                        <input type="text" class="input" id="waitDockPromoSubtitle" placeholder="BEST OF 3" />
+                      <div class="form-grid-2">
+                        <div class="field">
+                          <label>Label Atas Kartu (Bebas / Kosongkan)</label>
+                          <input type="text" class="input" id="waitDockPromoLabel" placeholder="Kosongkan jika tanpa label" />
+                        </div>
+                        <div class="field">
+                          <label>Judul Segmen</label>
+                          <input type="text" class="input" id="waitDockPromoTitle" placeholder="SHOWMATCH / OPENING" />
+                        </div>
+                        <div class="field">
+                          <label>Jam / Info</label>
+                          <input type="text" class="input" id="waitDockPromoTime" placeholder="13:10 WIB" />
+                        </div>
+                        <div class="field">
+                          <label>Sub-Teks</label>
+                          <input type="text" class="input" id="waitDockPromoSubtitle" placeholder="BEST OF 3" />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -2441,6 +2457,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-caster1"></script>
+  <script type="module" src="/js/admin.js?v=20261223-promo1"></script>
 </body>
 </html>

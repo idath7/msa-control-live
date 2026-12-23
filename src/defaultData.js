@@ -374,6 +374,7 @@ function createDefaultState() {
       dockScrim: true, // true = smooth lower gradient scrim | false = pure transparent alpha around dock
       dockMaxCards: 3,
       dockPromoEnabled: false,
+      dockPromoLabel: 'SEGMEN KHUSUS',
       dockPromoTitle: 'SHOWMATCH / OPENING',
       dockPromoTime: '13:00 WIB',
       dockPromoSubtitle: 'BEST OF 3',

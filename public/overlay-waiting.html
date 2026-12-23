@@ -509,14 +509,19 @@
         dockNameMode === 'full' && (dockSponsorRight || dockSponsorLeft ? expectedTotalCards <= 1 : expectedTotalCards <= 2);
 
       if (waiting.dockPromoEnabled) {
+        const promoLabel = typeof waiting.dockPromoLabel === 'string' ? waiting.dockPromoLabel.trim() : 'SEGMEN KHUSUS';
+        const promoTime = String(waiting.dockPromoTime || '').trim();
+        const headHtml = promoLabel || promoTime
+          ? `<div class="dock-card-head">
+                <span class="dock-card-stage">${escapeHtml(promoLabel)}</span>
+                ${promoTime ? `<span class="dock-card-badge">${escapeHtml(promoTime)}</span>` : ''}
+              </div>`
+          : '';
         cardsHtml.push(`
           <div class="dock-card is-promo" style="--card-idx:0;">
             <span class="dock-card-sheen" aria-hidden="true"></span>
             <div class="dock-card-inner">
-              <div class="dock-card-head">
-                <span class="dock-card-stage">SEGMEN KHUSUS</span>
-                ${waiting.dockPromoTime ? `<span class="dock-card-badge">${escapeHtml(waiting.dockPromoTime)}</span>` : ''}
-              </div>
+              ${headHtml}
               <div class="dock-promo-body">
                 <div class="dock-promo-title">${escapeHtml(waiting.dockPromoTitle || 'SHOWMATCH / OPENING')}</div>
                 ${waiting.dockPromoSubtitle ? `<div class="dock-promo-sub">${escapeHtml(waiting.dockPromoSubtitle)}</div>` : ''}

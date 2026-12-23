@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-caster1');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-promo1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-caster1');
+    assert.strictEqual(initState.serverVersion, '20261223-promo1');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -380,6 +380,21 @@ async function main() {
     const clampLow = await (await fetch(`${base}/api/waiting`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dockMaxCards: 0 }) })).json();
     assert.strictEqual(clampLow.waiting.dockMaxCards, 3, 'invalid 0 falls back safely to 3');
     await fetch(`${base}/api/waiting`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dockMaxCards: 4 }) });
+    // Verify customizable promo card header label (including blank to hide)
+    const promoRes1 = await fetch(`${base}/api/waiting`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dockPromoLabel: 'CEREMONY' })
+    });
+    assert.strictEqual(promoRes1.status, 200);
+    assert.strictEqual((await promoRes1.json()).waiting.dockPromoLabel, 'CEREMONY');
+    const promoRes2 = await fetch(`${base}/api/waiting`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dockPromoLabel: '' })
+    });
+    assert.strictEqual(promoRes2.status, 200);
+    assert.strictEqual((await promoRes2.json()).waiting.dockPromoLabel, '');
     console.log('[Verify] PASS: Waiting animation, video frame layout, broadcast-dock, dockMaxCards clamping & HTTP 206 video streaming');
 
     // 5e. Bulk VS matchup & team auto-import (Excel TSV, plain VS, deduplication, auto-time)

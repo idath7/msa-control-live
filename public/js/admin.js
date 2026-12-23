@@ -8,7 +8,7 @@ import {
 import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-cinema1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-caster1';
+const EXPECTED_SERVER_VERSION = '20261223-promo1';
 
 // Exact layers that actually render on each overlay (prevents irrelevant / confusing buttons)
 const ONAIR_CONTEXTS = {
@@ -133,6 +133,7 @@ const WAITING_QUICK_PRESETS = {
       dockStyle: 'gold-esports',
       dockScrim: true,
       dockPromoEnabled: true,
+      dockPromoLabel: 'PRE-SHOW',
       dockPromoTitle: 'OPENING / PRE-SHOW',
       dockPromoSubtitle: 'LIVE TURNAMENT',
       showNextMatch: true,
@@ -1006,6 +1007,11 @@ function renderGraphicsTab() {
     dockCardsStatusEl.textContent = `Tampil ${shownTotal}/${maxC} kartu${parts.length ? ` (${parts.join(' + ')})` : ''}`;
   }
   setInputSafe('waitDockPromoEnabled', Boolean(w.dockPromoEnabled));
+  const curPromoLabel = typeof w.dockPromoLabel === 'string' ? w.dockPromoLabel : 'SEGMEN KHUSUS';
+  setInputSafe('waitDockPromoLabel', curPromoLabel);
+  document.querySelectorAll('#waitDockPromoLabelChips [data-promo-label]').forEach((ch) => {
+    ch.classList.toggle('selected', curPromoLabel.trim().toUpperCase() === ch.dataset.promoLabel.toUpperCase());
+  });
   setInputSafe('waitDockPromoTitle', w.dockPromoTitle ?? 'SHOWMATCH / OPENING');
   setInputSafe('waitDockPromoTime', w.dockPromoTime ?? '13:00 WIB');
   setInputSafe('waitDockPromoSubtitle', w.dockPromoSubtitle ?? 'BEST OF 3');
@@ -1017,7 +1023,7 @@ function renderGraphicsTab() {
   const vSource = w.videoSource || 'obs-slot';
   document.getElementById('waitVideoConfigBox').style.display = layoutMode === 'standard' ? 'none' : 'flex';
   document.getElementById('waitDockConfigBox').style.display = layoutMode === 'broadcast-dock' ? 'flex' : 'none';
-  document.getElementById('waitDockPromoFields').style.display = w.dockPromoEnabled ? 'grid' : 'none';
+  document.getElementById('waitDockPromoFields').style.display = w.dockPromoEnabled ? 'flex' : 'none';
   document.getElementById('waitVideoUploadGroup').style.display = vSource === 'upload' ? 'flex' : 'none';
   const tipEl = document.getElementById('waitVideoObsTip');
   if (tipEl) {
@@ -3212,6 +3218,14 @@ function bindEvents() {
   });
   document.getElementById('waitDockPromoEnabled').addEventListener('change', (e) => {
     api('/api/waiting', 'PATCH', { dockPromoEnabled: e.target.checked });
+  });
+  document.getElementById('waitDockPromoLabel').addEventListener('change', (e) => {
+    api('/api/waiting', 'PATCH', { dockPromoLabel: e.target.value.trim() });
+  });
+  document.getElementById('waitDockPromoLabelChips').addEventListener('click', (e) => {
+    const ch = e.target.closest('[data-promo-label]');
+    if (!ch) return;
+    api('/api/waiting', 'PATCH', { dockPromoLabel: ch.dataset.promoLabel });
   });
   document.getElementById('waitDockPromoTitle').addEventListener('change', (e) => {
     api('/api/waiting', 'PATCH', { dockPromoTitle: e.target.value.trim() });
