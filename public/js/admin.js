@@ -1,8 +1,9 @@
 import { renderQrSvg } from '/js/qrcode.js';
 import { escapeHtml, formatCountdown } from '/js/overlay-common.js';
-import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-draft3';
+import { obsConfirm, obsPrompt, initCustomSelects, syncCustomSelects } from '/js/ui-widgets.js?v=20261223-ingame1';
+import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-ingame1';
 
-const EXPECTED_SERVER_VERSION = '20261223-draft3';
+const EXPECTED_SERVER_VERSION = '20261223-ingame1';
 
 let appState = null;
 let networkInfo = null;
@@ -17,6 +18,7 @@ let draftHeroRoleFilter = 'all';
 let draftSwapSource = null; // { side: 'A'|'B', index: 0..4 }
 let draftReviseTarget = null; // { side: 'A'|'B', type: 'pick'|'ban', index: 0..4 }
 let lastDraftHeroGridKey = '';
+let ocrController = null;
 
 const SLOT_DEFS = [
   { key: 'teamALogo', label: 'Logo Kiri', type: 'logo' },
@@ -825,6 +827,107 @@ function renderGraphicsTab() {
   }
 
   renderDraftTab();
+  renderIngameHudTab();
+}
+
+function formatHudMMSS(totalSec) {
+  const safe = Math.max(0, Math.floor(totalSec));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function formatHudGoldK(gold) {
+  return `${((Math.max(0, Number(gold) || 0)) / 1000).toFixed(1)}K`;
+}
+
+function renderIngameHudTab() {
+  if (!appState) return;
+  const hud = appState.ingameHud || {};
+  const st = hud.stats || {};
+  const draft = appState.draft || {};
+  const live = appState.live || {};
+
+  const isOn = Boolean(hud.enabled);
+  const statusEl = document.getElementById('hudStatusBadge');
+  if (statusEl) {
+    const modeTxt = hud.layoutMode === 'mlbb-pro' ? 'PRO HUD' : hud.layoutMode === 'classic' ? 'KLASIK' : 'HYBRID';
+    statusEl.textContent = isOn ? `🟢 AKTIF • ${modeTxt}` : 'OPSI TAMBAHAN • OFF';
+    statusEl.style.color = isOn ? '#6ee7b7' : '';
+  }
+
+  setInputSafe('hudEnabledToggle', isOn);
+  setInputSafe('hudLayoutMode', hud.layoutMode || 'classic-plus');
+  setInputSafe('hudAccentStyle', hud.accentStyle || 'esports-crimson');
+  setInputSafe('hudShowDraftStrip', hud.showDraftStrip !== false);
+  setInputSafe('hudShowGoldDiffBar', hud.showGoldDiffBar !== false);
+  setInputSafe('hudShowObjectiveTimers', hud.showObjectiveTimers !== false);
+  setInputSafe('hudShowEventPopups', hud.showEventPopups !== false);
+  setInputSafe('hudAutoDetectEvents', hud.autoDetectEvents !== false);
+  setInputSafe('hudTelemetryApiKey', hud.telemetryApiKey || '');
+
+  // Source badge
+  const srcEl = document.getElementById('hudTelemetrySourceBadge');
+  if (srcEl) {
+    const srcMap = {
+      'browser-ocr': '📹 BROWSER OCR',
+      'external-api': '🔌 EXTERNAL API',
+      manual: 'MANUAL'
+    };
+    srcEl.textContent = srcMap[hud.telemetrySource] || 'MANUAL';
+  }
+
+  // Live stat numbers
+  document.getElementById('hudKillsA').textContent = String(st.killsA ?? 0);
+  document.getElementById('hudKillsB').textContent = String(st.killsB ?? 0);
+  document.getElementById('hudGoldA').textContent = formatHudGoldK(st.goldA);
+  document.getElementById('hudGoldB').textContent = formatHudGoldK(st.goldB);
+  document.getElementById('hudTurretsA').textContent = String(st.turretsA ?? 0);
+  document.getElementById('hudTurretsB').textContent = String(st.turretsB ?? 0);
+  document.getElementById('hudTurtlesA').textContent = String(st.turtlesA ?? 0);
+  document.getElementById('hudTurtlesB').textContent = String(st.turtlesB ?? 0);
+  document.getElementById('hudLordsA').textContent = String(st.lordsA ?? 0);
+  document.getElementById('hudLordsB').textContent = String(st.lordsB ?? 0);
+
+  // Event player selects synced from Draft Pick + Roster
+  const buildPlayerOpts = (side) => {
+    const picks = side === 'B' ? draft.picksB || [] : draft.picksA || [];
+    const team = teamById(side === 'B' ? live.teamBId : live.teamAId);
+    const opts = [`<option value="">— Tanpa Hero / Umum Tim —</option>`];
+    for (let i = 0; i < 5; i++) {
+      const p = picks[i] || {};
+      const ign = (p.playerName || team?.roster?.[i]?.name || `PLAYER ${i + 1}`).trim();
+      const label = p.heroName ? `P${i + 1}: ${ign} (${p.heroName})` : `P${i + 1}: ${ign}`;
+      opts.push(`<option value="${i}">${escapeHtml(label)}</option>`);
+    }
+    return opts.join('');
+  };
+  setSelectOptionsSafe('hudEventPlayerA', buildPlayerOpts('A'));
+  setSelectOptionsSafe('hudEventPlayerB', buildPlayerOpts('B'));
+
+  // Active popup badge & Pause button state
+  const pop = hud.activePopup || {};
+  const popBadge = document.getElementById('hudActivePopupBadge');
+  if (popBadge) {
+    popBadge.textContent = pop.visible ? `🟢 TAYANG: ${pop.title || pop.type}` : 'Idle';
+  }
+  const pauseBtn = document.getElementById('btnHudTogglePause');
+  if (pauseBtn) {
+    pauseBtn.textContent = hud.paused ? '▶ Lanjutkan Match (Unpause)' : '⏸️ Technical Pause';
+    pauseBtn.classList.toggle('btn-green', Boolean(hud.paused));
+    pauseBtn.classList.toggle('btn-primary', !hud.paused);
+  }
+
+  // Webhook LAN URL
+  const webhookEl = document.getElementById('hudWebhookUrlCode');
+  if (webhookEl) {
+    webhookEl.textContent = `${getActiveLanUrl()}/api/ingame-hud/telemetry`;
+  }
+
+  // Sync saved OCR regions to controller (if not actively dragging)
+  if (ocrController && !ocrController.dragState && hud.ocrRegions) {
+    ocrController.setRegions(hud.ocrRegions);
+  }
 }
 
 function formatDraftClockShort(totalSec) {
@@ -1654,6 +1757,31 @@ setInterval(() => {
   if (draftClockEl) {
     draftClockEl.textContent = formatDraftClockShort(dLeft);
     draftClockEl.classList.toggle('is-urgent', Boolean(dt.running) && dLeft <= 10 && dLeft > 0);
+  }
+
+  // MLBB In-Game HUD Match Clock & Objective Respawn Timer
+  const hud = appState.ingameHud;
+  if (hud) {
+    const mc = hud.matchClock || {};
+    let elapsed = Math.max(0, Number(mc.elapsedSec) || 0);
+    if (mc.running && mc.startedAt) {
+      elapsed += Math.max(0, Math.floor((Date.now() + clockOffsetMs - mc.startedAt) / 1000));
+    }
+    const hudClk = document.getElementById('hudAdminMatchClock');
+    if (hudClk) hudClk.textContent = formatHudMMSS(elapsed);
+
+    const obj = hud.objectiveTimer || {};
+    const objEl = document.getElementById('hudAdminObjTimer');
+    if (objEl) {
+      if (obj.running && obj.endAt) {
+        const leftObj = Math.max(0, Math.ceil((obj.endAt - (Date.now() + clockOffsetMs)) / 1000));
+        objEl.textContent = `${obj.type === 'lord' ? '👑 LORD' : '🐢 TURTLE'} ${formatHudMMSS(leftObj)}`;
+      } else if (obj.spawnedAt) {
+        objEl.textContent = `${obj.type === 'lord' ? '👑 LORD' : '🐢 TURTLE'} SPAWNED!`;
+      } else {
+        objEl.textContent = 'Tidak aktif';
+      }
+    }
   }
 }, 300);
 
@@ -2838,6 +2966,199 @@ function bindEvents() {
     renderDraftHeroGrid(true);
     toast(`Kembali ke Hero API Default (${heroCatalogData.heroes?.length || 0} hero)`);
   };
+
+  // Graphics tab: MLBB In-Game HUD & Telemetry API (Optional Draft Pick Extension)
+  document.getElementById('hudEnabledToggle').addEventListener('change', async (e) => {
+    await api('/api/ingame-hud', 'PATCH', { enabled: e.target.checked });
+    toast(e.target.checked ? 'HUD Gameplay MLBB diaktifkan di /overlay/ingame!' : 'HUD Gameplay MLBB dimatikan (kembali ke Klasik)');
+  });
+  document.getElementById('hudLayoutMode').addEventListener('change', (e) => {
+    api('/api/ingame-hud', 'PATCH', { layoutMode: e.target.value, enabled: e.target.value !== 'classic' });
+  });
+  document.getElementById('hudAccentStyle').addEventListener('change', (e) => {
+    api('/api/ingame-hud', 'PATCH', { accentStyle: e.target.value });
+  });
+  document.getElementById('hudShowDraftStrip').addEventListener('change', (e) => {
+    api('/api/ingame-hud', 'PATCH', { showDraftStrip: e.target.checked });
+  });
+  document.getElementById('hudShowGoldDiffBar').addEventListener('change', (e) => {
+    api('/api/ingame-hud', 'PATCH', { showGoldDiffBar: e.target.checked });
+  });
+  document.getElementById('hudShowObjectiveTimers').addEventListener('change', (e) => {
+    api('/api/ingame-hud', 'PATCH', { showObjectiveTimers: e.target.checked });
+  });
+  document.getElementById('hudShowEventPopups').addEventListener('change', (e) => {
+    api('/api/ingame-hud', 'PATCH', { showEventPopups: e.target.checked });
+  });
+  document.getElementById('hudAutoDetectEvents').addEventListener('change', (e) => {
+    api('/api/ingame-hud', 'PATCH', { autoDetectEvents: e.target.checked });
+  });
+  document.getElementById('btnHudResetStats').onclick = async () => {
+    if (
+      !(await obsConfirm({
+        title: 'Reset Statistik Gameplay MLBB',
+        message: 'Reset Kill, Gold, Turret, Turtle/Lord, dan Match Clock kembali ke 0 untuk Game baru?',
+        confirmLabel: 'Reset Stat',
+        danger: true
+      }))
+    ) {
+      return;
+    }
+    await api('/api/ingame-hud/reset', 'POST', {});
+    toast('Statistik Gameplay MLBB direset!');
+  };
+  document.getElementById('btnHudClockSet').onclick = async () => {
+    const raw = document.getElementById('hudClockSetInput').value.trim();
+    const m = raw.match(/^(\d{1,2})[:.](\d{2})$/);
+    const secs = m ? Number(m[1]) * 60 + Number(m[2]) : Number(raw);
+    if (!Number.isFinite(secs) || secs < 0) {
+      toast('Format jam tidak valid (contoh: 12:30 atau 750)', true);
+      return;
+    }
+    await api('/api/ingame-hud/timer', 'POST', { action: 'set', seconds: Math.round(secs) });
+    toast(`Match Clock diatur ke ${formatHudMMSS(secs)}`);
+  };
+  document.getElementById('btnHudTogglePause').onclick = async () => {
+    const nextPaused = !Boolean(appState?.ingameHud?.paused);
+    await api('/api/ingame-hud', 'PATCH', { paused: nextPaused });
+    toast(nextPaused ? 'Technical Pause aktif' : 'Match dilanjutkan');
+  };
+  document.getElementById('btnHudHidePopup').onclick = () => {
+    api('/api/ingame-hud/event', 'POST', { action: 'hide' });
+  };
+  document.getElementById('btnCopyHudWebhookUrl').onclick = () => {
+    copyText(document.getElementById('hudWebhookUrlCode').textContent, 'URL Telemetry API');
+  };
+  document.getElementById('btnSaveHudApiKey').onclick = async () => {
+    await api('/api/ingame-hud', 'PATCH', { telemetryApiKey: document.getElementById('hudTelemetryApiKey').value.trim() });
+    toast('HUD API Key disimpan!');
+  };
+  document.getElementById('btnTestHudTelemetry').onclick = async () => {
+    await api('/api/ingame-hud', 'PATCH', { enabled: true });
+    await api('/api/ingame-hud/telemetry', 'POST', {
+      source: 'manual',
+      gameTimeSec: 754,
+      killsA: 12,
+      killsB: 8,
+      goldA: 42300,
+      goldB: 38900,
+      turretsA: 5,
+      turretsB: 2,
+      turtlesA: 2,
+      turtlesB: 1,
+      lordsA: 1,
+      lordsB: 0
+    });
+    toast('Payload demo MLBB Gameplay dikirim ke /overlay/ingame!');
+  };
+
+  // Delegated HUD delta steppers, timers & 1-click gameplay events
+  document.body.addEventListener('click', async (e) => {
+    const deltaBtn = e.target.closest('[data-hud-delta-field]');
+    if (deltaBtn) {
+      const field = deltaBtn.dataset.hudDeltaField;
+      const val = Number(deltaBtn.dataset.hudDeltaVal) || 0;
+      await api('/api/ingame-hud/telemetry', 'POST', { source: 'manual', delta: { [field]: val } });
+      return;
+    }
+    const timerBtn = e.target.closest('[data-hud-timer]');
+    if (timerBtn) {
+      await api('/api/ingame-hud/timer', 'POST', { action: timerBtn.dataset.hudTimer });
+      return;
+    }
+    const evtBtn = e.target.closest('[data-hud-event]');
+    if (evtBtn) {
+      const type = evtBtn.dataset.hudEvent;
+      const side = evtBtn.dataset.hudSide || 'A';
+      const slotSel = document.getElementById(side === 'B' ? 'hudEventPlayerB' : 'hudEventPlayerA');
+      const slotIndex = slotSel && slotSel.value !== '' ? Number(slotSel.value) : undefined;
+      if (!appState?.ingameHud?.enabled) {
+        await api('/api/ingame-hud', 'PATCH', { enabled: true });
+      }
+      await api('/api/ingame-hud/event', 'POST', { type, side, slotIndex });
+      toast(`Event ${type.toUpperCase()} ditayangkan di OBS!`);
+    }
+  });
+
+  // Browser Spectator Auto-Read OCR Controller & ROI Calibrator
+  const ocrCanvas = document.getElementById('ocrCalibCanvas');
+  const ocrStatusBadge = document.getElementById('ocrStatusBadge');
+  const ocrReadingsGrid = document.getElementById('ocrReadingsGrid');
+  ocrController = new MlbbSpectatorOcrController({
+    canvasEl: ocrCanvas,
+    onRegionsChanged: (regions) => {
+      api('/api/ingame-hud', 'PATCH', { ocrRegions: regions }).catch(() => {});
+    },
+    onReading: (readings) => {
+      if (!ocrReadingsGrid) return;
+      ocrReadingsGrid.innerHTML = OCR_FIELD_DEFS.map((def) => {
+        const r = readings[def.key] || {};
+        const pct = Math.round((r.confidence || 0) * 100);
+        return `
+          <div class="ocr-read-chip" style="border-left:3px solid ${def.color};">
+            <span class="muted" style="font-size:10px;">${escapeHtml(def.label)} (${pct}%)</span>
+            <b>${escapeHtml(r.text || '—')}</b>
+          </div>`;
+      }).join('');
+    },
+    onTelemetryReady: (payload) => {
+      api('/api/ingame-hud/telemetry', 'POST', payload).catch(() => {});
+    },
+    onStatus: (info) => {
+      if (ocrStatusBadge) {
+        ocrStatusBadge.textContent = info.connected
+          ? `${info.autoSync ? '🟢 SYNC AKTIF' : '🟡 PREVIEW'} • ${info.sourceLabel}`
+          : 'Belum tersambung';
+      }
+    }
+  });
+  ocrController.drawPreview();
+
+  const populateOcrCameras = async () => {
+    const devs = await ocrController.listVideoDevices();
+    const opts = ['<option value="">Default Video Input</option>'].concat(
+      devs.map((d, i) => `<option value="${escapeHtml(d.deviceId)}">${escapeHtml(d.label || `Video Device ${i + 1}`)}</option>`)
+    );
+    setSelectOptionsSafe('ocrCameraSelect', opts.join(''));
+  };
+  populateOcrCameras();
+
+  document.getElementById('btnOcrStartScreen').onclick = async () => {
+    try {
+      await ocrController.startScreenCapture();
+      toast('Capture Layar/Window Spectator MLBB terhubung!');
+    } catch (err) {
+      toast(err.message || 'Gagal membuka tangkapan layar', true);
+    }
+  };
+  document.getElementById('btnOcrStartCam').onclick = async () => {
+    try {
+      const devId = document.getElementById('ocrCameraSelect').value;
+      await ocrController.startCameraCapture(devId);
+      await populateOcrCameras();
+      toast('Virtual Cam / Capture Card terhubung!');
+    } catch (err) {
+      toast(err.message || 'Gagal membuka Virtual Cam / Capture Card', true);
+    }
+  };
+  document.getElementById('btnOcrStop').onclick = () => {
+    ocrController.stop();
+    toast('Spectator Auto-Read dihentikan');
+  };
+  document.getElementById('ocrPresetSelect').addEventListener('change', async (e) => {
+    const preset = OCR_PRESETS[e.target.value];
+    if (!preset) return;
+    ocrController.setRegions(preset.regions);
+    await api('/api/ingame-hud', 'PATCH', { ocrRegions: preset.regions });
+    toast(`Preset ROI: ${preset.label}`);
+  });
+  document.getElementById('ocrAutoSyncToggle').addEventListener('change', async (e) => {
+    ocrController.setAutoSync(e.target.checked);
+    if (e.target.checked && !appState?.ingameHud?.enabled) {
+      await api('/api/ingame-hud', 'PATCH', { enabled: true });
+    }
+    toast(e.target.checked ? 'Auto-Sync OCR → OBS aktif!' : 'Auto-Sync OCR dijeda');
+  });
 
   // Graphics tab: Winner
   document.getElementById('btnToggleWinnerMain').onclick = () => {

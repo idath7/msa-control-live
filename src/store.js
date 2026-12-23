@@ -9,7 +9,8 @@ const {
   createDefaultRoster,
   createDefaultDraft,
   createDefaultDraftPicks,
-  createDefaultDraftBans
+  createDefaultDraftBans,
+  createDefaultIngameHud
 } = require('./defaultData');
 
 const DATA_DIR = process.env.OBS_DATA_DIR
@@ -91,7 +92,7 @@ class StateStore {
       ...s,
       activeProfile,
       serverTime: Date.now(),
-      serverVersion: '20261223-draft3'
+      serverVersion: '20261223-ingame1'
     };
   }
 
@@ -207,6 +208,21 @@ class StateStore {
       : [];
     const expectedTotal = s.draft.mode === 'ranked-6' ? 16 : 20;
     s.draft.totalSteps = expectedTotal;
+
+    // Normalize optional MLBB In-Game HUD & Telemetry state (backwards compatible)
+    s.ingameHud = deepMergeDefaults(createDefaultIngameHud(), s.ingameHud);
+    const st = s.ingameHud.stats || {};
+    st.killsA = Math.max(0, Math.min(200, Number(st.killsA) || 0));
+    st.killsB = Math.max(0, Math.min(200, Number(st.killsB) || 0));
+    st.goldA = Math.max(0, Math.min(250000, Number(st.goldA) || 0));
+    st.goldB = Math.max(0, Math.min(250000, Number(st.goldB) || 0));
+    st.turretsA = Math.max(0, Math.min(9, Number(st.turretsA) || 0));
+    st.turretsB = Math.max(0, Math.min(9, Number(st.turretsB) || 0));
+    st.turtlesA = Math.max(0, Math.min(10, Number(st.turtlesA) || 0));
+    st.turtlesB = Math.max(0, Math.min(10, Number(st.turtlesB) || 0));
+    st.lordsA = Math.max(0, Math.min(15, Number(st.lordsA) || 0));
+    st.lordsB = Math.max(0, Math.min(15, Number(st.lordsB) || 0));
+    s.ingameHud.stats = st;
 
     // Clamp scores to valid range based on bestOf
     const maxWins = Math.ceil((Number(s.live.bestOf) || 3) / 2);

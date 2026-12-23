@@ -85,6 +85,72 @@ function createDefaultDraft() {
   };
 }
 
+function createDefaultIngameHud() {
+  return {
+    enabled: false, // Opsi tambahan untuk Draft Pick (default OFF agar tampilan In-Game klasik tidak berubah)
+    layoutMode: 'classic-plus', // 'classic' | 'classic-plus' | 'mlbb-pro'
+    accentStyle: 'esports-crimson', // 'esports-crimson' | 'theme'
+    showDraftStrip: true,
+    showGoldDiffBar: true,
+    showObjectiveTimers: true,
+    showEventPopups: true,
+    autoDetectEvents: true,
+    telemetryApiKey: '',
+    telemetrySource: 'manual', // 'manual' | 'browser-ocr' | 'external-api'
+    lastTelemetryAt: 0,
+    lastGoldMilestone: '',
+    paused: false,
+    stats: {
+      killsA: 0,
+      killsB: 0,
+      goldA: 0,
+      goldB: 0,
+      turretsA: 0,
+      turretsB: 0,
+      turtlesA: 0,
+      turtlesB: 0,
+      lordsA: 0,
+      lordsB: 0
+    },
+    matchClock: {
+      elapsedSec: 0,
+      running: false,
+      startedAt: null
+    },
+    objectiveTimer: {
+      type: '', // '' | 'turtle' | 'lord'
+      label: '',
+      side: '',
+      remainingSec: 0,
+      running: false,
+      endAt: null,
+      spawnedAt: 0
+    },
+    activePopup: {
+      id: '',
+      type: '',
+      side: '',
+      title: '',
+      subtitle: '',
+      heroName: '',
+      heroPortraitUrl: '',
+      playerName: '',
+      shownAt: 0,
+      durationSec: 5,
+      visible: false
+    },
+    ocrRegions: {
+      killsA: { x: 0.445, y: 0.012, w: 0.036, h: 0.038 },
+      killsB: { x: 0.519, y: 0.012, w: 0.036, h: 0.038 },
+      goldA: { x: 0.375, y: 0.015, w: 0.056, h: 0.032 },
+      goldB: { x: 0.569, y: 0.015, w: 0.056, h: 0.032 },
+      turretsA: { x: 0.338, y: 0.015, w: 0.028, h: 0.032 },
+      turretsB: { x: 0.634, y: 0.015, w: 0.028, h: 0.032 },
+      clock: { x: 0.478, y: 0.048, w: 0.044, h: 0.026 }
+    }
+  };
+}
+
 function createDefaultCustomTemplate() {
   return {
     enabled: false,
@@ -311,6 +377,7 @@ function createDefaultState() {
       transparentBg: false
     },
     draft: createDefaultDraft(),
+    ingameHud: createDefaultIngameHud(),
     lowerThird: {
       visible: false,
       badge: 'INFO MATCH',
@@ -379,5 +446,6 @@ module.exports = {
   createDefaultRoster,
   createDefaultDraft,
   createDefaultDraftPicks,
-  createDefaultDraftBans
+  createDefaultDraftBans,
+  createDefaultIngameHud
 };

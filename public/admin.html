@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA OBS Live Broadcast Desk</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-draft3" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261223-ingame1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -471,6 +471,7 @@
             <div class="subtab-bar" role="tablist" data-subtab-group="graphics">
               <button type="button" class="subtab-btn active" data-subtab="waiting" data-sync-preview="/overlay/waiting">⏳ Waiting</button>
               <button type="button" class="subtab-btn" data-subtab="draft" data-sync-preview="/overlay/draft">⚔️ Draft Pick</button>
+              <button type="button" class="subtab-btn" data-subtab="ingame-hud" data-sync-preview="/overlay/ingame">🎮 HUD MLBB</button>
               <button type="button" class="subtab-btn" data-subtab="roster" data-sync-preview="/overlay/roster">👥 Roster 5v5</button>
               <button type="button" class="subtab-btn" data-subtab="winner" data-sync-preview="/overlay/winner">🏆 Winner</button>
               <button type="button" class="subtab-btn" data-subtab="lowerthird" data-sync-preview="/overlay/lower-third">📣 Lower Third</button>
@@ -704,6 +705,7 @@
                       <button type="button" class="btn btn-sm btn-green" id="btnToggleDraftMain">Tampilkan On-Air</button>
                       <button type="button" class="btn btn-sm" id="btnToggleDraftSponsor" title="Tampilkan / sembunyikan bar sponsor horizontal di bawah Draft Pick">🤝 Sponsor: HIDE</button>
                       <button type="button" class="btn btn-sm" id="btnDraftSwapFirstPick" title="Tukar tim pemegang 1st Pick (Blue / Red) — hanya bisa sebelum draft mulai di Mode Ketat">⇄ 1st Pick: BLUE</button>
+                      <button type="button" class="btn btn-sm btn-primary" data-goto-tab="graphics" data-goto-subtab="ingame-hud" title="Buka opsi tambahan In-Game HUD &amp; Telemetry MLBB">🎮 HUD Gameplay →</button>
                       <button type="button" class="btn btn-sm btn-danger" id="btnDraftReset" title="Kosongkan semua Pick &amp; Ban">↺ Reset</button>
                       <a href="/overlay/draft" target="_blank" class="btn btn-sm">Buka ↗</a>
                     </div>
@@ -934,6 +936,317 @@
                         Hasil API disimpan di cache lokal server (<code>data/heroes-cache.json</code>) sehingga tetap jalan lancar di jaringan LAN meski internet studio terputus.
                       </div>
                     </div>
+                  </div>
+                </details>
+              </div>
+            </div>
+
+            <!-- SUB-PANE 1C: MLBB IN-GAME HUD & TELEMETRY API (OPTIONAL DRAFT PICK EXTENSION) -->
+            <div class="subtab-pane" data-subtab-pane="graphics:ingame-hud">
+              <div class="stack" style="gap:12px;">
+                <!-- CARD 1: MASTER ENABLE & DISPLAY OPTIONS -->
+                <div class="card">
+                  <div class="card-head">
+                    <div class="card-title">
+                      <span>🎮 MLBB In-Game HUD &amp; Telemetry API</span>
+                      <span class="badge" id="hudStatusBadge">OPSI TAMBAHAN • OFF</span>
+                    </div>
+                    <div class="btn-row">
+                      <button type="button" class="btn btn-sm" data-goto-tab="graphics" data-goto-subtab="draft">← Draft Pick</button>
+                      <button type="button" class="btn btn-sm btn-danger" id="btnHudResetStats" title="Reset Kill, Gold, Turret, Timer &amp; Popup ke 0 untuk Game baru">↺ Reset Stat</button>
+                      <a href="/overlay/ingame" target="_blank" class="btn btn-sm">Buka ↗</a>
+                    </div>
+                  </div>
+
+                  <p class="muted" style="margin-bottom:10px;">
+                    Opsi tambahan khusus <b>MLBB</b> yang menyambung langsung dari <b>Draft Pick</b> (5 hero + IGN otomatis). Matikan saklar di bawah kapan saja untuk kembali 100% ke Scoreboard In-Game klasik.
+                  </p>
+
+                  <div class="form-grid-3" style="align-items:end;">
+                    <div class="toggle-row" style="min-height:38px; border-color:rgba(247,166,0,0.45);">
+                      <div>
+                        <div class="toggle-label">Aktifkan HUD Gameplay MLBB</div>
+                        <div class="toggle-sub">Opsi tambahan di /overlay/ingame</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="hudEnabledToggle" /><span class="slider"></span></label>
+                    </div>
+                    <div class="field">
+                      <label>Mode Tampilan HUD</label>
+                      <select class="select" id="hudLayoutMode">
+                        <option value="classic-plus">Hybrid (Header MSA Klasik + Widget MLBB)</option>
+                        <option value="mlbb-pro">MLBB Pro HUD Penuh (Kill, Gold, Turret, Clock)</option>
+                        <option value="classic">Klasik Saja (Tanpa Widget MLBB)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Gaya Warna Pro HUD</label>
+                      <select class="select" id="hudAccentStyle">
+                        <option value="esports-crimson">Esports Crimson &amp; Dark</option>
+                        <option value="theme">Ikuti Warna Tema Profil</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-grid-3" style="margin-top:10px;">
+                    <div class="toggle-row">
+                      <span class="toggle-label" style="font-size:12px;">Strip 5v5 Hero Draft</span>
+                      <label class="switch"><input type="checkbox" id="hudShowDraftStrip" /><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <span class="toggle-label" style="font-size:12px;">Pill Selisih Gold</span>
+                      <label class="switch"><input type="checkbox" id="hudShowGoldDiffBar" /><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <span class="toggle-label" style="font-size:12px;">Timer Turtle / Lord</span>
+                      <label class="switch"><input type="checkbox" id="hudShowObjectiveTimers" /><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <span class="toggle-label" style="font-size:12px;">Popup Momen Gameplay</span>
+                      <label class="switch"><input type="checkbox" id="hudShowEventPopups" /><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                      <span class="toggle-label" style="font-size:12px;">Auto-Detect Event API</span>
+                      <label class="switch"><input type="checkbox" id="hudAutoDetectEvents" /><span class="slider"></span></label>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- CARD 2: LIVE GAMEPLAY STATS & MATCH CLOCK -->
+                <div class="card">
+                  <div class="card-head compact-head">
+                    <div class="card-title">
+                      <span>📊 Statistik Gameplay &amp; Match Clock</span>
+                      <span class="badge" id="hudTelemetrySourceBadge">MANUAL</span>
+                    </div>
+                    <div class="draft-timer-controls">
+                      <span class="draft-admin-clock" id="hudAdminMatchClock">00:00</span>
+                      <button type="button" class="btn btn-xs btn-green" data-hud-timer="start">▶ Start</button>
+                      <button type="button" class="btn btn-xs" data-hud-timer="pause">⏸</button>
+                      <button type="button" class="btn btn-xs" data-hud-timer="reset">↺</button>
+                      <input type="text" class="input" id="hudClockSetInput" placeholder="MM:SS" style="width:68px; padding:4px 7px; font-size:12px; text-align:center;" />
+                      <button type="button" class="btn btn-xs" id="btnHudClockSet">Set</button>
+                    </div>
+                  </div>
+
+                  <div class="hud-stats-grid">
+                    <!-- BLUE SIDE STATS -->
+                    <div class="hud-side-card is-blue">
+                      <div class="hud-side-label">BLUE SIDE (KIRI)</div>
+                      <div class="hud-stat-row">
+                        <span>⚔️ Kills</span>
+                        <div class="hud-stepper">
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="killsA" data-hud-delta-val="-1">−</button>
+                          <strong id="hudKillsA">0</strong>
+                          <button type="button" class="btn btn-xs btn-green" data-hud-delta-field="killsA" data-hud-delta-val="1">+1</button>
+                        </div>
+                      </div>
+                      <div class="hud-stat-row">
+                        <span>🪙 Gold</span>
+                        <div class="hud-stepper">
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="goldA" data-hud-delta-val="-500">−0.5K</button>
+                          <strong id="hudGoldA">0.0K</strong>
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="goldA" data-hud-delta-val="500">+0.5K</button>
+                          <button type="button" class="btn btn-xs btn-primary" data-hud-delta-field="goldA" data-hud-delta-val="1000">+1K</button>
+                        </div>
+                      </div>
+                      <div class="hud-stat-row">
+                        <span>🏰 Turrets</span>
+                        <div class="hud-stepper">
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="turretsA" data-hud-delta-val="-1">−</button>
+                          <strong id="hudTurretsA">0</strong>
+                          <button type="button" class="btn btn-xs btn-green" data-hud-delta-field="turretsA" data-hud-delta-val="1">+1</button>
+                        </div>
+                      </div>
+                      <div class="hud-stat-row">
+                        <span>🐢 Turtle / 👑 Lord</span>
+                        <div class="hud-stepper">
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="turtlesA" data-hud-delta-val="1">🐢 <b id="hudTurtlesA">0</b> +</button>
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="lordsA" data-hud-delta-val="1">👑 <b id="hudLordsA">0</b> +</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- RED SIDE STATS -->
+                    <div class="hud-side-card is-red">
+                      <div class="hud-side-label">RED SIDE (KANAN)</div>
+                      <div class="hud-stat-row">
+                        <span>⚔️ Kills</span>
+                        <div class="hud-stepper">
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="killsB" data-hud-delta-val="-1">−</button>
+                          <strong id="hudKillsB">0</strong>
+                          <button type="button" class="btn btn-xs btn-green" data-hud-delta-field="killsB" data-hud-delta-val="1">+1</button>
+                        </div>
+                      </div>
+                      <div class="hud-stat-row">
+                        <span>🪙 Gold</span>
+                        <div class="hud-stepper">
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="goldB" data-hud-delta-val="-500">−0.5K</button>
+                          <strong id="hudGoldB">0.0K</strong>
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="goldB" data-hud-delta-val="500">+0.5K</button>
+                          <button type="button" class="btn btn-xs btn-primary" data-hud-delta-field="goldB" data-hud-delta-val="1000">+1K</button>
+                        </div>
+                      </div>
+                      <div class="hud-stat-row">
+                        <span>🏰 Turrets</span>
+                        <div class="hud-stepper">
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="turretsB" data-hud-delta-val="-1">−</button>
+                          <strong id="hudTurretsB">0</strong>
+                          <button type="button" class="btn btn-xs btn-green" data-hud-delta-field="turretsB" data-hud-delta-val="1">+1</button>
+                        </div>
+                      </div>
+                      <div class="hud-stat-row">
+                        <span>🐢 Turtle / 👑 Lord</span>
+                        <div class="hud-stepper">
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="turtlesB" data-hud-delta-val="1">🐢 <b id="hudTurtlesB">0</b> +</button>
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="lordsB" data-hud-delta-val="1">👑 <b id="hudLordsB">0</b> +</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="hud-obj-bar">
+                    <span class="muted">Timer Respawn Objektif: <strong id="hudAdminObjTimer" style="color:#fff;">Tidak aktif</strong></span>
+                    <div class="btn-row">
+                      <button type="button" class="btn btn-xs" data-hud-timer="start-turtle">🐢 Turtle (2:00)</button>
+                      <button type="button" class="btn btn-xs btn-primary" data-hud-timer="start-lord">👑 Lord (3:00)</button>
+                      <button type="button" class="btn btn-xs btn-danger" data-hud-timer="clear-objective">✕ Hapus Timer</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- CARD 3: 1-CLICK GAMEPLAY MOMENT POPUPS -->
+                <div class="card">
+                  <div class="card-head compact-head">
+                    <div class="card-title">
+                      <span>⚡ Trigger Popup Momen Gameplay</span>
+                      <span class="badge" id="hudActivePopupBadge">Idle</span>
+                    </div>
+                    <div class="btn-row">
+                      <button type="button" class="btn btn-xs btn-primary" id="btnHudTogglePause">⏸️ Technical Pause</button>
+                      <button type="button" class="btn btn-xs btn-danger" id="btnHudHidePopup">✕ Tutup Popup</button>
+                    </div>
+                  </div>
+
+                  <div class="hud-events-grid">
+                    <div class="hud-event-col is-blue">
+                      <div class="field" style="margin-bottom:6px;">
+                        <label>Pemain / Hero Blue (Opsional dari Draft)</label>
+                        <select class="select" id="hudEventPlayerA"></select>
+                      </div>
+                      <div class="btn-row">
+                        <button type="button" class="btn btn-xs" data-hud-event="turtle" data-hud-side="A">🐢 Turtle</button>
+                        <button type="button" class="btn btn-xs btn-primary" data-hud-event="lord" data-hud-side="A">👑 Lord</button>
+                        <button type="button" class="btn btn-xs" data-hud-event="first-blood" data-hud-side="A">⚔️ First Blood</button>
+                        <button type="button" class="btn btn-xs" data-hud-event="wipe-out" data-hud-side="A">💀 Wipe Out</button>
+                        <button type="button" class="btn btn-xs" data-hud-event="maniac" data-hud-side="A">🔥 Maniac</button>
+                        <button type="button" class="btn btn-xs btn-accent" data-hud-event="savage" data-hud-side="A">⚡ Savage</button>
+                        <button type="button" class="btn btn-xs" data-hud-event="gold-lead" data-hud-side="A">🪙 Gold Lead</button>
+                      </div>
+                    </div>
+
+                    <div class="hud-event-col is-red">
+                      <div class="field" style="margin-bottom:6px;">
+                        <label>Pemain / Hero Red (Opsional dari Draft)</label>
+                        <select class="select" id="hudEventPlayerB"></select>
+                      </div>
+                      <div class="btn-row">
+                        <button type="button" class="btn btn-xs" data-hud-event="turtle" data-hud-side="B">🐢 Turtle</button>
+                        <button type="button" class="btn btn-xs btn-primary" data-hud-event="lord" data-hud-side="B">👑 Lord</button>
+                        <button type="button" class="btn btn-xs" data-hud-event="first-blood" data-hud-side="B">⚔️ First Blood</button>
+                        <button type="button" class="btn btn-xs" data-hud-event="wipe-out" data-hud-side="B">💀 Wipe Out</button>
+                        <button type="button" class="btn btn-xs" data-hud-event="maniac" data-hud-side="B">🔥 Maniac</button>
+                        <button type="button" class="btn btn-xs btn-accent" data-hud-event="savage" data-hud-side="B">⚡ Savage</button>
+                        <button type="button" class="btn btn-xs" data-hud-event="gold-lead" data-hud-side="B">🪙 Gold Lead</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- CARD 4: BROWSER SPECTATOR AUTO-READ (OCR) & VISUAL ROI CALIBRATOR -->
+                <details class="card studio-accordion" id="hudOcrAccordion">
+                  <summary class="accordion-summary">
+                    <span>📹 Spectator Auto-Read (Browser OCR — Zero Install) &amp; Kalibrasi Kotak ROI</span>
+                    <span class="accordion-caret" aria-hidden="true">▾</span>
+                  </summary>
+                  <div class="accordion-body stack" style="gap:10px;">
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+                      <span class="badge" id="ocrStatusBadge">Belum tersambung</span>
+                      <div class="toggle-row" style="padding:5px 10px;">
+                        <span class="toggle-label" style="font-size:12px;">Auto-Sync Hasil OCR ke OBS</span>
+                        <label class="switch"><input type="checkbox" id="ocrAutoSyncToggle" /><span class="slider"></span></label>
+                      </div>
+                    </div>
+
+                    <div class="form-grid-3" style="align-items:end;">
+                      <div class="field">
+                        <label>Pilih Camera / OBS Virtual Cam / Capture Card</label>
+                        <select class="select" id="ocrCameraSelect">
+                          <option value="">Default Video Input</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label>Preset Koordinat ROI MLBB</label>
+                        <select class="select" id="ocrPresetSelect">
+                          <option value="mlbb-16-9">MLBB Spectator 16:9 (Standar 1080p)</option>
+                          <option value="mlbb-20-9">HP Layar Lebar 20:9 (scrcpy / USB)</option>
+                          <option value="mlbb-tablet">Tablet / iPad 4:3 (Fit 16:9)</option>
+                        </select>
+                      </div>
+                      <div class="btn-row">
+                        <button type="button" class="btn btn-sm btn-primary" id="btnOcrStartScreen">🖥️ Layar / Window</button>
+                        <button type="button" class="btn btn-sm btn-green" id="btnOcrStartCam">📹 Virtual Cam</button>
+                        <button type="button" class="btn btn-sm btn-danger" id="btnOcrStop">⏹ Stop</button>
+                      </div>
+                    </div>
+
+                    <div class="ocr-canvas-wrap">
+                      <canvas id="ocrCalibCanvas" width="960" height="540"></canvas>
+                    </div>
+                    <div class="muted" style="font-size:11.5px;">
+                      💡 Geser kotak warna tepat ke angka <b>Kills, Gold, Turret, dan Timer</b> di layar Spectator MLBB (tarik sudut kanan-bawah kotak untuk ubah ukuran). Perubahan kotak tersimpan otomatis ke server.
+                    </div>
+                    <div class="ocr-readings-grid" id="ocrReadingsGrid"></div>
+                  </div>
+                </details>
+
+                <!-- CARD 5: EXTERNAL TELEMETRY API (LAN / WEBHOOK) -->
+                <details class="card studio-accordion" id="hudApiAccordion">
+                  <summary class="accordion-summary">
+                    <span>🔌 Integrasi External Telemetry API (JSON / LAN Webhook / Skrip Eksternal)</span>
+                    <span class="accordion-caret" aria-hidden="true">▾</span>
+                  </summary>
+                  <div class="accordion-body stack" style="gap:10px;">
+                    <div class="url-row">
+                      <div style="flex:1; min-width:200px;">
+                        <div style="font-weight:800; font-size:12.5px;">POST Telemetry Endpoint (LAN)</div>
+                        <div class="url-code" id="hudWebhookUrlCode">http://localhost:3456/api/ingame-hud/telemetry</div>
+                      </div>
+                      <div class="btn-row">
+                        <button type="button" class="btn btn-xs btn-primary" id="btnCopyHudWebhookUrl">📋 Salin URL</button>
+                        <button type="button" class="btn btn-xs btn-green" id="btnTestHudTelemetry">⚡ Test Demo Payload</button>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label>Opsional: X-HUD-API-Key (Kosongkan jika bebas di LAN internal)</label>
+                      <div style="display:flex; gap:6px;">
+                        <input type="password" class="input" id="hudTelemetryApiKey" placeholder="Biarkan kosong untuk akses LAN cepat, atau isi token rahasia..." />
+                        <button type="button" class="btn btn-sm btn-primary" id="btnSaveHudApiKey">Simpan</button>
+                      </div>
+                    </div>
+
+                    <pre class="hud-api-sample">POST /api/ingame-hud/telemetry
+Content-Type: application/json
+
+{
+  "source": "external-api",
+  "gameTimeSec": 754,
+  "killsA": 12, "killsB": 8,
+  "goldA": 42300, "goldB": 38900,
+  "turretsA": 5, "turretsB": 2,
+  "turtlesA": 2, "turtlesB": 1,
+  "lordsA": 1, "lordsB": 0
+}</pre>
                   </div>
                 </details>
               </div>
@@ -1838,6 +2151,6 @@
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-draft3"></script>
+  <script type="module" src="/js/admin.js?v=20261223-ingame1"></script>
 </body>
 </html>

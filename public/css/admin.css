@@ -2734,6 +2734,147 @@ code {
 }
 
 /* =========================================================
+   MLBB IN-GAME HUD & TELEMETRY OPERATOR DESK
+   ========================================================= */
+.hud-stats-grid,
+.hud-events-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hud-side-card,
+.hud-event-col {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.hud-side-card.is-blue,
+.hud-event-col.is-blue {
+  border-top: 3px solid var(--blue-side);
+}
+
+.hud-side-card.is-red,
+.hud-event-col.is-red {
+  border-top: 3px solid var(--red-side);
+}
+
+.hud-side-label {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.hud-side-card.is-blue .hud-side-label {
+  color: #7dd3fc;
+}
+
+.hud-side-card.is-red .hud-side-label {
+  color: #fda4af;
+}
+
+.hud-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #0d0819;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.hud-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hud-stepper strong {
+  min-width: 40px;
+  text-align: center;
+  font-family: 'Chakra Petch', monospace;
+  font-size: 15px;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-obj-bar {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ocr-canvas-wrap {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #090612;
+  border: 1px solid rgba(247, 166, 0, 0.4);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  position: relative;
+}
+
+.ocr-canvas-wrap canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.ocr-readings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 6px;
+}
+
+.ocr-read-chip {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #0d0819;
+  border: 1px solid var(--border);
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ocr-read-chip b {
+  font-family: 'Chakra Petch', monospace;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.hud-api-sample {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: #080510;
+  border: 1px solid var(--border);
+  color: #bae6fd;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 11.5px;
+  overflow-x: auto;
+  line-height: 1.45;
+}
+
+/* =========================================================
    TABLET & MOBILE ADAPTIVE RULES
    ========================================================= */
 @media (max-width: 1179px) {
@@ -2820,7 +2961,9 @@ code {
   .roster-editor-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .draft-board-wings {
+  .draft-board-wings,
+  .hud-stats-grid,
+  .hud-events-grid {
     grid-template-columns: 1fr;
   }
 }

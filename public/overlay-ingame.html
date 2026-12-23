@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS In-Game Overlay</title>
-  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-sp3" />
-  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261223-sp3" />
+  <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-ingame1" />
+  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261223-ingame1" />
 </head>
 <body data-scene="ingame">
   <div class="stage-1080" id="stage">
@@ -132,6 +132,92 @@
         <div class="corner-branded-title" id="cornerRightTitle"></div>
       </div>
     </div>
+
+    <!-- =========================================================
+         OPTIONAL MLBB GAMEPLAY HUD COMPANION (DRAFT PICK EXTENSION)
+         ========================================================= -->
+    <!-- 1. FULL MLBB PRO BROADCAST TOP HUD (when layoutMode === 'mlbb-pro') -->
+    <div class="mlbb-pro-hud is-hidden" id="mlbbProHud">
+      <div class="pro-hud-bar">
+        <!-- BLUE WING -->
+        <div class="pro-wing side-blue">
+          <div class="pro-team-logo" id="proLogoA"></div>
+          <div class="pro-team-col">
+            <div class="pro-name-wrap"><span class="pro-team-name" id="proNameA">TIM KIRI</span></div>
+            <div class="pro-sub-row">
+              <div class="pro-pips" id="proPipsA"></div>
+              <span class="pro-stat-pill" title="Turrets">🏰 <b id="proTurretsA">0</b></span>
+              <span class="pro-stat-pill is-gold" title="Total Gold">🪙 <b id="proGoldA">0.0K</b></span>
+            </div>
+          </div>
+          <div class="pro-kill-box" id="proKillsA">0</div>
+        </div>
+
+        <!-- CENTER MATCH CLOCK & OBJECTIVES -->
+        <div class="pro-center-core">
+          <div class="pro-center-top">
+            <span class="pro-stage-badge" id="proStageText">8 BESAR</span>
+            <span class="pro-bo-pill" id="proBoBadge">BO3</span>
+          </div>
+          <div class="pro-match-clock" id="proMatchClock">00:00</div>
+          <div class="pro-obj-tally">
+            <span class="pro-tally-blue"><b id="proTurtlesA">0</b></span>
+            <span class="pro-tally-ico" title="Turtle">🐢</span>
+            <span class="pro-tally-red"><b id="proTurtlesB">0</b></span>
+            <span class="pro-tally-sep">|</span>
+            <span class="pro-tally-blue"><b id="proLordsA">0</b></span>
+            <span class="pro-tally-ico" title="Lord">👑</span>
+            <span class="pro-tally-red"><b id="proLordsB">0</b></span>
+          </div>
+        </div>
+
+        <!-- RED WING -->
+        <div class="pro-wing side-red">
+          <div class="pro-kill-box" id="proKillsB">0</div>
+          <div class="pro-team-col">
+            <div class="pro-name-wrap"><span class="pro-team-name" id="proNameB">TIM KANAN</span></div>
+            <div class="pro-sub-row">
+              <span class="pro-stat-pill is-gold" title="Total Gold">🪙 <b id="proGoldB">0.0K</b></span>
+              <span class="pro-stat-pill" title="Turrets">🏰 <b id="proTurretsB">0</b></span>
+              <div class="pro-pips" id="proPipsB"></div>
+            </div>
+          </div>
+          <div class="pro-team-logo" id="proLogoB"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. LIVE GOLD DIFF PILL (shared by classic-plus & mlbb-pro) -->
+    <div class="mlbb-gold-pill" id="mlbbGoldPill">
+      <span id="mlbbGoldPillText">+0.0K GOLD</span>
+    </div>
+
+    <!-- 3. SYNCED 5v5 DRAFT HERO LINEUP STRIP -->
+    <div class="mlbb-draft-strip" id="mlbbDraftStrip">
+      <div class="mlbb-draft-wing side-blue" id="mlbbDraftStripA"></div>
+      <div class="mlbb-draft-wing side-red" id="mlbbDraftStripB"></div>
+    </div>
+
+    <!-- 4. OBJECTIVE RESPAWN TIMER WIDGET (Top-Right, clears MLBB Minimap) -->
+    <div class="mlbb-obj-widget" id="mlbbObjWidget">
+      <div class="mlbb-obj-icon" id="mlbbObjIcon">🐢</div>
+      <div class="mlbb-obj-meta">
+        <div class="mlbb-obj-label" id="mlbbObjLabel">TURTLE RESPAWN</div>
+        <div class="mlbb-obj-clock" id="mlbbObjClock">02:00</div>
+      </div>
+    </div>
+
+    <!-- 5. CINEMATIC GAMEPLAY MOMENT POPUP (Turtle / Lord / First Blood / Wipe Out / Savage / Pause) -->
+    <div class="mlbb-event-popup" id="mlbbEventPopup">
+      <div class="mlbb-event-card">
+        <div class="mlbb-event-accent"></div>
+        <div class="mlbb-event-hero" id="mlbbEventHero"></div>
+        <div class="mlbb-event-body">
+          <div class="mlbb-event-title" id="mlbbEventTitle">TURTLE SLAIN</div>
+          <div class="mlbb-event-sub" id="mlbbEventSub">BLUE SIDE</div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script type="module">
@@ -166,10 +252,55 @@
     }
 
     let lastRenderedState = null;
+    let clockOffsetMs = 0;
     let isMasterActive = true;
     let lastScoreboardShown = null;
     let staggerTimer = null;
     let lastActiveCornerMode = 'off';
+    let lastDraftStripKey = '';
+    let lastPopupId = '';
+
+    function formatMMSS(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function formatGoldK(gold) {
+      const g = Math.max(0, Number(gold) || 0);
+      return `${(g / 1000).toFixed(1)}K`;
+    }
+
+    function tickIngameClocks() {
+      const hud = lastRenderedState?.ingameHud;
+      if (!hud) return;
+
+      // Match Clock
+      const mc = hud.matchClock || {};
+      let elapsed = Math.max(0, Number(mc.elapsedSec) || 0);
+      if (mc.running && mc.startedAt) {
+        elapsed += Math.max(0, Math.floor((Date.now() + clockOffsetMs - mc.startedAt) / 1000));
+      }
+      const clockEl = document.getElementById('proMatchClock');
+      if (clockEl) clockEl.textContent = formatMMSS(elapsed);
+
+      // Objective Respawn Timer (Turtle / Lord)
+      const obj = hud.objectiveTimer || {};
+      const objClockEl = document.getElementById('mlbbObjClock');
+      if (objClockEl) {
+        if (obj.running && obj.endAt) {
+          const left = Math.max(0, Math.ceil((obj.endAt - (Date.now() + clockOffsetMs)) / 1000));
+          objClockEl.textContent = formatMMSS(left);
+        } else if (obj.spawnedAt) {
+          objClockEl.textContent = 'LIVE!';
+        } else {
+          objClockEl.textContent = formatMMSS(obj.remainingSec || 0);
+        }
+      }
+    }
+
+    setInterval(tickIngameClocks, 250);
 
     function setLayerVisibility(el, shouldShow) {
       if (!el) return;
@@ -205,6 +336,8 @@
     function fitAllTeamTexts() {
       autoFitSingleLine(document.getElementById('teamAName'), { maxFontPx: 39, minFontPx: 23, minScaleX: 0.76 });
       autoFitSingleLine(document.getElementById('teamBName'), { maxFontPx: 39, minFontPx: 23, minScaleX: 0.76 });
+      autoFitSingleLine(document.getElementById('proNameA'), { maxFontPx: 32, minFontPx: 18, minScaleX: 0.74, origin: 'left center' });
+      autoFitSingleLine(document.getElementById('proNameB'), { maxFontPx: 32, minFontPx: 18, minScaleX: 0.74, origin: 'right center' });
       autoFitSingleLine(document.getElementById('cornerLeftTitle'), { maxFontPx: 32, minFontPx: 20, minScaleX: 0.76 });
       autoFitSingleLine(document.getElementById('cornerRightTitle'), { maxFontPx: 32, minFontPx: 20, minScaleX: 0.76 });
 
@@ -379,8 +512,158 @@
       setLayerVisibility(customLayer, shouldShow);
     }
 
+    function renderMlbbGameplayHud(state, { nameA, nameB, logoAHtml, logoBHtml, maxPips, scoreA, scoreB, scoreboardShown, useCustom }) {
+      const hud = state.ingameHud || {};
+      const live = state.live || {};
+      const draft = state.draft || {};
+      const teamA = resolveTeamById(state, live.teamAId);
+      const teamB = resolveTeamById(state, live.teamBId);
+
+      const hudActive = Boolean(hud.enabled) && hud.layoutMode !== 'classic';
+      const isProMode = hudActive && hud.layoutMode === 'mlbb-pro' && !useCustom;
+
+      // Toggle built-in classic MSA topbar vs MLBB Pro HUD cleanly
+      const builtInTopbar = document.getElementById('topbar');
+      if (!useCustom) {
+        builtInTopbar.style.display = isProMode ? 'none' : 'block';
+      }
+
+      const proHud = document.getElementById('mlbbProHud');
+      proHud.classList.toggle('style-theme', hud.accentStyle === 'theme');
+      proHud.classList.toggle('is-hidden', !(isProMode && scoreboardShown));
+
+      if (isProMode) {
+        document.getElementById('proLogoA').innerHTML = logoAHtml;
+        document.getElementById('proLogoB').innerHTML = logoBHtml;
+        document.getElementById('proNameA').textContent = nameA.toUpperCase();
+        document.getElementById('proNameB').textContent = nameB.toUpperCase();
+        buildPips(document.getElementById('proPipsA'), maxPips, scoreA, false);
+        buildPips(document.getElementById('proPipsB'), maxPips, scoreB, true);
+
+        const st = hud.stats || {};
+        document.getElementById('proKillsA').textContent = String(st.killsA ?? 0);
+        document.getElementById('proKillsB').textContent = String(st.killsB ?? 0);
+        document.getElementById('proGoldA').textContent = formatGoldK(st.goldA);
+        document.getElementById('proGoldB').textContent = formatGoldK(st.goldB);
+        document.getElementById('proTurretsA').textContent = String(st.turretsA ?? 0);
+        document.getElementById('proTurretsB').textContent = String(st.turretsB ?? 0);
+        document.getElementById('proTurtlesA').textContent = String(st.turtlesA ?? 0);
+        document.getElementById('proTurtlesB').textContent = String(st.turtlesB ?? 0);
+        document.getElementById('proLordsA').textContent = String(st.lordsA ?? 0);
+        document.getElementById('proLordsB').textContent = String(st.lordsB ?? 0);
+        document.getElementById('proStageText').textContent = (live.stage || 'TOURNAMENT').toUpperCase();
+        document.getElementById('proBoBadge').textContent = `BO${Number(live.bestOf) || 3}`;
+      }
+
+      // Live Gold Diff Pill
+      const st = hud.stats || {};
+      const goldDiff = (Number(st.goldA) || 0) - (Number(st.goldB) || 0);
+      const showGoldPill = hudActive && hud.showGoldDiffBar !== false && scoreboardShown && Math.abs(goldDiff) >= 500;
+      const goldPill = document.getElementById('mlbbGoldPill');
+      goldPill.classList.toggle('is-visible', showGoldPill);
+      goldPill.classList.toggle('is-pro-pos', isProMode);
+      goldPill.classList.toggle('lead-blue', goldDiff > 0);
+      goldPill.classList.toggle('lead-red', goldDiff < 0);
+      if (showGoldPill) {
+        const diffTxt = formatGoldK(Math.abs(goldDiff));
+        document.getElementById('mlbbGoldPillText').textContent =
+          goldDiff > 0 ? `◄ +${diffTxt} GOLD` : `GOLD +${diffTxt} ►`;
+      }
+
+      // Synced 5v5 Draft Hero Strip
+      const hasAnyPick =
+        (draft.picksA || []).some((p) => p?.heroName) ||
+        (draft.picksB || []).some((p) => p?.heroName);
+      const showStrip = hudActive && hud.showDraftStrip !== false && scoreboardShown && hasAnyPick;
+      const stripEl = document.getElementById('mlbbDraftStrip');
+      stripEl.classList.toggle('is-visible', showStrip);
+      stripEl.classList.toggle('is-pro-pos', isProMode);
+      const stripKey = JSON.stringify({
+        a: (draft.picksA || []).map((p) => [p.heroName, p.avatarUrl, p.playerName]),
+        b: (draft.picksB || []).map((p) => [p.heroName, p.avatarUrl, p.playerName]),
+        ra: (teamA?.roster || []).map((r) => r.name),
+        rb: (teamB?.roster || []).map((r) => r.name)
+      });
+      if (stripKey !== lastDraftStripKey) {
+        lastDraftStripKey = stripKey;
+        const buildMiniWing = (picks, roster) =>
+          Array.from({ length: 5 }, (_, idx) => {
+            const p = picks?.[idx] || {};
+            const img = p.avatarUrl || p.portraitUrl || '';
+            const ign = (p.playerName || roster?.[idx]?.name || `P${idx + 1}`).trim();
+            return `
+              <div class="mlbb-mini-hero ${p.heroName ? 'has-hero' : ''}">
+                <div class="mlbb-mini-ava">
+                  ${img ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(p.heroName)}" />` : `<span>${idx + 1}</span>`}
+                </div>
+                <span class="mlbb-mini-ign">${escapeHtml(ign)}</span>
+              </div>`;
+          }).join('');
+        document.getElementById('mlbbDraftStripA').innerHTML = buildMiniWing(draft.picksA, teamA?.roster);
+        document.getElementById('mlbbDraftStripB').innerHTML = buildMiniWing(draft.picksB, teamB?.roster);
+      }
+
+      // Objective Respawn Widget (Turtle / Lord)
+      const obj = hud.objectiveTimer || {};
+      const showObj =
+        hudActive &&
+        hud.showObjectiveTimers !== false &&
+        isMasterActive &&
+        Boolean(obj.type) &&
+        (obj.running || Boolean(obj.spawnedAt));
+      const objEl = document.getElementById('mlbbObjWidget');
+      objEl.classList.toggle('is-visible', showObj);
+      objEl.classList.toggle('is-lord', obj.type === 'lord');
+      objEl.classList.toggle('is-spawned', Boolean(obj.spawnedAt) && !obj.running);
+      if (showObj) {
+        document.getElementById('mlbbObjIcon').textContent = obj.type === 'lord' ? '👑' : '🐢';
+        document.getElementById('mlbbObjLabel').textContent = obj.label || (obj.type === 'lord' ? 'LORD RESPAWN' : 'TURTLE RESPAWN');
+      }
+
+      // Cinematic Moment Popup
+      const pop = hud.activePopup || {};
+      const showPop = hudActive && hud.showEventPopups !== false && isMasterActive && Boolean(pop.visible);
+      const popEl = document.getElementById('mlbbEventPopup');
+      popEl.classList.toggle('is-visible', showPop);
+      popEl.classList.toggle('side-blue', pop.side === 'A');
+      popEl.classList.toggle('side-red', pop.side === 'B');
+      popEl.classList.toggle('is-pause', pop.type === 'pause');
+      popEl.classList.toggle('is-gold', pop.type === 'gold-lead' || pop.type === 'lord' || pop.type === 'savage');
+      if (showPop && pop.id !== lastPopupId) {
+        lastPopupId = pop.id;
+        document.getElementById('mlbbEventTitle').textContent = pop.title || 'IN-GAME EVENT';
+        document.getElementById('mlbbEventSub').textContent = pop.subtitle || '';
+        const heroBox = document.getElementById('mlbbEventHero');
+        if (pop.heroPortraitUrl) {
+          heroBox.innerHTML = `<img src="${escapeHtml(pop.heroPortraitUrl)}" alt="${escapeHtml(pop.heroName)}" />`;
+          heroBox.style.display = 'flex';
+        } else {
+          const iconMap = {
+            turtle: '🐢',
+            lord: '👑',
+            'first-blood': '⚔️',
+            'wipe-out': '💀',
+            maniac: '🔥',
+            savage: '⚡',
+            'gold-lead': '🪙',
+            pause: '⏸️'
+          };
+          heroBox.innerHTML = `<span class="mlbb-event-emoji">${iconMap[pop.type] || '🏆'}</span>`;
+          heroBox.style.display = 'flex';
+        }
+        popEl.classList.remove('is-popping');
+        void popEl.offsetWidth;
+        popEl.classList.add('is-popping');
+      }
+
+      tickIngameClocks();
+    }
+
     function render(state, meta = {}) {
       lastRenderedState = state;
+      if (state.serverTime) {
+        clockOffsetMs = state.serverTime - Date.now();
+      }
       if (typeof meta.masterActive === 'boolean') {
         isMasterActive = meta.masterActive;
       }
@@ -486,6 +769,10 @@
 
       // Render Custom Template overlay if enabled on active profile
       renderCustomTemplateOverlay(state, { nameA, nameB, logoAHtml, logoBHtml, maxPips, scoreA, scoreB, style });
+
+      // Render optional MLBB Gameplay HUD Companion (Pro HUD, Draft Hero Strip, Gold Diff, Respawn Timers & Event Popups)
+      const useCustom = Boolean(profile.customTemplate?.enabled && profile.customTemplate?.ingameUrl);
+      renderMlbbGameplayHud(state, { nameA, nameB, logoAHtml, logoBHtml, maxPips, scoreA, scoreB, scoreboardShown, useCustom });
 
       // Measure & fit team names after score style/pips & text are updated
       fitAllTeamTexts();

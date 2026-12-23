@@ -88,6 +88,7 @@ async function main() {
       '/js/overlay-common.js',
       '/js/qrcode.js',
       '/js/ui-widgets.js',
+      '/js/mlbb-ocr-reader.js',
       '/js/admin.js'
     ];
     for (const r of routes) {
@@ -100,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-draft3');
+    assert.strictEqual(healthInfo.serverVersion, '20261223-ingame1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-draft3');
+    assert.strictEqual(initState.serverVersion, '20261223-ingame1');
     assert.strictEqual(initState.activeProfile.id, 'msa-s5');
     assert.strictEqual(initState.live.teamAName, 'MTS MIFUL RAMBIPUJI');
     assert.strictEqual(initState.live.teamBName, 'SMPN 1 PUGER (A)');
@@ -639,6 +640,91 @@ async function main() {
     assert.strictEqual(r.data.draft.timer.running, false);
     assert.strictEqual(r.data.draft.globalBannedHeroes.length, 0);
     console.log(`[Verify] PASS: Strict 20-step Draft Pick rules, Revise Slot, anti-duplicate, Undo, Skip-Ban, Finalize & Fearless Global Ban (${H.length} heroes via ${heroCatalog.source})`);
+
+    // 5f-3. MLBB In-Game Gameplay HUD & Telemetry API (Optional Draft Pick Extension)
+    const patchHud = async (payload) => {
+      const resp = await fetch(`${base}/api/ingame-hud`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      return { status: resp.status, data: await resp.json() };
+    };
+    const postHud = async (endpoint, payload, extraHeaders = {}) => {
+      const resp = await fetch(`${base}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...extraHeaders },
+        body: JSON.stringify(payload)
+      });
+      return { status: resp.status, data: await resp.json() };
+    };
+
+    // Enable HUD + set optional API key
+    r = await patchHud({ enabled: true, layoutMode: 'mlbb-pro', telemetryApiKey: 'hud_secret_123' });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.ingameHud.enabled, true);
+    assert.strictEqual(r.data.ingameHud.layoutMode, 'mlbb-pro');
+
+    // External API call without key must return 401
+    r = await postHud('/api/ingame-hud/telemetry', { source: 'external-api', killsA: 1 });
+    assert.strictEqual(r.status, 401, 'External telemetry without valid X-HUD-API-Key must fail 401');
+
+    // Valid key: 0 -> 1 kill triggers FIRST BLOOD auto-event
+    r = await postHud(
+      '/api/ingame-hud/telemetry',
+      { source: 'external-api', killsA: 1, goldA: 20000, goldB: 19500, gameTimeSec: 150 },
+      { 'X-HUD-API-Key': 'hud_secret_123' }
+    );
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.ingameHud.stats.killsA, 1);
+    assert.strictEqual(r.data.ingameHud.activePopup.visible, true);
+    assert.strictEqual(r.data.ingameHud.activePopup.type, 'first-blood');
+
+    // OCR anti-jitter filter must reject sudden unrealistic gold spike (20k -> 240k in 1 frame)
+    r = await postHud('/api/ingame-hud/telemetry', { source: 'browser-ocr', goldA: 240000, killsA: 2 });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.ingameHud.stats.goldA, 20000, 'OCR outlier gold spike must be rejected');
+    assert.strictEqual(r.data.ingameHud.stats.killsA, 2);
+    assert.ok(r.data.telemetryMeta.rejectedFields.includes('goldA'));
+
+    // Auto-detect TURTLE SLAIN + start 120s respawn timer
+    r = await postHud('/api/ingame-hud/telemetry', { source: 'manual', turtlesA: 1 });
+    assert.strictEqual(r.data.ingameHud.activePopup.type, 'turtle');
+    assert.strictEqual(r.data.ingameHud.objectiveTimer.type, 'turtle');
+    assert.strictEqual(r.data.ingameHud.objectiveTimer.running, true);
+
+    // Auto-detect EVOLVED LORD SLAIN at minute 19 (1140s) + 180s timer
+    r = await postHud('/api/ingame-hud/telemetry', { source: 'manual', gameTimeSec: 1140, lordsB: 1 });
+    assert.strictEqual(r.data.ingameHud.activePopup.type, 'lord');
+    assert.strictEqual(r.data.ingameHud.activePopup.title, 'EVOLVED LORD SLAIN');
+    assert.strictEqual(r.data.ingameHud.objectiveTimer.type, 'lord');
+    assert.strictEqual(r.data.ingameHud.objectiveTimer.remainingSec, 180);
+
+    // Explicit Event Popup + hide-all visibility clears activePopup
+    r = await postHud('/api/ingame-hud/event', { type: 'savage', side: 'A', playerName: 'KIBO', heroName: 'Fanny' });
+    assert.strictEqual(r.data.ingameHud.activePopup.visible, true);
+    assert.strictEqual(r.data.ingameHud.activePopup.title, 'SAVAGE!');
+    st = await (
+      await fetch(`${base}/api/visibility`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'hide-all' })
+      })
+    ).json();
+    assert.strictEqual(st.ingameHud.activePopup.visible, false);
+    await fetch(`${base}/api/visibility`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'show-main' })
+    });
+
+    // Reset HUD stats cleanly & disable API key
+    r = await postHud('/api/ingame-hud/reset', {});
+    assert.strictEqual(r.data.ingameHud.stats.killsA, 0);
+    assert.strictEqual(r.data.ingameHud.stats.goldA, 0);
+    assert.strictEqual(r.data.ingameHud.objectiveTimer.running, false);
+    await patchHud({ enabled: false, telemetryApiKey: '' });
+    console.log('[Verify] PASS: MLBB In-Game HUD, Telemetry API auth, OCR anti-jitter, Auto-Event & Respawn Timers');
 
     // 5g. Portal Turnamen 2-Way Sync (Pull teams/5v5 roster/matches + Push live/final score)
     const httpMod = require('http');

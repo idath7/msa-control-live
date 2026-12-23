@@ -21,8 +21,16 @@ const {
   resetDraftBoard,
   handleDraftTimerExpired
 } = require('./src/draftEngine');
+const {
+  applyIngameHudPatch,
+  applyIngameTelemetry,
+  triggerIngameEvent,
+  applyIngameTimer,
+  resetIngameHudStats,
+  tickIngameHud
+} = require('./src/ingameHudEngine');
 
-const SERVER_VERSION = '20261223-draft3';
+const SERVER_VERSION = '20261223-ingame1';
 
 const PORT = Number(process.env.PORT) || 3456;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -203,6 +211,10 @@ const serverTick = setInterval(() => {
         changed = true;
       }
     }
+  }
+
+  if (tickIngameHud(s.ingameHud)) {
+    changed = true;
   }
 
   if (changed) {
@@ -719,6 +731,7 @@ async function handleApi(req, res, parsedUrl) {
         s.winner.visible = false;
         s.roster.visible = false;
         s.draft.visible = false;
+        if (s.ingameHud?.activePopup) s.ingameHud.activePopup.visible = false;
         s.lowerThird.visible = false;
         s.ticker.visible = false;
         s.sponsors.visible = false;
@@ -1058,6 +1071,57 @@ async function handleApi(req, res, parsedUrl) {
           t.remainingSec = Math.max(0, (t.remainingSec || 0) + addSec);
         }
       }
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // MLBB In-Game Gameplay HUD & Live Telemetry API (Optional companion to Draft Pick)
+  if (pathname === '/api/ingame-hud' && method === 'PATCH') {
+    const state = store.mutate((s) => {
+      applyIngameHudPatch(s.ingameHud, body);
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/ingame-hud/telemetry' && method === 'POST') {
+    const curKey = store.getState().ingameHud?.telemetryApiKey || '';
+    if (curKey && body.source !== 'manual' && body.source !== 'browser-ocr') {
+      const provided = String(req.headers['x-hud-api-key'] || body.apiKey || '').trim();
+      if (provided !== curKey) {
+        sendJson(res, 401, { error: 'Header X-HUD-API-Key tidak valid atau kosong.' });
+        return;
+      }
+    }
+    let meta = { rejectedFields: [], autoEvents: [] };
+    const state = store.mutate((s) => {
+      const r = applyIngameTelemetry(s, body);
+      meta = { rejectedFields: r.rejectedFields, autoEvents: r.autoEvents };
+    });
+    sendJson(res, 200, { ...state, telemetryMeta: meta });
+    return;
+  }
+
+  if (pathname === '/api/ingame-hud/event' && method === 'POST') {
+    const state = store.mutate((s) => {
+      triggerIngameEvent(s, body);
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/ingame-hud/timer' && method === 'POST') {
+    const state = store.mutate((s) => {
+      applyIngameTimer(s.ingameHud, body);
+    });
+    sendJson(res, 200, state);
+    return;
+  }
+
+  if (pathname === '/api/ingame-hud/reset' && method === 'POST') {
+    const state = store.mutate((s) => {
+      resetIngameHudStats(s.ingameHud);
     });
     sendJson(res, 200, state);
     return;
