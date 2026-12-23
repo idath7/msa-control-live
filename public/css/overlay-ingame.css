@@ -858,7 +858,7 @@
 /* =========================================================
    MLBB PRO BROADCAST HUD — WEC26 EXACT PIXEL-MEASURED EDITION
    top: 8px | left: 350px | width: 1562px (right: 8px)
-   455px Blue | 7px | 298px Center (x=961) | 6px | 456px Red | 8px | 168px Stage | 4px | 160px Sponsor
+   491px Blue | 7px | 226px Center (x=961) | 6px | 492px Red | 8px | 168px Stage | 4px | 160px Sponsor
    104px Modules: 30px Telemetry + 6px Transparent Gap + 68px Team Bar
    ========================================================= */
 .mpl-ico {
@@ -970,10 +970,10 @@
   opacity: 0;
 }
 
-/* ---------- 104px SEPARATED MODULES (455 | 7 | 298 | 6 | 456 | 8 | 332 = 1562px) ---------- */
+/* ---------- 104px SEPARATED MODULES (491 | 7 | 226 | 6 | 492 | 8 | 332 = 1562px) ---------- */
 .pro-hud-topgrid {
   display: grid;
-  grid-template-columns: 455px 7px 298px 6px 456px 8px 332px;
+  grid-template-columns: 491px 7px 226px 6px 492px 8px 332px;
   height: 104px;
   background: transparent;
 }
@@ -1073,23 +1073,23 @@
 }
 
 .pro-team-logo {
-  width: 74px;
-  flex: 0 0 74px;
+  width: 58px;
+  flex: 0 0 58px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 4px 6px 14px;
+  padding: 6px 2px 6px 10px;
   background: transparent;
 }
 
 .pro-wing.side-red .pro-team-logo {
-  padding: 6px 14px 6px 4px;
+  padding: 6px 10px 6px 2px;
 }
 
 .pro-team-logo img,
 .pro-team-logo svg {
-  width: 54px;
-  height: 44px;
+  width: 42px;
+  height: 40px;
   object-fit: contain;
 }
 
@@ -1098,7 +1098,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  padding: 0 12px;
+  padding: 0 8px;
 }
 
 .pro-name-wrap {
@@ -1130,7 +1130,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0 10px;
+  padding: 0 7px;
   flex: 0 0 auto;
 }
 
@@ -1155,13 +1155,13 @@
 }
 
 .pro-kill-box {
-  width: 84px;
-  flex: 0 0 84px;
+  width: 58px;
+  flex: 0 0 58px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 44px;
+  font-size: 32px;
   font-weight: 700;
   color: var(--pro-text);
   font-variant-numeric: tabular-nums;
@@ -1176,13 +1176,13 @@
   border-right: 0;
 }
 
-/* ---------- CENTER EVENT BRANDING HUB (298px x 104px — DEAD CENTER AT x=961) ---------- */
+/* ---------- CENTER EVENT BRANDING HUB (226px x 104px — DEAD CENTER AT x=961) ---------- */
 .pro-center-brand {
   height: 104px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 18px;
+  padding: 10px 12px;
   background: var(--pro-bg-deep);
   border-top: 3px solid var(--pro-accent);
   border-bottom: 3px solid var(--pro-accent);
@@ -1193,7 +1193,7 @@
 }
 
 .pro-center-logo-img {
-  max-width: 264px;
+  max-width: 196px;
   max-height: 82px;
   object-fit: contain;
   display: block;
@@ -1203,13 +1203,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 9px;
   width: 100%;
 }
 
 .pro-brand-game {
   font-family: var(--font-team-condensed);
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 700;
   font-style: normal;
   letter-spacing: 0.03em;
@@ -1394,7 +1394,7 @@
 /* ---------- SUB-HEADER ROW (MATCHING WEC26 6px GAP BELOW WINGS & STAGE) ---------- */
 .pro-hud-subrow {
   display: grid;
-  grid-template-columns: 455px 7px 298px 6px 456px 8px 332px;
+  grid-template-columns: 491px 7px 226px 6px 492px 8px 332px;
   align-items: start;
 }
 

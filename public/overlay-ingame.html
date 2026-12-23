@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS In-Game Overlay</title>
   <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-weight1" />
-  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261224-wec8" />
+  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261224-wec9" />
 </head>
 <body data-scene="ingame">
   <div class="stage-1080" id="stage">
@@ -135,13 +135,13 @@
 
     <!-- =========================================================
          OPTIONAL MLBB GAMEPLAY HUD (EXACT 1920px WEC26 BROADCAST LAYOUT)
-         left: 350px | 455px Blue | 7px | 298px Center (x=961) | 6px | 456px Red | 8px | 168px Stage | 4px | 160px Sponsor | 8px
+         left: 350px | 491px Blue | 7px | 226px Center (x=961) | 6px | 492px Red | 8px | 168px Stage | 4px | 160px Sponsor | 8px
          104px Top Modules (30px Telemetry + 6px Gap + 68px Team Bar)
          ========================================================= -->
     <!-- 1. PRO BROADCAST TOP HEADER (layoutMode === 'mlbb-pro') -->
     <div class="mlbb-pro-hud is-hidden" id="mlbbProHud">
       <div class="pro-hud-topgrid">
-        <!-- BLUE WING (455px) -->
+        <!-- BLUE WING (491px) -->
         <div class="pro-wing side-blue">
           <div class="pro-micro-row">
             <div class="pro-micro-gold">
@@ -173,10 +173,10 @@
           </div>
         </div>
 
-        <!-- CENTER EVENT BRANDING HUB (298px — DEAD CENTER AT x=960) -->
+        <!-- CENTER EVENT BRANDING HUB (226px — DEAD CENTER AT x=961) -->
         <div class="pro-center-brand" id="proCenterBrand"></div>
 
-        <!-- RED WING (456px — SYMMETRIC MIRROR) -->
+        <!-- RED WING (492px — SYMMETRIC MIRROR) -->
         <div class="pro-wing side-red">
           <div class="pro-micro-row">
             <div class="pro-micro-objs">
