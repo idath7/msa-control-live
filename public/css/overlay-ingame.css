@@ -1125,18 +1125,18 @@
   white-space: nowrap;
 }
 
-/* Flat Solid Angled Series Score Pips (Zero Glow / Blur — WEC26 proportions) */
+/* Flat Solid Angled Series Score Pips (Compact, Zero Glow / Blur) */
 .pro-pips {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 0 16px;
+  gap: 4px;
+  padding: 0 10px;
   flex: 0 0 auto;
 }
 
 .pro-pips .score-pip {
-  width: 28px;
-  height: 11px;
+  width: 16px;
+  height: 8px;
   background: var(--pro-pip-off);
   box-shadow: none;
 }
@@ -1256,17 +1256,13 @@
   white-space: nowrap;
 }
 
-/* ---------- TOP-RIGHT STAGE + INTEGRATED SPONSOR MODULE (332px x 104px, 4px gap) ---------- */
+/* ---------- TOP-RIGHT STAGE + SPONSOR MODULE (ALWAYS SPLIT 168px | 4px | 160px = 332px) ---------- */
 .pro-right-module {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 168px 160px;
   column-gap: 4px;
   height: 104px;
   background: transparent;
-}
-
-.pro-right-module.has-sponsor {
-  grid-template-columns: 168px 160px;
 }
 
 .pro-stage-cell {
@@ -1344,7 +1340,7 @@
 }
 
 .pro-sponsor-cell {
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: center;
   height: 104px;
@@ -1355,21 +1351,23 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
-.pro-right-module.has-sponsor .pro-sponsor-cell {
-  display: flex;
-}
-
-@keyframes proSponsorFade {
-  0% { opacity: 0; transform: translateY(3px); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-
 .pro-sponsor-slot {
   width: 100%;
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.pro-right-module.has-sponsor .pro-sponsor-slot {
+  opacity: 1;
+}
+
+@keyframes proSponsorFade {
+  0% { opacity: 0; transform: translateY(3px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 
 .pro-sponsor-slot.is-fade-in {
@@ -1378,7 +1376,7 @@
 
 .pro-sponsor-slot img {
   max-width: 136px;
-  max-height: 52px;
+  max-height: 68px;
   object-fit: contain;
   display: block;
 }
