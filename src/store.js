@@ -65,7 +65,10 @@ function snapshotLiveMatch(live = {}) {
     scoreB: Number(live.scoreB) || 0,
     bestOf: Number(live.bestOf) || 3,
     stage: String(live.stage || '8 BESAR'),
-    day: Number(live.day) || 1
+    day: Number(live.day) || 1,
+    matchStatus: String(live.matchStatus || 'upcoming'),
+    matchStartedAt: live.matchStartedAt || null,
+    matchFinishedAt: live.matchFinishedAt || null
   };
 }
 
@@ -80,6 +83,9 @@ function applyEmptyLiveMatch(live) {
   live.scoreA = 0;
   live.scoreB = 0;
   live.bestOf = 3;
+  live.matchStatus = 'upcoming';
+  live.matchStartedAt = null;
+  live.matchFinishedAt = null;
 }
 
 function applyLiveMatchSnapshot(live, snap) {
@@ -99,6 +105,9 @@ function applyLiveMatchSnapshot(live, snap) {
   live.bestOf = Number(snap.bestOf) || 3;
   if (snap.stage) live.stage = String(snap.stage);
   if (snap.day) live.day = Number(snap.day) || 1;
+  live.matchStatus = ['upcoming', 'live', 'finished'].includes(snap.matchStatus) ? snap.matchStatus : 'upcoming';
+  live.matchStartedAt = snap.matchStartedAt || null;
+  live.matchFinishedAt = snap.matchFinishedAt || null;
 }
 
 function ensureModeSnapshots(s) {
@@ -258,7 +267,7 @@ class StateStore {
       activeProfile,
       modeCounts,
       serverTime: Date.now(),
-      serverVersion: '20261223-keys1'
+      serverVersion: '20261224-matchctl1'
     };
   }
 

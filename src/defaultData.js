@@ -361,6 +361,10 @@ function createDefaultState() {
       showLowerThirdOnIngame: true,
       showSponsorOnIngame: false,
       masterView: 'ingame',
+      matchStatus: 'upcoming', // upcoming | live | finished
+      matchStartedAt: null,
+      matchFinishedAt: null,
+      preFinishVisibility: null,
       lastScoreEvent: { side: null, ts: 0 }
     },
     waiting: {

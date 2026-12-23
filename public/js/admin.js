@@ -18,7 +18,7 @@ import {
 } from '/js/ui-widgets.js?v=20261223-idsched1';
 import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
 
-const EXPECTED_SERVER_VERSION = '20261223-keys1';
+const EXPECTED_SERVER_VERSION = '20261224-matchctl1';
 
 // Per-PC customizable keyboard shortcuts (saved in localStorage so LAN operators don't collide)
 const SHORTCUT_STORAGE_KEY = 'msa_obs_shortcuts_v1';
@@ -746,6 +746,48 @@ function renderLiveTab() {
   const tB = teamById(live.teamBId);
   document.getElementById('liveAvatarA').innerHTML = renderAvatarHtml(live.teamALogo, tA?.shortName || 'A');
   document.getElementById('liveAvatarB').innerHTML = renderAvatarHtml(live.teamBLogo, tB?.shortName || 'B');
+
+  // Match Lifecycle status pill & Start / Finish actions
+  const mStatus = live.matchStatus || 'upcoming';
+  const ingameShown = live.showScoreboard !== false;
+  const statusBadge = document.getElementById('liveMatchStatusBadge');
+  const visHint = document.getElementById('liveIngameVisHint');
+  const startBtn = document.getElementById('btnStartMatch');
+  const finishBtn = document.getElementById('btnFinishMatch');
+  if (statusBadge) {
+    statusBadge.classList.remove('is-live', 'is-finished');
+    if (mStatus === 'live') {
+      statusBadge.textContent = '● LIVE';
+      statusBadge.classList.add('is-live');
+    } else if (mStatus === 'finished') {
+      statusBadge.textContent = '■ SELESAI';
+      statusBadge.classList.add('is-finished');
+    } else {
+      statusBadge.textContent = 'SIAP';
+    }
+  }
+  if (visHint) {
+    visHint.textContent = ingameShown
+      ? 'Overlay In-Game: TAMPIL'
+      : mStatus === 'finished'
+      ? 'Overlay In-Game: HIDE (otomatis selesai)'
+      : 'Overlay In-Game: HIDE';
+  }
+  if (startBtn) {
+    startBtn.textContent =
+      mStatus === 'live' && ingameShown
+        ? '● Sedang LIVE'
+        : mStatus === 'live'
+        ? '▶ Tampilkan In-Game'
+        : mStatus === 'finished'
+        ? '▶ Mulai Ulang / LIVE'
+        : '▶ Mulai Pertandingan';
+    startBtn.disabled = mStatus === 'live' && ingameShown;
+  }
+  if (finishBtn) {
+    finishBtn.textContent = mStatus === 'finished' && !ingameShown ? '✓ Sudah Selesai' : '■ Selesai Pertandingan';
+    finishBtn.disabled = mStatus === 'finished' && !ingameShown;
+  }
 
   // Scores & BO
   document.getElementById('liveScoreA').textContent = String(live.scoreA ?? 0);
@@ -3072,9 +3114,17 @@ function bindEvents() {
   document.getElementById('btnResetScores').onclick = () => api('/api/live/score', 'POST', { side: 'reset' });
   document.getElementById('btnSwapAll').onclick = () => api('/api/live/swap', 'POST', { includeScores: true });
   document.getElementById('btnSwapTeamsOnly').onclick = () => api('/api/live/swap', 'POST', { includeScores: false });
+  document.getElementById('btnStartMatch').onclick = async () => {
+    await api('/api/live/start', 'POST', {});
+    toast('Pertandingan dimulai (LIVE) — Overlay In-Game ditampilkan!');
+  };
+  document.getElementById('btnFinishMatch').onclick = async () => {
+    await api('/api/live/finish', 'POST', {});
+    toast('Pertandingan selesai — Overlay In-Game otomatis disembunyikan (HIDE)');
+  };
   document.getElementById('btnFinishNext').onclick = async () => {
     await api('/api/live/finish-next', 'POST', { loadNext: true });
-    toast('Match selesai! Antrian berikutnya dimuat.');
+    toast('Match selesai & In-Game HIDE — match berikutnya siap dimulai.');
   };
 
   // Team selectors & inline names

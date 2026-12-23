@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MSA Control Desk — Broadcast Console</title>
-  <link rel="stylesheet" href="/css/admin.css?v=20261223-keys1" />
+  <link rel="stylesheet" href="/css/admin.css?v=20261224-matchctl1" />
 </head>
 <body>
   <div class="file-warn-banner" id="fileProtocolWarn">
@@ -252,6 +252,18 @@
                 <div class="btn-row">
                   <button type="button" class="btn btn-xs" id="btnQuickPortalPush" title="Kirim skor match aktif ke bagan publik Portal Turnamen">Push Bagan</button>
                   <button type="button" class="btn btn-xs btn-primary" id="btnFinishNext">Selesai &amp; Match Berikutnya</button>
+                </div>
+              </div>
+
+              <!-- MATCH LIFECYCLE BAR (START / FINISH + AUTO-HIDE IN-GAME) -->
+              <div class="match-lifecycle-bar" id="matchLifecycleBar">
+                <div class="match-lifecycle-info">
+                  <span class="match-status-pill" id="liveMatchStatusBadge">SIAP</span>
+                  <span class="match-overlay-hint" id="liveIngameVisHint">Overlay In-Game: TAMPIL</span>
+                </div>
+                <div class="match-lifecycle-actions">
+                  <button type="button" class="btn btn-sm btn-green" id="btnStartMatch" title="Tandai pertandingan LIVE &amp; tampilkan overlay In-Game">▶ Mulai Pertandingan</button>
+                  <button type="button" class="btn btn-sm btn-danger" id="btnFinishMatch" title="Tandai pertandingan SELESAI, push skor final ke Portal &amp; otomatis HIDE overlay In-Game">■ Selesai Pertandingan</button>
                 </div>
               </div>
 
@@ -2642,6 +2654,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261223-keys1"></script>
+  <script type="module" src="/js/admin.js?v=20261224-matchctl1"></script>
 </body>
 </html>

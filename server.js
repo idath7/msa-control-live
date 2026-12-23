@@ -39,7 +39,7 @@ const {
   tickIngameHud
 } = require('./src/ingameHudEngine');
 
-const SERVER_VERSION = '20261223-keys1';
+const SERVER_VERSION = '20261224-matchctl1';
 
 const PORT = Number(process.env.PORT) || 3456;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -658,9 +658,51 @@ function loadMatchIntoLive(state, matchId) {
   state.live.scoreA = Number(match.scoreA) || 0;
   state.live.scoreB = Number(match.scoreB) || 0;
   state.live.bestOf = Number(match.bestOf) || 3;
+  state.live.matchStatus = 'live';
+  state.live.matchStartedAt = Date.now();
+  state.live.matchFinishedAt = null;
   if (match.stage) state.live.stage = match.stage;
   if (match.day) state.live.day = Number(match.day);
   state.winner.overrideWinnerSide = 'auto';
+}
+
+function finishActiveMatch(s, { hideIngame = true } = {}) {
+  if (s.live.currentMatchId) {
+    const cur = s.matches.find((m) => m.id === s.live.currentMatchId);
+    if (cur) {
+      cur.status = 'finished';
+      cur.scoreA = s.live.scoreA;
+      cur.scoreB = s.live.scoreB;
+      cur.winnerId =
+        s.live.scoreA > s.live.scoreB
+          ? cur.teamAId
+          : s.live.scoreB > s.live.scoreA
+          ? cur.teamBId
+          : '';
+    }
+  }
+  s.live.matchStatus = 'finished';
+  s.live.matchFinishedAt = Date.now();
+  if (hideIngame) {
+    // Remember current In-Game layer states once so Mulai Pertandingan restores them cleanly
+    if (
+      s.live.showScoreboard !== false ||
+      s.live.showCasterBar !== false ||
+      s.live.showCorners !== false
+    ) {
+      s.live.preFinishVisibility = {
+        showScoreboard: s.live.showScoreboard !== false,
+        showCasterBar: s.live.showCasterBar !== false,
+        showCorners: s.live.showCorners !== false
+      };
+    }
+    s.live.showScoreboard = false;
+    s.live.showCasterBar = false;
+    s.live.showCorners = false;
+    if (s.ingameHud?.activePopup) {
+      s.ingameHud.activePopup.visible = false;
+    }
+  }
 }
 
 async function handleApi(req, res, parsedUrl) {
@@ -888,6 +930,58 @@ async function handleApi(req, res, parsedUrl) {
     return;
   }
 
+  // Start active match & show In-Game overlay
+  if (pathname === '/api/live/start' && method === 'POST') {
+    const startedSnapshot = (() => {
+      const s = store.getState();
+      const cur = s.live.currentMatchId ? s.matches.find((m) => m.id === s.live.currentMatchId) : null;
+      return cur ? { ...cur, scoreA: s.live.scoreA, scoreB: s.live.scoreB } : null;
+    })();
+    const state = store.mutate((s) => {
+      s.live.matchStatus = 'live';
+      s.live.matchStartedAt = Date.now();
+      s.live.matchFinishedAt = null;
+      if (s.live.currentMatchId) {
+        const cur = s.matches.find((m) => m.id === s.live.currentMatchId);
+        if (cur) {
+          cur.status = 'live';
+          cur.scoreA = s.live.scoreA;
+          cur.scoreB = s.live.scoreB;
+        }
+      }
+      // Show In-Game overlay & restore previously saved caster/corners toggles if auto-hidden by Finish
+      s.live.showScoreboard = true;
+      const savedVis = s.live.preFinishVisibility;
+      if (savedVis && typeof savedVis === 'object') {
+        s.live.showCasterBar = savedVis.showCasterBar !== false;
+        s.live.showCorners = savedVis.showCorners !== false;
+        s.live.preFinishVisibility = null;
+      }
+    });
+    if (startedSnapshot && startedSnapshot.externalId) {
+      maybeAutoPushToPortal('live', startedSnapshot);
+    }
+    sendJson(res, 200, state);
+    return;
+  }
+
+  // Finish active match & automatically hide In-Game overlay (keeps final score for Winner screen)
+  if (pathname === '/api/live/finish' && method === 'POST') {
+    const finishedSnapshot = (() => {
+      const s = store.getState();
+      const cur = s.live.currentMatchId ? s.matches.find((m) => m.id === s.live.currentMatchId) : null;
+      return cur ? { ...cur, scoreA: s.live.scoreA, scoreB: s.live.scoreB } : null;
+    })();
+    const state = store.mutate((s) => {
+      finishActiveMatch(s, { hideIngame: true });
+    });
+    if (finishedSnapshot && finishedSnapshot.externalId) {
+      maybeAutoPushToPortal('finished', finishedSnapshot);
+    }
+    sendJson(res, 200, state);
+    return;
+  }
+
   // Finish current match & optionally load next upcoming match
   if (pathname === '/api/live/finish-next' && method === 'POST') {
     const { loadNext = true } = body;
@@ -897,24 +991,14 @@ async function handleApi(req, res, parsedUrl) {
       return cur ? { ...cur, scoreA: s.live.scoreA, scoreB: s.live.scoreB } : null;
     })();
     const state = store.mutate((s) => {
-      if (s.live.currentMatchId) {
-        const cur = s.matches.find((m) => m.id === s.live.currentMatchId);
-        if (cur) {
-          cur.status = 'finished';
-          cur.scoreA = s.live.scoreA;
-          cur.scoreB = s.live.scoreB;
-          cur.winnerId =
-            s.live.scoreA > s.live.scoreB
-              ? cur.teamAId
-              : s.live.scoreB > s.live.scoreA
-              ? cur.teamBId
-              : '';
-        }
-      }
+      finishActiveMatch(s, { hideIngame: true });
       if (loadNext) {
         const nextMatch = s.matches.find((m) => m.status === 'upcoming');
         if (nextMatch) {
           loadMatchIntoLive(s, nextMatch.id);
+          // Loaded next match stays ready with In-Game hidden until operator presses Mulai Pertandingan
+          s.live.matchStatus = 'upcoming';
+          nextMatch.status = 'upcoming';
         }
       }
     });

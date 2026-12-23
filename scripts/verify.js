@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261223-keys1');
+    assert.strictEqual(healthInfo.serverVersion, '20261224-matchctl1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261223-keys1');
+    assert.strictEqual(initState.serverVersion, '20261224-matchctl1');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -1272,6 +1272,49 @@ async function main() {
       'setup:shortcuts pane must exist exactly once'
     );
     console.log('[Verify] PASS: Customizable Studio Keyboard Shortcuts & preview iframe forwarding verified');
+
+    // Verify Start / Finish Match lifecycle + automatic In-Game overlay hide & restore
+    const preFinish = await (await fetch(`${base}/api/visibility`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ showScoreboard: true, showCasterBar: true, showCorners: false })
+    })).json();
+    assert.strictEqual(preFinish.live.showScoreboard, true);
+
+    const startedRes = await (await fetch(`${base}/api/live/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    })).json();
+    assert.strictEqual(startedRes.live.matchStatus, 'live', 'Start match must mark live.matchStatus=live');
+    assert.strictEqual(startedRes.live.showScoreboard, true, 'Start match must show In-Game scoreboard');
+    assert.ok(startedRes.live.matchStartedAt > 0, 'Start match must record timestamp');
+
+    const finishedRes = await (await fetch(`${base}/api/live/finish`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    })).json();
+    assert.strictEqual(finishedRes.live.matchStatus, 'finished', 'Finish match must mark live.matchStatus=finished');
+    assert.strictEqual(finishedRes.live.showScoreboard, false, 'Finish match must auto-hide In-Game scoreboard');
+    assert.strictEqual(finishedRes.live.showCasterBar, false, 'Finish match must auto-hide In-Game caster bar');
+    assert.strictEqual(finishedRes.live.showCorners, false, 'Finish match must auto-hide In-Game corner cameras');
+    assert.deepStrictEqual(
+      finishedRes.live.preFinishVisibility,
+      { showScoreboard: true, showCasterBar: true, showCorners: false },
+      'Finish match must preserve previous layer preferences'
+    );
+
+    const restartedRes = await (await fetch(`${base}/api/live/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    })).json();
+    assert.strictEqual(restartedRes.live.matchStatus, 'live');
+    assert.strictEqual(restartedRes.live.showScoreboard, true);
+    assert.strictEqual(restartedRes.live.showCasterBar, true);
+    assert.strictEqual(restartedRes.live.showCorners, false, 'Restart must NOT unexpectedly turn on previously hidden corners');
+    console.log('[Verify] PASS: Start / Finish Match lifecycle with automatic In-Game overlay hide & restore verified');
 
     console.log('[Verify] ALL CHECKS PASSED!');
   } finally {
