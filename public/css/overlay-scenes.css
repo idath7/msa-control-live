@@ -1777,7 +1777,23 @@
   font-family: 'Chakra Petch', 'Plus Jakarta Sans', sans-serif;
   transform: translate3d(0, 0, 0);
   opacity: 1;
-  transition: transform 0.56s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.42s ease;
+  transition: transform 0.56s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.42s ease, left 0.32s ease, right 0.32s ease;
+}
+
+/* Reserve exact inline slot when Sponsor sits flush on the Broadcast Dock baseline */
+.stage-1080.dock-has-sponsor-right .scene-canvas.layout-broadcast-dock .broadcast-dock {
+  right: 422px; /* 58px margin + 320px sponsor + 44px gap (matches countdown gap!) */
+}
+.stage-1080.dock-has-sponsor-left .scene-canvas.layout-broadcast-dock .broadcast-dock {
+  left: 422px;
+}
+
+/* Reserve exact inline slot when Sponsor sits flush on the Video-Focus bottom bar */
+.stage-1080.focus-has-sponsor-right .scene-canvas.layout-video-focus .waiting-main {
+  right: 396px; /* 76px margin + 300px sponsor + 20px gap */
+}
+.stage-1080.focus-has-sponsor-left .scene-canvas.layout-video-focus .waiting-main {
+  left: 396px;
 }
 
 .scene-canvas.layout-broadcast-dock .broadcast-dock.dock-style-theme {
@@ -1943,7 +1959,7 @@
 }
 
 .dock-cards-row.count-1 .dock-card.is-full-wide {
-  max-width: 900px;
+  max-width: 1006px;
 }
 
 .dock-cards-row.count-2 .dock-card.is-full-wide {

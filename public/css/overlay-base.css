@@ -305,32 +305,39 @@ body {
 }
 
 /* =========================================================
-   SHARED SPONSOR BUG (Clean Minimal Broadcast Corner Bug)
-   Single source of truth for per-overlay pixel-exact placement
+   SHARED SPONSOR CARD (Native Match & Exact Baseline Per Overlay)
+   Adapts size, height, surface, border & exact pixel alignment
+   to match the active overlay UI seamlessly.
    ========================================================= */
 .sponsor-layer {
   position: absolute;
   z-index: 52;
   bottom: 56px;
   right: 56px;
-  min-width: 186px;
-  max-width: 248px;
-  padding: 8px 16px 10px;
-  border-radius: 6px;
-  background: rgba(10, 8, 18, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-top: 2px solid var(--wing-border);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+  width: 300px;
+  height: 112px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 12px 18px 14px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(145deg, rgba(20, 12, 36, 0.84) 0%, rgba(11, 7, 22, 0.92) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 3px solid var(--wing-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 14px 34px rgba(0, 0, 0, 0.46);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(12px);
-  transition: opacity 0.24s ease,
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    top 0.25s ease,
-    bottom 0.25s ease,
-    visibility 0s linear 0.28s;
+  transform: translateY(18px);
+  transition: opacity 0.28s ease,
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.28s ease,
+    bottom 0.28s ease,
+    visibility 0s linear 0.36s;
   pointer-events: none;
 }
 
@@ -344,7 +351,7 @@ body {
   right: auto;
   top: 32px;
   left: 56px;
-  transform: translateY(-12px);
+  transform: translateY(-18px);
 }
 
 .sponsor-layer.pos-top-right {
@@ -352,40 +359,43 @@ body {
   left: auto;
   top: 32px;
   right: 56px;
-  transform: translateY(-12px);
+  transform: translateY(-18px);
 }
 
 .sponsor-layer.visible {
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
-  transition: opacity 0.28s ease,
-    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    top 0.25s ease,
-    bottom 0.25s ease,
+  transition: opacity 0.32s ease,
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.28s ease,
+    bottom 0.28s ease,
     visibility 0s linear 0s;
 }
 
 .sponsor-label {
   text-align: center;
   font-family: 'Chakra Petch', sans-serif;
-  font-size: 10.5px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.16em;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.68);
-  margin-bottom: 6px;
+  color: var(--wing-border);
+  margin-bottom: 8px;
   text-transform: uppercase;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sponsor-stage {
-  height: 48px;
+  flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   opacity: 1;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.22s ease;
 }
 
 .sponsor-stage.is-swapping {
@@ -393,35 +403,42 @@ body {
 }
 
 .sponsor-logo-img {
-  max-width: 212px;
-  max-height: 46px;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.42));
 }
 
 .sponsor-name-fallback {
   color: #ffffff;
   font-family: var(--font-team-condensed);
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  font-size: 38px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
   line-height: 1;
   text-align: center;
   text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 216px;
+  max-width: 100%;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
 }
 
-/* ---------- PIXEL-PRECISE PER-OVERLAY PLACEMENT (1920x1080) ---------- */
-
-/* 1. IN-GAME (safe around topbar y<=156 & optional bottom corners 400x225+34) */
+/* ---------- 1. IN-GAME: Matches topbar & clears optional cam frames ---------- */
+body[data-scene='ingame'] .sponsor-layer {
+  width: 286px;
+  height: 108px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  border-top: 3px solid var(--wing-border);
+}
 body[data-scene='ingame'] .sponsor-layer.pos-top-left {
   top: 24px;
   left: 24px;
 }
 body[data-scene='ingame'] .sponsor-layer.pos-top-right {
-  top: 174px;
+  top: 172px;
   right: 24px;
 }
 body[data-scene='ingame'] .sponsor-layer.pos-bottom-left {
@@ -445,7 +462,15 @@ body[data-scene='ingame'] .stage-1080.has-corners .ticker-layer.visible ~ .spons
   bottom: 274px;
 }
 
-/* 2. WAITING (76px grid in standard/video-frame/focus; 58px grid in broadcast-dock) */
+/* ---------- 2. WAITING STANDARD & VIDEO-FRAME: Matches Waiting cards (76px grid) ---------- */
+body[data-scene='waiting'] .sponsor-layer {
+  width: 310px;
+  height: 118px;
+  border-radius: 12px;
+  background: rgba(16, 8, 36, 0.84);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-top: 4px solid var(--wing-border);
+}
 body[data-scene='waiting'] .sponsor-layer.pos-top-left {
   top: 158px;
   left: 76px;
@@ -455,35 +480,105 @@ body[data-scene='waiting'] .sponsor-layer.pos-top-right {
   right: 76px;
 }
 body[data-scene='waiting'] .sponsor-layer.pos-bottom-left {
-  bottom: 64px;
+  bottom: 58px;
   left: 76px;
 }
 body[data-scene='waiting'] .sponsor-layer.pos-bottom-right {
-  bottom: 64px;
+  bottom: 58px;
   right: 76px;
 }
+
+/* ---------- 2b. WAITING VIDEO-FOCUS: EXACT same 118px height & bottom: 58px bar ---------- */
 body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .sponsor-layer.pos-bottom-left,
 body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .sponsor-layer.pos-bottom-right {
-  bottom: 194px;
+  width: 300px;
+  height: 118px;
+  bottom: 58px;
+  background: rgba(14, 7, 30, 0.88);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-left: 6px solid var(--wing-border);
+  border-top: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+}
+body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .sponsor-layer.pos-bottom-left {
+  left: 76px;
+}
+body[data-scene='waiting'] .scene-canvas.layout-video-focus ~ .sponsor-layer.pos-bottom-right {
+  right: 76px;
+}
+
+/* ---------- 2c. WAITING BROADCAST DOCK: DOCKED INLINE, EXACT 162px HEIGHT & y=882..1044! ---------- */
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer {
+  border-radius: 16px 4px 16px 4px;
+  border: 0;
+  background: linear-gradient(145deg, rgba(20, 12, 36, 0.72) 0%, rgba(11, 7, 22, 0.86) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 16px 38px rgba(0, 0, 0, 0.48);
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--wing-border) 0%, var(--ribbon-accent) 60%, rgba(255, 255, 255, 0.18) 100%);
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-right,
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-left {
+  width: 320px;
+  height: 162px;
+  bottom: 36px;
+  padding: 14px 22px 16px;
+  justify-content: space-between;
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-right {
+  right: 58px;
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-left {
+  left: 58px;
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-right .sponsor-label,
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-left .sponsor-label {
+  text-align: left;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: rgba(244, 239, 255, 0.8);
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-right .sponsor-name-fallback,
+body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-left .sponsor-name-fallback {
+  font-size: 46px;
+  font-style: italic;
 }
 body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-top-left {
   top: 36px;
   left: 58px;
+  width: 300px;
+  height: 118px;
 }
 body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-top-right {
   top: 36px;
   right: 58px;
-}
-body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-left {
-  bottom: 214px;
-  left: 58px;
-}
-body[data-scene='waiting'] .scene-canvas.layout-broadcast-dock ~ .sponsor-layer.pos-bottom-right {
-  bottom: 214px;
-  right: 58px;
+  width: 300px;
+  height: 118px;
 }
 
-/* 3. ROSTER 5v5 (exact 84px horizontal strip edge & 44px crest top line) */
+/* ---------- 3. ROSTER 5v5: Exact 84px outer edge matching 5-player photo strips ---------- */
+body[data-scene='roster'] .sponsor-layer {
+  width: 300px;
+  height: 116px;
+  border-radius: 10px;
+  background: rgba(11, 14, 28, 0.82);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  border-top: 3.5px solid var(--wing-border);
+}
 body[data-scene='roster'] .sponsor-layer.pos-top-left {
   top: 44px;
   left: 84px;
@@ -493,7 +588,7 @@ body[data-scene='roster'] .sponsor-layer.pos-top-right {
   right: 84px;
 }
 body[data-scene='roster'] .stage-1080.has-stage-pill .sponsor-layer.pos-top-right {
-  top: 98px;
+  top: 100px;
 }
 body[data-scene='roster'] .sponsor-layer.pos-bottom-left {
   bottom: 44px;
@@ -508,7 +603,16 @@ body[data-scene='roster'] .ticker-layer.visible ~ .sponsor-layer.pos-bottom-righ
   bottom: 62px;
 }
 
-/* 4. WINNER (exact 76px horizontal margin & clear below top bar) */
+/* ---------- 4. WINNER: Matches Winner Score Recap Bar (76px grid) ---------- */
+body[data-scene='winner'] .sponsor-layer {
+  width: 310px;
+  height: 118px;
+  border-radius: 14px;
+  background: rgba(15, 7, 32, 0.86);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-bottom: 4px solid var(--wing-border);
+  border-top: 2px solid rgba(255, 255, 255, 0.16);
+}
 body[data-scene='winner'] .sponsor-layer.pos-top-left {
   top: 158px;
   left: 76px;
@@ -518,15 +622,25 @@ body[data-scene='winner'] .sponsor-layer.pos-top-right {
   right: 76px;
 }
 body[data-scene='winner'] .sponsor-layer.pos-bottom-left {
-  bottom: 64px;
+  bottom: 58px;
   left: 76px;
 }
 body[data-scene='winner'] .sponsor-layer.pos-bottom-right {
-  bottom: 64px;
+  bottom: 58px;
   right: 76px;
 }
 
-/* 5. LOWER THIRD STANDALONE (exact 56px margin, clears 46px ticker & active LT banner) */
+/* ---------- 5. LOWER THIRD STANDALONE: Exact match with .lt-card style & bottom: 72px ---------- */
+body[data-scene='lower-third'] .sponsor-layer {
+  width: 300px;
+  height: 116px;
+  background: linear-gradient(125deg, rgba(20, 10, 42, 0.96) 0%, rgba(45, 18, 84, 0.96) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-left: 8px solid var(--wing-border);
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52);
+}
 body[data-scene='lower-third'] .sponsor-layer.pos-top-left {
   top: 36px;
   left: 56px;
@@ -536,14 +650,14 @@ body[data-scene='lower-third'] .sponsor-layer.pos-top-right {
   right: 56px;
 }
 body[data-scene='lower-third'] .sponsor-layer.pos-bottom-left {
-  bottom: 64px;
+  bottom: 72px;
   left: 56px;
 }
 body[data-scene='lower-third'] .sponsor-layer.pos-bottom-right {
-  bottom: 64px;
+  bottom: 72px;
   right: 56px;
 }
 body[data-scene='lower-third'] .lt-layer.pos-bottom-left.visible ~ .sponsor-layer.pos-bottom-left,
 body[data-scene='lower-third'] .lt-layer.pos-bottom-right.visible ~ .sponsor-layer.pos-bottom-right {
-  bottom: 206px;
+  bottom: 214px;
 }
