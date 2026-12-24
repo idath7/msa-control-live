@@ -286,6 +286,14 @@ function applyIngameHudPatch(hud, body = {}) {
     hud.customColors = sanitizeHudColors(body.customColors, hud.customColors);
   }
   if (typeof body.showDraftStrip === 'boolean') hud.showDraftStrip = body.showDraftStrip;
+  if (typeof body.sideHeroesEnabled === 'boolean') hud.sideHeroesEnabled = body.sideHeroesEnabled;
+  if (typeof body.sideHeroesMode === 'string' && ['hero-only', 'solid', 'frame'].includes(body.sideHeroesMode)) {
+    hud.sideHeroesMode = body.sideHeroesMode;
+  }
+  if (typeof body.sideHeroesShowKda === 'boolean') hud.sideHeroesShowKda = body.sideHeroesShowKda;
+  if (body.sideHeroesTopPx !== undefined) {
+    hud.sideHeroesTopPx = clampInt(body.sideHeroesTopPx, 220, 480, hud.sideHeroesTopPx ?? 300);
+  }
   if (typeof body.showGoldDiffBar === 'boolean') hud.showGoldDiffBar = body.showGoldDiffBar;
   if (typeof body.showObjectiveTimers === 'boolean') hud.showObjectiveTimers = body.showObjectiveTimers;
   if (typeof body.showEventPopups === 'boolean') hud.showEventPopups = body.showEventPopups;
@@ -370,6 +378,27 @@ function applyIngameTelemetry(state, body = {}) {
   applyNumeric('turtlesB', body.turtlesB, 0, 10, 1, 0, 2);
   applyNumeric('lordsA', body.lordsA, 0, 15, 1, 0, 2);
   applyNumeric('lordsB', body.lordsB, 0, 15, 1, 0, 2);
+
+  // Optional per-player telemetry for Left/Right 5-Hero flank panels (via External API / CV scripts)
+  const syncPlayers = (key, arr) => {
+    if (!Array.isArray(arr)) return;
+    if (!Array.isArray(hud[key]) || hud[key].length !== 5) {
+      hud[key] = Array.from({ length: 5 }, () => ({ level: 0, kills: 0, deaths: 0, assists: 0 }));
+    }
+    for (let i = 0; i < 5; i++) {
+      const p = arr[i];
+      if (!p || typeof p !== 'object') continue;
+      const cur = hud[key][i] || { level: 0, kills: 0, deaths: 0, assists: 0 };
+      hud[key][i] = {
+        level: p.level !== undefined ? clampInt(p.level, 0, 15, cur.level) : cur.level,
+        kills: p.kills !== undefined ? clampInt(p.kills, 0, 99, cur.kills) : cur.kills,
+        deaths: p.deaths !== undefined ? clampInt(p.deaths, 0, 99, cur.deaths) : cur.deaths,
+        assists: p.assists !== undefined ? clampInt(p.assists, 0, 99, cur.assists) : cur.assists
+      };
+    }
+  };
+  syncPlayers('playersA', body.playersA);
+  syncPlayers('playersB', body.playersB);
 
   if (body.gameTimeSec !== undefined && body.gameTimeSec !== null && body.gameTimeSec !== '') {
     const nextSec = clampInt(body.gameTimeSec, 0, 5400, null);
@@ -626,6 +655,8 @@ function resetIngameHudStats(hud) {
   hud.paused = false;
   hud.lastGoldMilestone = '';
   hud.lastTelemetryAt = 0;
+  hud.playersA = def.playersA.map((p) => ({ ...p }));
+  hud.playersB = def.playersB.map((p) => ({ ...p }));
   return hud;
 }
 

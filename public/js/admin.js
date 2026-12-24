@@ -16,9 +16,9 @@ import {
   initIndonesianDateTimePickers,
   syncDateTimePickers
 } from '/js/ui-widgets.js?v=20261223-idsched1';
-import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261224-ocr8';
+import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261224-flank1';
 
-const EXPECTED_SERVER_VERSION = '20261224-ocr7';
+const EXPECTED_SERVER_VERSION = '20261224-flank1';
 
 // Per-PC customizable keyboard shortcuts (saved in localStorage so LAN operators don't collide)
 const SHORTCUT_STORAGE_KEY = 'msa_obs_shortcuts_v1';
@@ -1582,6 +1582,13 @@ function renderIngameHudTab() {
   setInputSafe('hudShowObjectiveTimers', hud.showObjectiveTimers !== false);
   setInputSafe('hudShowEventPopups', hud.showEventPopups !== false);
   setInputSafe('hudAutoDetectEvents', Boolean(hud.autoDetectEvents));
+  setInputSafe('hudSideHeroesEnabled', Boolean(hud.sideHeroesEnabled));
+  setInputSafe('hudSideHeroesMode', ['hero-only', 'solid', 'frame'].includes(hud.sideHeroesMode) ? hud.sideHeroesMode : 'hero-only');
+  setInputSafe('hudSideHeroesShowKda', Boolean(hud.sideHeroesShowKda));
+  const flankTop = Math.max(220, Math.min(480, Number(hud.sideHeroesTopPx) || 300));
+  setInputSafe('hudSideHeroesTopPx', String(flankTop));
+  const flankTopVal = document.getElementById('hudSideHeroesTopVal');
+  if (flankTopVal) flankTopVal.textContent = String(flankTop);
   setInputSafe('hudTelemetryApiKey', hud.telemetryApiKey || '');
 
   // Source badge
@@ -4586,6 +4593,25 @@ function bindEvents() {
   document.getElementById('hudAutoDetectEvents').addEventListener('change', (e) => {
     api('/api/ingame-hud', 'PATCH', { autoDetectEvents: e.target.checked });
   });
+  document.getElementById('hudSideHeroesEnabled').addEventListener('change', (e) => {
+    api('/api/ingame-hud', 'PATCH', { sideHeroesEnabled: e.target.checked });
+  });
+  document.getElementById('hudSideHeroesMode').addEventListener('change', (e) => {
+    api('/api/ingame-hud', 'PATCH', { sideHeroesMode: e.target.value });
+  });
+  document.getElementById('hudSideHeroesShowKda').addEventListener('change', (e) => {
+    api('/api/ingame-hud', 'PATCH', { sideHeroesShowKda: e.target.checked });
+  });
+  const flankRangeEl = document.getElementById('hudSideHeroesTopPx');
+  if (flankRangeEl) {
+    flankRangeEl.addEventListener('input', (e) => {
+      const lbl = document.getElementById('hudSideHeroesTopVal');
+      if (lbl) lbl.textContent = e.target.value;
+    });
+    flankRangeEl.addEventListener('change', (e) => {
+      api('/api/ingame-hud', 'PATCH', { sideHeroesTopPx: Number(e.target.value) });
+    });
+  }
   const resetHudStatsWithConfirm = async () => {
     if (
       !(await obsConfirm({

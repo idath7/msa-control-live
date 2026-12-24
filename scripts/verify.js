@@ -101,9 +101,10 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261224-ocr7');
+    assert.strictEqual(healthInfo.serverVersion, '20261224-flank1');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261224-ocr7');
+    assert.strictEqual(initState.serverVersion, '20261224-flank1');
+    assert.strictEqual(initState.ingameHud.sideHeroesEnabled, false, 'sideHeroesEnabled must default to false');
     assert.strictEqual(initState.ingameHud.autoDetectEvents, false, 'autoDetectEvents must default to false to prevent surprise popups');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
@@ -937,7 +938,27 @@ async function main() {
     assert.strictEqual(r.data.ingameHud.stats.killsA, 0);
     assert.strictEqual(r.data.ingameHud.stats.goldA, 0);
     assert.strictEqual(r.data.ingameHud.objectiveTimer.running, false);
-    await patchHud({ enabled: false, telemetryApiKey: '' });
+
+    // Side 5v5 Hero Flank panels: modes, top clamp, playersA/B telemetry & reset
+    r = await patchHud({ sideHeroesEnabled: true, sideHeroesMode: 'solid', sideHeroesShowKda: true, sideHeroesTopPx: 999 });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.ingameHud.sideHeroesEnabled, true);
+    assert.strictEqual(r.data.ingameHud.sideHeroesMode, 'solid');
+    assert.strictEqual(r.data.ingameHud.sideHeroesShowKda, true);
+    assert.strictEqual(r.data.ingameHud.sideHeroesTopPx, 480, 'sideHeroesTopPx must clamp at 480');
+    r = await postHud('/api/ingame-hud/telemetry', {
+      source: 'external-api',
+      playersA: [{ level: 12, kills: 4, deaths: 1, assists: 15 }],
+      playersB: [{ level: 10, kills: 2, deaths: 5, assists: 3 }]
+    }, { 'X-HUD-API-Key': 'hud_secret_123' });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.ingameHud.playersA[0].level, 12);
+    assert.strictEqual(r.data.ingameHud.playersA[0].assists, 15);
+    assert.strictEqual(r.data.ingameHud.playersB[0].deaths, 5);
+    r = await postHud('/api/ingame-hud/reset', {});
+    assert.strictEqual(r.data.ingameHud.playersA[0].level, 0);
+    assert.strictEqual(r.data.ingameHud.playersB[0].deaths, 0);
+    await patchHud({ enabled: false, sideHeroesEnabled: false, sideHeroesMode: 'hero-only', sideHeroesShowKda: false, sideHeroesTopPx: 300, telemetryApiKey: '' });
     console.log('[Verify] PASS: MLBB In-Game HUD, Telemetry API auth, OCR anti-jitter, Auto-Event & Respawn Timers');
 
     // 5g. Portal Turnamen 2-Way Sync (Pull teams/5v5 roster/matches + Push live/final score)

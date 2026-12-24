@@ -1129,6 +1129,32 @@
                       <label class="switch"><input type="checkbox" id="hudAutoDetectEvents" /><span class="slider"></span></label>
                     </div>
                   </div>
+
+                  <div class="form-grid-2" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border); align-items:end;">
+                    <div class="toggle-row">
+                      <div>
+                        <div class="toggle-label" style="font-size:12px;">Panel Hero Tepi Kiri &amp; Kanan (5v5)</div>
+                        <div class="toggle-sub">Sinkron otomatis dari Draft Pick &amp; Roster</div>
+                      </div>
+                      <label class="switch"><input type="checkbox" id="hudSideHeroesEnabled" /><span class="slider"></span></label>
+                    </div>
+                    <div class="field">
+                      <label>Mode Panel Hero Tepi</label>
+                      <select class="select" id="hudSideHeroesMode">
+                        <option value="hero-only">Hero + IGN Saja (Tutup Strip Game)</option>
+                        <option value="solid">Penuh (+ Level &amp; K/D/A API/Manual)</option>
+                        <option value="frame">Bingkai Transparan (HP/Spell Game Terlihat)</option>
+                      </select>
+                    </div>
+                    <div class="toggle-row">
+                      <span class="toggle-label" style="font-size:12px;">Tampilkan Level &amp; K/D/A (Mode Penuh)</span>
+                      <label class="switch"><input type="checkbox" id="hudSideHeroesShowKda" /><span class="slider"></span></label>
+                    </div>
+                    <div class="field">
+                      <label>Posisi Atas Panel Hero: <b id="hudSideHeroesTopVal">300</b>px</label>
+                      <input type="range" id="hudSideHeroesTopPx" min="220" max="480" step="2" value="300" style="width:100%;" />
+                    </div>
+                  </div>
                 </div>
 
                 <!-- CARD 1B: DETAILED PER-PART PRO HUD COLOR STUDIO & PRESETS -->
@@ -2858,6 +2884,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261224-ocr8"></script>
+  <script type="module" src="/js/admin.js?v=20261224-flank1"></script>
 </body>
 </html>

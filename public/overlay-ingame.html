@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS In-Game Overlay</title>
   <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-weight1" />
-  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261224-wec14" />
+  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261224-flank1b" />
 </head>
 <body data-scene="ingame">
   <div class="stage-1080" id="stage">
@@ -279,6 +279,21 @@
         </div>
       </div>
     </div>
+    <!-- 5. LEFT & RIGHT VERTICAL 5v5 HERO FLANK PANELS (Direct children of 1920x1080 stage: x=0 & x=1686) -->
+    <aside class="pro-side-flank side-blue" id="proSideBlue" aria-label="Blue Side Heroes">
+      <div class="pro-flank-head">
+        <div class="pro-flank-team-logo" id="proFlankLogoA"></div>
+        <div class="pro-flank-team-name" id="proFlankNameA">BLUE SIDE</div>
+      </div>
+      <div class="pro-flank-list" id="proFlankListA"></div>
+    </aside>
+    <aside class="pro-side-flank side-red" id="proSideRed" aria-label="Red Side Heroes">
+      <div class="pro-flank-head">
+        <div class="pro-flank-team-logo" id="proFlankLogoB"></div>
+        <div class="pro-flank-team-name" id="proFlankNameB">RED SIDE</div>
+      </div>
+      <div class="pro-flank-list" id="proFlankListB"></div>
+    </aside>
   </div>
 
   <script type="module">
@@ -817,6 +832,107 @@
       s.setProperty('--pro-pip-off', validHex(cc.pipInactive, '#3a3b40'));
     }
 
+    function renderSideHeroFlanks(state, { nameA, nameB, logoAHtml, logoBHtml, teamA, teamB, scoreboardShown }) {
+      const hud = state.ingameHud || {};
+      const draft = state.draft || {};
+      const show = Boolean(hud.enabled) && Boolean(hud.sideHeroesEnabled) && scoreboardShown;
+      const mode = ['hero-only', 'solid', 'frame'].includes(hud.sideHeroesMode) ? hud.sideHeroesMode : 'hero-only';
+      const showKda = Boolean(hud.sideHeroesShowKda) && mode === 'solid';
+      const topPx = Math.max(220, Math.min(480, Number(hud.sideHeroesTopPx) || 300));
+      const isCustom = hud.accentStyle === 'custom';
+      const cc = hud.customColors || {};
+
+      const applyFlankSide = (el, logoEl, nameEl, listEl, side, teamName, logoHtml, teamObj, picks, players) => {
+        if (!el || !listEl) return;
+        el.classList.toggle('is-visible', show);
+        el.classList.toggle('mode-hero-only', mode === 'hero-only');
+        el.classList.toggle('mode-solid', mode === 'solid');
+        el.classList.toggle('mode-frame', mode === 'frame');
+        el.classList.toggle('no-kda', !showKda);
+        el.style.setProperty('--flank-top', `${topPx}px`);
+
+        if (isCustom) {
+          const acc = side === 'A' ? validHex(cc.sideBlueAccent, validHex(cc.accent, '#0ea5e9')) : validHex(cc.sideRedAccent, validHex(cc.accent, '#e5192d'));
+          const bot = side === 'A' ? validHex(cc.sideBlueBottom, acc) : validHex(cc.sideRedBottom, acc);
+          el.style.setProperty('--flank-accent', acc);
+          el.style.setProperty('--flank-bottom', bot);
+          el.style.setProperty('--flank-bg', validHex(cc.bgDeep, '#070709'));
+          el.style.setProperty('--flank-border', validHex(cc.frameBorder, 'rgba(255,255,255,0.14)'));
+          el.style.setProperty('--flank-text', validHex(cc.teamNameColor, '#ffffff'));
+          el.style.setProperty('--flank-muted', validHex(cc.muted, 'rgba(255,255,255,0.68)'));
+        } else if (hud.accentStyle === 'mpl-gold') {
+          el.style.setProperty('--flank-accent', '#d97706');
+          el.style.setProperty('--flank-bottom', '#facc15');
+          el.style.removeProperty('--flank-bg');
+          el.style.removeProperty('--flank-border');
+          el.style.removeProperty('--flank-text');
+          el.style.removeProperty('--flank-muted');
+        } else {
+          el.style.removeProperty('--flank-accent');
+          el.style.removeProperty('--flank-bottom');
+          el.style.removeProperty('--flank-bg');
+          el.style.removeProperty('--flank-border');
+          el.style.removeProperty('--flank-text');
+          el.style.removeProperty('--flank-muted');
+        }
+
+        if (logoEl) logoEl.innerHTML = logoHtml;
+        if (nameEl) nameEl.textContent = String(teamObj?.shortName || teamName || (side === 'A' ? 'BLUE' : 'RED')).toUpperCase();
+
+        const html = [];
+        for (let i = 0; i < 5; i++) {
+          const pick = picks?.[i] || {};
+          const ros = teamObj?.roster?.[i] || {};
+          const stp = players?.[i] || {};
+          const ign = String(pick.playerName || ros.name || `PLAYER ${i + 1}`).trim();
+          const hero = String(pick.heroName || ros.role || '').trim();
+          const imgUrl = pick.avatarUrl || pick.portraitUrl || '';
+          const lv = Number(stp.level) || 0;
+          const k = Number(stp.kills) || 0;
+          const d = Number(stp.deaths) || 0;
+          const a = Number(stp.assists) || 0;
+          html.push(`
+            <div class="pro-flank-card">
+              <div class="pro-flank-portrait">
+                ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(hero || ign)}" />` : `<span class="pro-flank-empty">P${i + 1}</span>`}
+                ${showKda && lv > 0 ? `<span class="pro-flank-lv">${lv}</span>` : ''}
+              </div>
+              <div class="pro-flank-info">
+                <div class="pro-flank-ign">${escapeHtml(ign)}</div>
+                ${hero ? `<div class="pro-flank-hero">${escapeHtml(hero)}</div>` : ''}
+                ${showKda ? `<div class="pro-flank-kda">${k} / ${d} / ${a}</div>` : ''}
+              </div>
+            </div>`);
+        }
+        listEl.innerHTML = html.join('');
+      };
+
+      applyFlankSide(
+        document.getElementById('proSideBlue'),
+        document.getElementById('proFlankLogoA'),
+        document.getElementById('proFlankNameA'),
+        document.getElementById('proFlankListA'),
+        'A',
+        nameA,
+        logoAHtml,
+        teamA,
+        draft.picksA,
+        hud.playersA
+      );
+      applyFlankSide(
+        document.getElementById('proSideRed'),
+        document.getElementById('proFlankLogoB'),
+        document.getElementById('proFlankNameB'),
+        document.getElementById('proFlankListB'),
+        'B',
+        nameB,
+        logoBHtml,
+        teamB,
+        draft.picksB,
+        hud.playersB
+      );
+    }
+
     function renderMlbbGameplayHud(state, { nameA, nameB, logoAHtml, logoBHtml, maxPips, scoreA, scoreB, scoreboardShown, useCustom }) {
       const hud = state.ingameHud || {};
       const live = state.live || {};
@@ -988,6 +1104,7 @@
       }
 
       tickIngameClocks();
+      renderSideHeroFlanks(state, { nameA, nameB, logoAHtml, logoBHtml, teamA, teamB, scoreboardShown: scoreboardShown && !useCustom });
       return { isProMode, proSponsorShown };
     }
 

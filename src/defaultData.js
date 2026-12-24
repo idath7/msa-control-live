@@ -156,6 +156,12 @@ function createDefaultIngameHud() {
     activeColorPresetId: '',
     logoLayout: 'oversized', // 'oversized' (Logo besar naik samping Gold) | 'inline' (Klasik di dalam sayap)
     showDraftStrip: false, // Default OFF (sesuai MPL asli: Spectator MLBB sudah menampilkan bar 5v5 hero di sisi kiri/kanan)
+    sideHeroesEnabled: false, // Panel Hero 5v5 vertikal tepi kiri & kanan (sinkron dari Draft Pick + Roster)
+    sideHeroesMode: 'hero-only', // 'hero-only' | 'solid' | 'frame'
+    sideHeroesShowKda: false,
+    sideHeroesTopPx: 300,
+    playersA: Array.from({ length: 5 }, () => ({ level: 0, kills: 0, deaths: 0, assists: 0 })),
+    playersB: Array.from({ length: 5 }, () => ({ level: 0, kills: 0, deaths: 0, assists: 0 })),
     showGoldDiffBar: true,
     showObjectiveTimers: true,
     showEventPopups: true,
