@@ -356,12 +356,12 @@ function applyIngameTelemetry(state, body = {}) {
   const rawGoldA = body.goldA !== undefined ? body.goldA : body.goldAK !== undefined ? Math.round(Number(body.goldAK) * 1000) : undefined;
   const rawGoldB = body.goldB !== undefined ? body.goldB : body.goldBK !== undefined ? Math.round(Number(body.goldBK) * 1000) : undefined;
 
-  applyNumeric('killsA', body.killsA, 0, 200, 6, 2);
-  applyNumeric('killsB', body.killsB, 0, 200, 6, 2);
-  applyNumeric('goldA', rawGoldA, 0, 250000, 12000, 5000);
-  applyNumeric('goldB', rawGoldB, 0, 250000, 12000, 5000);
-  applyNumeric('turretsA', body.turretsA, 0, 9, 2, 1);
-  applyNumeric('turretsB', body.turretsB, 0, 9, 2, 1);
+  applyNumeric('killsA', body.killsA, 0, 200, 5, 0);
+  applyNumeric('killsB', body.killsB, 0, 200, 5, 0);
+  applyNumeric('goldA', rawGoldA, 0, 250000, 12000, 0);
+  applyNumeric('goldB', rawGoldB, 0, 250000, 12000, 0);
+  applyNumeric('turretsA', body.turretsA, 0, 9, 2, 0);
+  applyNumeric('turretsB', body.turretsB, 0, 9, 2, 0);
   applyNumeric('turtlesA', body.turtlesA, 0, 10, 1, 0);
   applyNumeric('turtlesB', body.turtlesB, 0, 10, 1, 0);
   applyNumeric('lordsA', body.lordsA, 0, 15, 1, 0);
@@ -371,8 +371,9 @@ function applyIngameTelemetry(state, body = {}) {
     const nextSec = clampInt(body.gameTimeSec, 0, 5400, null);
     if (nextSec !== null) {
       const curSec = getLiveElapsedSec(hud);
+      const ocrBackwards = isOcr && curSec > 0 && nextSec < curSec;
       const ocrOutlier = isOcr && curSec > 10 && Math.abs(nextSec - curSec) > 45;
-      if (ocrOutlier) {
+      if (ocrBackwards || ocrOutlier) {
         rejectedFields.push('gameTimeSec');
       } else {
         hud.matchClock.elapsedSec = nextSec;

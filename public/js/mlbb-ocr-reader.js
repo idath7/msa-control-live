@@ -8,66 +8,76 @@
 // - Multi-font + bold + italic-sheared template library with soft-IoU matching
 // - Touching-digit vertical valley splitter + tolerant '.' & ':' detection
 // - Per-field live B&W diagnostic mask thumbnail + clear failure reason
-// - 2-frame stability filter + force push + resettable sync cache
+// - 3-frame stability filter + monotonic anti-drop guard + resettable sync cache
 // =========================================================
 
 export const OCR_FIELD_DEFS = [
-  { key: 'killsA', label: 'Kills Blue', color: '#38bdf8', kind: 'int', max: 200 },
-  { key: 'killsB', label: 'Kills Red', color: '#f43f5e', kind: 'int', max: 200 },
-  { key: 'goldA', label: 'Gold Blue', color: '#facc15', kind: 'gold', max: 250000 },
-  { key: 'goldB', label: 'Gold Red', color: '#fb923c', kind: 'gold', max: 250000 },
+  { key: 'lordsA', label: 'Lord Blue', color: '#fbbf24', kind: 'int', max: 15 },
   { key: 'turretsA', label: 'Turret Blue', color: '#2dd4bf', kind: 'int', max: 9 },
+  { key: 'goldA', label: 'Gold Blue', color: '#facc15', kind: 'gold', max: 250000 },
+  { key: 'killsA', label: 'Kills Blue', color: '#38bdf8', kind: 'int', max: 200 },
+  { key: 'clock', label: 'Timer Match', color: '#c084fc', kind: 'clock', max: 5400 },
+  { key: 'killsB', label: 'Kills Red', color: '#f43f5e', kind: 'int', max: 200 },
+  { key: 'goldB', label: 'Gold Red', color: '#fb923c', kind: 'gold', max: 250000 },
   { key: 'turretsB', label: 'Turret Red', color: '#f472b6', kind: 'int', max: 9 },
-  { key: 'clock', label: 'Timer Match', color: '#c084fc', kind: 'clock', max: 5400 }
+  { key: 'lordsB', label: 'Lord Red', color: '#a3e635', kind: 'int', max: 15 }
 ];
 
 export const OCR_PRESETS = {
   'mlbb-16-9': {
-    label: 'MLBB Spectator 16:9 (1080p / Capture Card / Emulator)',
+    label: 'MLBB Spectator 16:9 (Replay / In-Game Asli 1080p)',
     regions: {
-      killsA: { x: 0.445, y: 0.012, w: 0.036, h: 0.038 },
-      killsB: { x: 0.519, y: 0.012, w: 0.036, h: 0.038 },
-      goldA: { x: 0.375, y: 0.015, w: 0.056, h: 0.032 },
-      goldB: { x: 0.569, y: 0.015, w: 0.056, h: 0.032 },
-      turretsA: { x: 0.338, y: 0.015, w: 0.028, h: 0.032 },
-      turretsB: { x: 0.634, y: 0.015, w: 0.028, h: 0.032 },
-      clock: { x: 0.478, y: 0.048, w: 0.044, h: 0.026 }
+      lordsA: { x: 0.303, y: 0.011, w: 0.016, h: 0.032 },
+      turretsA: { x: 0.347, y: 0.011, w: 0.013, h: 0.032 },
+      goldA: { x: 0.388, y: 0.011, w: 0.040, h: 0.032 },
+      killsA: { x: 0.436, y: 0.011, w: 0.032, h: 0.032 },
+      clock: { x: 0.480, y: 0.011, w: 0.042, h: 0.032 },
+      killsB: { x: 0.530, y: 0.011, w: 0.032, h: 0.032 },
+      goldB: { x: 0.591, y: 0.011, w: 0.042, h: 0.032 },
+      turretsB: { x: 0.653, y: 0.011, w: 0.014, h: 0.032 },
+      lordsB: { x: 0.695, y: 0.011, w: 0.015, h: 0.032 }
     }
   },
   'wec-broadcast-16-9': {
     label: 'Broadcast MPL / WEC26 16:9 (Overlay Siaran)',
     regions: {
-      killsA: { x: 0.382, y: 0.05, w: 0.026, h: 0.044 },
-      killsB: { x: 0.592, y: 0.05, w: 0.026, h: 0.044 },
-      goldA: { x: 0.213, y: 0.012, w: 0.035, h: 0.022 },
-      goldB: { x: 0.754, y: 0.012, w: 0.035, h: 0.022 },
+      lordsA: { x: 0.368, y: 0.012, w: 0.010, h: 0.022 },
       turretsA: { x: 0.404, y: 0.012, w: 0.009, h: 0.022 },
+      goldA: { x: 0.213, y: 0.012, w: 0.035, h: 0.022 },
+      killsA: { x: 0.382, y: 0.050, w: 0.026, h: 0.044 },
+      clock: { x: 0.480, y: 0.106, w: 0.040, h: 0.024 },
+      killsB: { x: 0.592, y: 0.050, w: 0.026, h: 0.044 },
+      goldB: { x: 0.754, y: 0.012, w: 0.035, h: 0.022 },
       turretsB: { x: 0.588, y: 0.012, w: 0.009, h: 0.022 },
-      clock: { x: 0.48, y: 0.106, w: 0.04, h: 0.024 }
+      lordsB: { x: 0.624, y: 0.012, w: 0.010, h: 0.022 }
     }
   },
   'mlbb-20-9': {
     label: 'HP Layar Lebar 20:9 (scrcpy / USB Mirroring)',
     regions: {
-      killsA: { x: 0.452, y: 0.014, w: 0.032, h: 0.04 },
-      killsB: { x: 0.516, y: 0.014, w: 0.032, h: 0.04 },
-      goldA: { x: 0.39, y: 0.017, w: 0.05, h: 0.034 },
-      goldB: { x: 0.56, y: 0.017, w: 0.05, h: 0.034 },
-      turretsA: { x: 0.356, y: 0.017, w: 0.025, h: 0.034 },
-      turretsB: { x: 0.619, y: 0.017, w: 0.025, h: 0.034 },
-      clock: { x: 0.481, y: 0.052, w: 0.038, h: 0.028 }
+      lordsA: { x: 0.340, y: 0.011, w: 0.015, h: 0.028 },
+      turretsA: { x: 0.372, y: 0.011, w: 0.015, h: 0.028 },
+      goldA: { x: 0.404, y: 0.011, w: 0.036, h: 0.028 },
+      killsA: { x: 0.448, y: 0.010, w: 0.028, h: 0.030 },
+      clock: { x: 0.483, y: 0.011, w: 0.034, h: 0.028 },
+      killsB: { x: 0.524, y: 0.010, w: 0.028, h: 0.030 },
+      goldB: { x: 0.560, y: 0.011, w: 0.036, h: 0.028 },
+      turretsB: { x: 0.613, y: 0.011, w: 0.015, h: 0.028 },
+      lordsB: { x: 0.645, y: 0.011, w: 0.015, h: 0.028 }
     }
   },
   'mlbb-tablet': {
     label: 'Tablet / iPad 4:3 (Capture Fit 16:9)',
     regions: {
-      killsA: { x: 0.436, y: 0.012, w: 0.042, h: 0.038 },
-      killsB: { x: 0.522, y: 0.012, w: 0.042, h: 0.038 },
-      goldA: { x: 0.356, y: 0.015, w: 0.064, h: 0.032 },
-      goldB: { x: 0.58, y: 0.015, w: 0.064, h: 0.032 },
-      turretsA: { x: 0.314, y: 0.015, w: 0.032, h: 0.032 },
-      turretsB: { x: 0.654, y: 0.015, w: 0.032, h: 0.032 },
-      clock: { x: 0.474, y: 0.046, w: 0.052, h: 0.026 }
+      lordsA: { x: 0.258, y: 0.010, w: 0.018, h: 0.026 },
+      turretsA: { x: 0.308, y: 0.010, w: 0.018, h: 0.026 },
+      goldA: { x: 0.358, y: 0.010, w: 0.048, h: 0.026 },
+      killsA: { x: 0.422, y: 0.009, w: 0.038, h: 0.028 },
+      clock: { x: 0.476, y: 0.010, w: 0.048, h: 0.026 },
+      killsB: { x: 0.540, y: 0.009, w: 0.038, h: 0.028 },
+      goldB: { x: 0.594, y: 0.010, w: 0.048, h: 0.026 },
+      turretsB: { x: 0.674, y: 0.010, w: 0.018, h: 0.026 },
+      lordsB: { x: 0.724, y: 0.010, w: 0.018, h: 0.026 }
     }
   }
 };
@@ -99,7 +109,7 @@ function dilate1(vec, w, h) {
 }
 
 function buildDigitTemplates() {
-  const chars = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'K'];
+  const chars = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'K', 'k'];
   const fontSpecs = [
     '900 40px "Arial", "Helvetica", sans-serif',
     '700 40px "Segoe UI", "Roboto", "Arial", sans-serif',
@@ -322,9 +332,28 @@ function buildBinaryThumb(bin, w, h, outCanvas) {
 }
 
 function extractBinary(rgba, w, h, { polarity = 'light', thresholdBias = 0 } = {}) {
+  // Sample border RGB to compute adaptive background color (so cyan '30' & coral-red '36' pop cleanly!)
+  let br = 0;
+  let bg = 0;
+  let bb = 0;
+  let bCnt = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (y <= 1 || y >= h - 2 || x <= 1 || x >= w - 2) {
+        const p = (y * w + x) * 4;
+        br += rgba[p];
+        bg += rgba[p + 1];
+        bb += rgba[p + 2];
+        bCnt++;
+      }
+    }
+  }
+  const bgR = bCnt > 0 ? br / bCnt : 20;
+  const bgG = bCnt > 0 ? bg / bCnt : 20;
+  const bgB = bCnt > 0 ? bb / bCnt : 20;
+  const bgLum = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
+
   const gray = new Uint8Array(w * h);
-  let borderSum = 0;
-  let borderCnt = 0;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
@@ -334,24 +363,17 @@ function extractBinary(rgba, w, h, { polarity = 'light', thresholdBias = 0 } = {
       const b = rgba[p + 2];
       const lum = 0.299 * r + 0.587 * g + 0.114 * b;
       const maxCh = Math.max(r, g, b);
-      const minCh = Math.min(r, g, b);
-      const sat = maxCh - minCh;
-      // Boost clean white/silver & warm gold HUD digits while suppressing saturated red/blue bars
-      const isGold = r > 175 && g > 140 && b < 155;
-      const score = isGold ? lum * 1.12 : lum - sat * 0.36;
-      const v = Math.max(0, Math.min(255, Math.round(score)));
-      gray[i] = v;
-      if (y === 0 || y === h - 1 || x === 0 || x === w - 1) {
-        borderSum += v;
-        borderCnt++;
-      }
+      // Combine luminance & RGB distance from border background — preserves white, gold, cyan (Blue kills) & coral-red (Red kills)!
+      const dist = Math.hypot(r - bgR, g - bgG, b - bgB) * 0.72;
+      const brightScore = Math.max(lum, maxCh * 0.92);
+      const v = lum >= bgLum - 16 ? Math.min(255, Math.round(brightScore * 0.55 + dist * 0.68)) : Math.round(lum * 0.45);
+      gray[i] = Math.max(0, Math.min(255, v));
     }
   }
 
   let effectivePolarity = polarity;
   if (polarity === 'auto') {
-    const borderMean = borderCnt > 0 ? borderSum / borderCnt : 0;
-    effectivePolarity = borderMean > 135 ? 'dark' : 'light';
+    effectivePolarity = bgLum > 140 ? 'dark' : 'light';
   }
 
   const base = effectivePolarity === 'dark'
@@ -408,7 +430,7 @@ function extractBinary(rgba, w, h, { polarity = 'light', thresholdBias = 0 } = {
   return { bin: clean, thresh, flat: false, fgRatio: fg / (w * h) };
 }
 
-function readRoiCanvas(cropCanvas, thumbCanvas, kind, templates, opts) {
+function readRoiCanvas(cropCanvas, thumbCanvas, kind, templates, opts, maxVal) {
   const w = cropCanvas.width;
   const h = cropCanvas.height;
   const ctx = cropCanvas.getContext('2d', { willReadFrequently: true });
@@ -493,7 +515,7 @@ function readRoiCanvas(cropCanvas, thumbCanvas, kind, templates, opts) {
 
   const allowed =
     kind === 'gold'
-      ? new Set(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'K'])
+      ? new Set(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'K', 'k'])
       : new Set(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
 
   let out = '';
@@ -529,18 +551,18 @@ function readRoiCanvas(cropCanvas, thumbCanvas, kind, templates, opts) {
     const dil = dilate1(vec, TMPL_W, TMPL_H);
     const matched = matchGlyph(vec, dil, b.w / b.h, templates, allowed);
     if (matched.score >= 0.32 && matched.ch) {
-      out += matched.ch;
+      out += matched.ch === 'k' ? 'K' : matched.ch;
       confSum += matched.score;
       confCount++;
     }
   }
 
   const confidence = confCount > 0 ? Math.min(1, confSum / confCount) : 0;
-  const parsed = parseFieldText(out, kind, confidence);
+  const parsed = parseFieldText(out, kind, confidence, maxVal);
   return { ...parsed, previewUrl };
 }
 
-function parseFieldText(rawText, kind, confidence) {
+function parseFieldText(rawText, kind, confidence, maxVal) {
   const clean = String(rawText || '').trim();
   if (!clean) {
     return { text: '', value: null, confidence, reason: 'Karakter tidak terbaca' };
@@ -554,16 +576,31 @@ function parseFieldText(rawText, kind, confidence) {
     if (!digits || digits.length > 3) {
       return { text: clean, value: null, confidence, reason: 'Format angka salah' };
     }
-    return { text: digits, value: Number(digits), confidence, reason: 'OK' };
+    const val = Number(digits);
+    if (Number.isFinite(maxVal) && val > maxVal) {
+      return { text: digits, value: null, confidence, reason: `Melebihi batas (${maxVal})` };
+    }
+    return { text: digits, value: val, confidence, reason: 'OK' };
   }
 
   if (kind === 'gold') {
-    const m = clean.match(/(\d{1,3})(?:\.(\d))?K?/i);
+    const decM = clean.match(/(\d{1,3})\.(\d)K?/i);
+    const intM = !decM ? clean.match(/^(\d{1,3})(K)?$/i) : null;
+    const m = decM || intM;
     if (m) {
       const whole = Number(m[1]);
-      const dec = m[2] !== undefined ? Number(m[2]) : null;
+      const dec = decM ? Number(decM[2]) : null;
       const hasK = clean.toUpperCase().includes('K') || dec !== null;
       const val = hasK ? Math.round((whole + (dec || 0) / 10) * 1000) : whole;
+      const cap = Number.isFinite(maxVal) ? maxVal : 250000;
+      if (val > cap) {
+        return {
+          text: hasK ? `${whole}.${dec ?? 0}K` : String(val),
+          value: null,
+          confidence,
+          reason: `Gold tidak wajar (>${Math.round(cap / 1000)}K)`
+        };
+      }
       return { text: hasK ? `${whole}.${dec ?? 0}K` : String(val), value: val, confidence, reason: 'OK' };
     }
     return { text: clean, value: null, confidence, reason: 'Format gold salah' };
@@ -918,10 +955,17 @@ export class MlbbSpectatorOcrController {
       this.cropCtx.imageSmoothingQuality = 'high';
       this.cropCtx.drawImage(srcEl, sx, sy, sw, sh, 0, 0, this.cropCanvas.width, this.cropCanvas.height);
 
-      const res = readRoiCanvas(this.cropCanvas, this.thumbCanvas, def.kind, this.templates, {
-        polarity: this.polarity,
-        thresholdBias: this.thresholdBias
-      });
+      const res = readRoiCanvas(
+        this.cropCanvas,
+        this.thumbCanvas,
+        def.kind,
+        this.templates,
+        {
+          polarity: this.polarity,
+          thresholdBias: this.thresholdBias
+        },
+        def.max
+      );
       readings[def.key] = res;
 
       if (res.value !== null && res.value >= 0 && res.value <= def.max) {
@@ -932,13 +976,19 @@ export class MlbbSpectatorOcrController {
             hasUpdates = true;
           }
         } else {
+          // Enforce monotonic non-decreasing values during live OCR so scores/gold/turrets/clock never drop backward!
+          const prevSent = this.lastSentValues[def.key];
+          if (prevSent !== undefined && res.value < prevSent) {
+            continue;
+          }
           const buf = this.stabilityBuffer[def.key];
           if (buf && buf.val === res.value) {
             buf.streak += 1;
           } else {
             this.stabilityBuffer[def.key] = { val: res.value, streak: 1 };
           }
-          if (this.stabilityBuffer[def.key].streak >= 2 && this.lastSentValues[def.key] !== res.value) {
+          // Require 3 identical consecutive frames (~1.9s) before auto-syncing live stream/video
+          if (this.stabilityBuffer[def.key].streak >= 3 && prevSent !== res.value) {
             const apiField = def.key === 'clock' ? 'gameTimeSec' : def.key;
             verifiedPayload[apiField] = res.value;
             this.lastSentValues[def.key] = res.value;

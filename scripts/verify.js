@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261224-ocr2');
+    assert.strictEqual(healthInfo.serverVersion, '20261224-ocr3');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261224-ocr2');
+    assert.strictEqual(initState.serverVersion, '20261224-ocr3');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -773,10 +773,23 @@ async function main() {
     r = await patchHud({ ocrRegions: { turretsA: { x: 0.398, y: 0.012, w: 0.012, h: 0.02 } } });
     assert.strictEqual(r.status, 200);
     assert.ok(r.data.ingameHud.ocrRegions.turretsA.w <= 0.013, 'Tight turret ROI width should not be over-clamped');
-    r = await postHud('/api/ingame-hud/telemetry', { source: 'browser-ocr', killsA: 14, gameTimeSec: 487, forceSync: true });
+    r = await postHud('/api/ingame-hud/telemetry', { source: 'browser-ocr', killsA: 14, goldA: 50000, turretsA: 5, gameTimeSec: 487, forceSync: true });
     assert.strictEqual(r.status, 200);
     assert.strictEqual(r.data.ingameHud.stats.killsA, 14);
+    assert.strictEqual(r.data.ingameHud.stats.goldA, 50000);
+    assert.strictEqual(r.data.ingameHud.stats.turretsA, 5);
     assert.strictEqual(r.data.ingameHud.matchClock.elapsedSec, 487);
+    // Live OCR (without forceSync) MUST strictly reject backward drops in kills, gold, turrets & clock
+    r = await postHud('/api/ingame-hud/telemetry', { source: 'browser-ocr', killsA: 12, goldA: 42000, turretsA: 4, gameTimeSec: 450 });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.ingameHud.stats.killsA, 14, 'OCR must never decrease kills');
+    assert.strictEqual(r.data.ingameHud.stats.goldA, 50000, 'OCR must never decrease gold');
+    assert.strictEqual(r.data.ingameHud.stats.turretsA, 5, 'OCR must never decrease turrets');
+    assert.strictEqual(r.data.ingameHud.matchClock.elapsedSec, 487, 'OCR must never move match clock backward');
+    assert.ok(r.data.telemetryMeta.rejectedFields.includes('killsA'));
+    assert.ok(r.data.telemetryMeta.rejectedFields.includes('gameTimeSec'));
+    // Reset stats before the next first-blood test
+    await postHud('/api/ingame-hud/reset', {});
 
     // Pro HUD Saved Color Presets CRUD (Save, Duplicate Guard, Rename/Overwrite, Apply, Delete)
     const postPreset = async (url, payload = {}) => {
