@@ -16,9 +16,9 @@ import {
   initIndonesianDateTimePickers,
   syncDateTimePickers
 } from '/js/ui-widgets.js?v=20261223-idsched1';
-import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261224-ocr5';
+import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261224-ocr6';
 
-const EXPECTED_SERVER_VERSION = '20261224-ocr5';
+const EXPECTED_SERVER_VERSION = '20261224-ocr6';
 
 // Per-PC customizable keyboard shortcuts (saved in localStorage so LAN operators don't collide)
 const SHORTCUT_STORAGE_KEY = 'msa_obs_shortcuts_v1';
@@ -394,6 +394,7 @@ let draftSwapSource = null; // { side: 'A'|'B', index: 0..4 }
 let draftReviseTarget = null; // { side: 'A'|'B', type: 'pick'|'ban', index: 0..4 }
 let lastDraftHeroGridKey = '';
 let ocrController = null;
+let ocrLocalEditLockUntil = 0;
 
 const SLOT_DEFS = [
   { key: 'teamALogo', label: 'Logo Kiri', type: 'logo' },
@@ -1580,7 +1581,7 @@ function renderIngameHudTab() {
   setInputSafe('hudShowGoldDiffBar', hud.showGoldDiffBar !== false);
   setInputSafe('hudShowObjectiveTimers', hud.showObjectiveTimers !== false);
   setInputSafe('hudShowEventPopups', hud.showEventPopups !== false);
-  setInputSafe('hudAutoDetectEvents', hud.autoDetectEvents !== false);
+  setInputSafe('hudAutoDetectEvents', Boolean(hud.autoDetectEvents));
   setInputSafe('hudTelemetryApiKey', hud.telemetryApiKey || '');
 
   // Source badge
@@ -1641,8 +1642,8 @@ function renderIngameHudTab() {
     webhookEl.textContent = `${getActiveLanUrl()}/api/ingame-hud/telemetry`;
   }
 
-  // Sync saved OCR regions to controller (if not actively dragging)
-  if (ocrController && !ocrController.dragState && hud.ocrRegions) {
+  // Sync saved OCR regions to controller (skip while dragging OR right after local edit/reset so stale SSE never snaps boxes back!)
+  if (ocrController && !ocrController.dragState && Date.now() >= ocrLocalEditLockUntil && hud.ocrRegions) {
     ocrController.setRegions(hud.ocrRegions);
   }
 }
@@ -4743,10 +4744,36 @@ function bindEvents() {
     };
   }
 
+  const ocrCanvasWrap = document.getElementById('ocrCanvasWrap');
+  const ocrSelFieldSelect = document.getElementById('ocrSelFieldSelect');
+  const ocrBoxX = document.getElementById('ocrBoxX');
+  const ocrBoxY = document.getElementById('ocrBoxY');
+  const ocrBoxW = document.getElementById('ocrBoxW');
+  const ocrBoxH = document.getElementById('ocrBoxH');
+  const btnOcrZoomTop = document.getElementById('btnOcrZoomTop');
+  const btnOcrZoomFull = document.getElementById('btnOcrZoomFull');
+  const syncOcrFineTuneInputs = (key, r) => {
+    if (!r || !ocrController) return;
+    const ref = ocrController.getRefSize();
+    if (ocrSelFieldSelect && ocrSelFieldSelect.value !== key) {
+      ocrSelFieldSelect.value = key;
+    }
+    if (ocrBoxX && document.activeElement !== ocrBoxX) ocrBoxX.value = String(Math.round(r.x * ref.w));
+    if (ocrBoxY && document.activeElement !== ocrBoxY) ocrBoxY.value = String(Math.round(r.y * ref.h));
+    if (ocrBoxW && document.activeElement !== ocrBoxW) ocrBoxW.value = String(Math.round(r.w * ref.w));
+    if (ocrBoxH && document.activeElement !== ocrBoxH) ocrBoxH.value = String(Math.round(r.h * ref.h));
+  };
+
   ocrController = new MlbbSpectatorOcrController({
     canvasEl: ocrCanvas,
-    onRegionsChanged: (regions) => {
-      api('/api/ingame-hud', 'PATCH', { ocrRegions: regions }).catch(() => {});
+    onSelectionChanged: syncOcrFineTuneInputs,
+    onRegionsChanged: async (regions) => {
+      ocrLocalEditLockUntil = Date.now() + 2500;
+      try {
+        await api('/api/ingame-hud', 'PATCH', { ocrRegions: regions });
+      } catch (err) {
+        toast(`Gagal menyimpan kotak ROI: ${err?.message || 'error'}`, true);
+      }
     },
     onReading: (readings) => {
       if (!ocrReadingsGrid) return;
@@ -4803,6 +4830,62 @@ function bindEvents() {
     }
   });
   ocrController.drawPreview();
+  syncOcrFineTuneInputs(ocrController.selectedKey, ocrController.regions[ocrController.selectedKey]);
+
+  const setZoomUi = (mode) => {
+    ocrController.setZoomMode(mode);
+    const zoomed = mode !== 'full';
+    if (ocrCanvasWrap) ocrCanvasWrap.classList.toggle('is-zoomed', zoomed);
+    if (btnOcrZoomTop) btnOcrZoomTop.classList.toggle('btn-primary', zoomed);
+    if (btnOcrZoomFull) btnOcrZoomFull.classList.toggle('btn-primary', !zoomed);
+  };
+  if (btnOcrZoomTop) btnOcrZoomTop.onclick = () => setZoomUi('top-bar');
+  if (btnOcrZoomFull) btnOcrZoomFull.onclick = () => setZoomUi('full');
+  if (ocrSelFieldSelect) {
+    ocrSelFieldSelect.addEventListener('change', (e) => {
+      ocrController.selectRegion(e.target.value);
+    });
+  }
+  const applyFineTuneInput = () => {
+    const key = ocrSelFieldSelect?.value || ocrController.selectedKey;
+    ocrLocalEditLockUntil = Date.now() + 2500;
+    ocrController.setRegionBoxPx(
+      key,
+      {
+        x: Number(ocrBoxX?.value),
+        y: Number(ocrBoxY?.value),
+        w: Number(ocrBoxW?.value),
+        h: Number(ocrBoxH?.value)
+      },
+      true
+    );
+  };
+  [ocrBoxX, ocrBoxY, ocrBoxW, ocrBoxH].forEach((inp) => {
+    if (inp) inp.addEventListener('change', applyFineTuneInput);
+  });
+  if (ocrCanvas) {
+    ocrCanvas.tabIndex = 0;
+    ocrCanvas.addEventListener('keydown', (e) => {
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+      e.preventDefault();
+      const key = ocrController.selectedKey;
+      const r = ocrController.regions[key];
+      if (!r) return;
+      const ref = ocrController.getRefSize();
+      const step = e.shiftKey ? 5 : 1;
+      const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+      const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+      ocrLocalEditLockUntil = Date.now() + 2500;
+      ocrController.setRegionBoxPx(
+        key,
+        {
+          x: Math.round(r.x * ref.w) + dx,
+          y: Math.round(r.y * ref.h) + dy
+        },
+        true
+      );
+    });
+  }
 
   const populateOcrCameras = async () => {
     const devs = await ocrController.listVideoDevices();
@@ -4899,6 +4982,7 @@ function bindEvents() {
   const applySelectedOcrPreset = async (presetKey) => {
     const preset = OCR_PRESETS[presetKey];
     if (!preset) return;
+    ocrLocalEditLockUntil = Date.now() + 2500;
     ocrController.setRegions(preset.regions);
     await api('/api/ingame-hud', 'PATCH', { ocrRegions: preset.regions });
     clearOcrDiagState();

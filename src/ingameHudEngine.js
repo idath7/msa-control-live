@@ -408,7 +408,7 @@ function applyIngameTelemetry(state, body = {}) {
   // Manual forceSync ("⚡ Kirim Sekarang") must update stats/clock silently without triggering popups or respawn timers!
   if (body.forceSync) {
     hud.lastGoldMilestone = calcGoldMilestoneKey().milestoneKey;
-  } else if (hud.autoDetectEvents !== false && hud.showEventPopups !== false && !hud.paused) {
+  } else if (hud.autoDetectEvents === true && hud.showEventPopups !== false && !hud.paused) {
     // 1. Lord Slain (only on +1 step so joining a replay mid-game never fires a false popup)
     if (hud.stats.lordsA === prev.lordsA + 1) {
       const title = resolveLordTierLabel(elapsedSec);

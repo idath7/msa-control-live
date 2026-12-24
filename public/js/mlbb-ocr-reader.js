@@ -634,10 +634,11 @@ function parseFieldText(rawText, kind, confidence, maxVal) {
 }
 
 export class MlbbSpectatorOcrController {
-  constructor({ canvasEl, onRegionsChanged, onReading, onTelemetryReady, onStatus }) {
+  constructor({ canvasEl, onRegionsChanged, onSelectionChanged, onReading, onTelemetryReady, onStatus }) {
     this.canvasEl = canvasEl;
     this.ctx = canvasEl?.getContext('2d', { willReadFrequently: true }) || null;
     this.onRegionsChanged = onRegionsChanged || (() => {});
+    this.onSelectionChanged = onSelectionChanged || (() => {});
     this.onReading = onReading || (() => {});
     this.onTelemetryReady = onTelemetryReady || (() => {});
     this.onStatus = onStatus || (() => {});
@@ -668,6 +669,8 @@ export class MlbbSpectatorOcrController {
     this.lastSentValues = {};
     this.hudDetected = null;
     this.nonHudStreak = 0;
+    this.zoomMode = 'top-bar'; // 'top-bar' (~5x zoomed HUD calibrator) | 'full' (16:9 full frame)
+    this.calibrateCooldownUntil = 0;
 
     this.rafId = 0;
     this.ocrTimer = null;
@@ -702,7 +705,76 @@ export class MlbbSpectatorOcrController {
     }
     this.regions = merged;
     this.drawPreview();
+    this.onSelectionChanged(this.selectedKey, this.regions[this.selectedKey]);
     if (this.mediaMode === 'image-file') this.runOcrPass();
+  }
+
+  getViewRect() {
+    if (this.zoomMode === 'top-bar') {
+      return { vx: 0.18, vy: 0, vw: 0.64, vh: 0.166 };
+    }
+    return { vx: 0, vy: 0, vw: 1, vh: 1 };
+  }
+
+  setZoomMode(mode) {
+    this.zoomMode = mode === 'full' ? 'full' : 'top-bar';
+    if (this.canvasEl) {
+      this.canvasEl.width = 960;
+      this.canvasEl.height = this.zoomMode === 'top-bar' ? 140 : 540;
+    }
+    this.drawPreview();
+  }
+
+  selectRegion(key) {
+    if (!this.regions[key]) return;
+    this.selectedKey = key;
+    this.drawPreview();
+    this.onSelectionChanged(key, this.regions[key]);
+  }
+
+  getRefSize() {
+    const { w, h } = this.getSourceSize();
+    return { w: w > 0 ? w : 1920, h: h > 0 ? h : 1080 };
+  }
+
+  roundRegions(regions) {
+    const out = {};
+    for (const def of OCR_FIELD_DEFS) {
+      const r = regions[def.key];
+      if (!r) continue;
+      const w = Math.max(0.008, Math.min(0.5, Number(r.w) || 0.02));
+      const h = Math.max(0.01, Math.min(0.3, Number(r.h) || 0.03));
+      out[def.key] = {
+        x: Math.round(Math.max(0, Math.min(1 - w, Number(r.x) || 0)) * 10000) / 10000,
+        y: Math.round(Math.max(0, Math.min(1 - h, Number(r.y) || 0)) * 10000) / 10000,
+        w: Math.round(w * 10000) / 10000,
+        h: Math.round(h * 10000) / 10000
+      };
+    }
+    return out;
+  }
+
+  setRegionBoxPx(key, { x, y, w, h }, commit = true) {
+    const cur = this.regions[key];
+    if (!cur) return;
+    const ref = this.getRefSize();
+    const nw = w !== undefined ? Math.max(0.008, Math.min(0.5, Number(w) / ref.w)) : cur.w;
+    const nh = h !== undefined ? Math.max(0.01, Math.min(0.3, Number(h) / ref.h)) : cur.h;
+    const nx = x !== undefined ? Math.max(0, Math.min(1 - nw, Number(x) / ref.w)) : Math.min(cur.x, 1 - nw);
+    const ny = y !== undefined ? Math.max(0, Math.min(1 - nh, Number(y) / ref.h)) : Math.min(cur.y, 1 - nh);
+    this.regions[key] = {
+      x: Math.round(nx * 10000) / 10000,
+      y: Math.round(ny * 10000) / 10000,
+      w: Math.round(nw * 10000) / 10000,
+      h: Math.round(nh * 10000) / 10000
+    };
+    this.selectedKey = key;
+    this.calibrateCooldownUntil = Date.now() + 1500;
+    this.stabilityBuffer = {};
+    this.drawPreview();
+    if (this.isActive()) this.runOcrPass();
+    this.onSelectionChanged(key, this.regions[key]);
+    if (commit) this.onRegionsChanged(this.roundRegions(this.regions));
   }
 
   setAutoSync(enabled) {
@@ -890,55 +962,63 @@ export class MlbbSpectatorOcrController {
     const cw = this.canvasEl.width;
     const ch = this.canvasEl.height;
     const ctx = this.ctx;
-    const { w: sw } = this.getSourceSize();
+    const v = this.getViewRect();
+    const { w: sw, h: sh } = this.getSourceSize();
 
     ctx.clearRect(0, 0, cw, ch);
-    if (this.isActive() && sw > 0) {
-      ctx.drawImage(this.getSourceElement(), 0, 0, cw, ch);
+    if (this.isActive() && sw > 0 && sh > 0) {
+      ctx.drawImage(this.getSourceElement(), v.vx * sw, v.vy * sh, v.vw * sw, v.vh * sh, 0, 0, cw, ch);
     } else {
       ctx.fillStyle = '#090612';
       ctx.fillRect(0, 0, cw, ch);
       ctx.fillStyle = 'rgba(255,255,255,0.58)';
-      ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
+      ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('Hubungkan OBS Virtual Cam / Layar Spectator MLBB / Tes Gambar untuk kalibrasi kotak OCR', cw / 2, ch / 2);
     }
 
-    for (const def of OCR_FIELD_DEFS) {
+    OCR_FIELD_DEFS.forEach((def, idx) => {
       const r = this.regions[def.key];
-      if (!r) continue;
-      const rx = r.x * cw;
-      const ry = r.y * ch;
-      const rw = r.w * cw;
-      const rh = r.h * ch;
+      if (!r) return;
+      const rx = ((r.x - v.vx) / v.vw) * cw;
+      const ry = ((r.y - v.vy) / v.vh) * ch;
+      const rw = (r.w / v.vw) * cw;
+      const rh = (r.h / v.vh) * ch;
       const isSel = def.key === this.selectedKey;
 
       ctx.save();
-      ctx.strokeStyle = def.color;
-      ctx.lineWidth = isSel ? 2.4 : 1.6;
-      ctx.fillStyle = isSel ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.16)';
+      ctx.strokeStyle = isSel ? '#ffffff' : def.color;
+      ctx.lineWidth = isSel ? 2.6 : 1.7;
+      ctx.fillStyle = isSel ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.10)';
       ctx.fillRect(rx, ry, rw, rh);
       ctx.strokeRect(rx, ry, rw, rh);
+      if (isSel) {
+        ctx.strokeStyle = def.color;
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(rx + 1.5, ry + 1.5, Math.max(2, rw - 3), Math.max(2, rh - 3));
+      }
 
-      const handle = Math.min(7, Math.max(4, Math.min(rw, rh) * 0.35));
+      const handle = Math.min(8, Math.max(5, Math.min(rw, rh) * 0.35));
       ctx.fillStyle = def.color;
       ctx.fillRect(rx + rw - handle, ry + rh - handle, handle, handle);
 
       const reading = this.lastReadings[def.key];
       const valTag = reading?.value !== null && reading?.value !== undefined ? `: ${reading.text}` : '';
-      const label = `${def.label}${valTag}`;
-      ctx.font = '700 10.5px "Chakra Petch", sans-serif';
+      const label = `${def.label.replace(' Blue', ' B').replace(' Red', ' R').replace('Timer Match', 'Timer')}${valTag}`;
+      ctx.font = isSel ? '700 10.5px "Chakra Petch", sans-serif' : '600 9.5px "Chakra Petch", sans-serif';
       const tw = ctx.measureText(label).width + 8;
-      const tagY = ry > 18 ? ry - 16 : ry + rh + 2;
-      ctx.fillStyle = 'rgba(8, 5, 16, 0.9)';
-      ctx.fillRect(rx, tagY, tw, 15);
-      ctx.fillStyle = def.color;
+      // Stagger labels below boxes in zoom mode so neighboring tags never obscure digits or each other
+      const rowOff = this.zoomMode === 'top-bar' ? (idx % 2) * 18 : 0;
+      const tagY = this.zoomMode === 'top-bar' ? Math.min(ch - 15, ry + rh + 5 + rowOff) : ry > 18 ? ry - 16 : ry + rh + 2;
+      ctx.fillStyle = isSel ? def.color : 'rgba(8, 5, 16, 0.9)';
+      ctx.fillRect(rx, tagY, tw, 14);
+      ctx.fillStyle = isSel ? '#090612' : def.color;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillText(label, rx + 4, tagY + 2);
       ctx.restore();
-    }
+    });
   }
 
   runOcrPass() {
@@ -1007,8 +1087,11 @@ export class MlbbSpectatorOcrController {
 
     const verifiedPayload = {};
     let hasUpdates = false;
+    const isCalibrating = Boolean(this.dragState) || Date.now() < this.calibrateCooldownUntil;
     if (!isStaticImage) {
-      if (!frameLooksLikeHud) {
+      if (isCalibrating) {
+        this.stabilityBuffer = {};
+      } else if (!frameLooksLikeHud) {
         if (this.nonHudStreak >= 4) {
           this.stabilityBuffer = {};
         }
@@ -1058,7 +1141,7 @@ export class MlbbSpectatorOcrController {
     if (isStaticImage) this.drawPreview();
     if (prevHudDetected !== hudDetected) this.emitStatus();
 
-    if (this.autoSyncEnabled && !isStaticImage && frameLooksLikeHud && hasUpdates && Object.keys(verifiedPayload).length > 0) {
+    if (this.autoSyncEnabled && !isStaticImage && !isCalibrating && frameLooksLikeHud && hasUpdates && Object.keys(verifiedPayload).length > 0) {
       this.onTelemetryReady({ source: 'browser-ocr', ...verifiedPayload });
     }
   }
@@ -1091,22 +1174,26 @@ export class MlbbSpectatorOcrController {
 
     const toNorm = (evt) => {
       const rect = this.canvasEl.getBoundingClientRect();
+      const v = this.getViewRect();
+      const fx = Math.max(0, Math.min(1, (evt.clientX - rect.left) / rect.width));
+      const fy = Math.max(0, Math.min(1, (evt.clientY - rect.top) / rect.height));
       return {
-        nx: Math.max(0, Math.min(1, (evt.clientX - rect.left) / rect.width)),
-        ny: Math.max(0, Math.min(1, (evt.clientY - rect.top) / rect.height))
+        nx: Math.max(0, Math.min(1, v.vx + fx * v.vw)),
+        ny: Math.max(0, Math.min(1, v.vy + fy * v.vh))
       };
     };
 
     this.canvasEl.addEventListener('pointerdown', (e) => {
       const { nx, ny } = toNorm(e);
+      const v = this.getViewRect();
       for (let i = OCR_FIELD_DEFS.length - 1; i >= 0; i--) {
         const key = OCR_FIELD_DEFS[i].key;
         const r = this.regions[key];
         if (!r) continue;
         if (nx >= r.x && nx <= r.x + r.w && ny >= r.y && ny <= r.y + r.h) {
           this.selectedKey = key;
-          const rxPad = Math.min(0.015, Math.max(0.006, r.w * 0.35));
-          const ryPad = Math.min(0.022, Math.max(0.009, r.h * 0.35));
+          const rxPad = Math.min(0.012 * v.vw / 0.64, Math.max(0.004, r.w * 0.35));
+          const ryPad = Math.min(0.018 * v.vh / 0.166, Math.max(0.007, r.h * 0.35));
           const nearResize = nx >= r.x + r.w - rxPad && ny >= r.y + r.h - ryPad;
           this.dragState = {
             key,
@@ -1115,8 +1202,10 @@ export class MlbbSpectatorOcrController {
             startNy: ny,
             orig: { ...r }
           };
+          this.stabilityBuffer = {};
           this.canvasEl.setPointerCapture(e.pointerId);
           this.drawPreview();
+          this.onSelectionChanged(key, r);
           return;
         }
       }
@@ -1135,17 +1224,24 @@ export class MlbbSpectatorOcrController {
         r.x = Math.max(0, Math.min(1 - o.w, o.x + dx));
         r.y = Math.max(0, Math.min(1 - o.h, o.y + dy));
       } else {
-        r.w = Math.max(0.006, Math.min(1 - o.x, o.w + dx));
-        r.h = Math.max(0.01, Math.min(1 - o.y, o.h + dy));
+        r.w = Math.max(0.008, Math.min(0.5, Math.min(1 - o.x, o.w + dx)));
+        r.h = Math.max(0.01, Math.min(0.3, Math.min(1 - o.y, o.h + dy)));
       }
       this.drawPreview();
+      this.onSelectionChanged(this.dragState.key, r);
       if (this.mediaMode === 'image-file') this.runOcrPass();
     });
 
     const finishDrag = () => {
       if (!this.dragState) return;
+      const key = this.dragState.key;
       this.dragState = null;
-      this.onRegionsChanged(structuredClone(this.regions));
+      this.calibrateCooldownUntil = Date.now() + 1500;
+      this.stabilityBuffer = {};
+      const cleaned = this.roundRegions(this.regions);
+      this.regions = cleaned;
+      this.onSelectionChanged(key, cleaned[key]);
+      this.onRegionsChanged(cleaned);
       if (this.isActive()) this.runOcrPass();
     };
 

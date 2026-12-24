@@ -159,7 +159,7 @@ function createDefaultIngameHud() {
     showGoldDiffBar: true,
     showObjectiveTimers: true,
     showEventPopups: true,
-    autoDetectEvents: true,
+    autoDetectEvents: false, // Default OFF agar OCR/replay tidak memicu popup/timer respawn palsu secara tiba-tiba
     telemetryApiKey: '',
     telemetrySource: 'manual', // 'manual' | 'browser-ocr' | 'external-api'
     lastTelemetryAt: 0,

@@ -101,9 +101,10 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261224-ocr5');
+    assert.strictEqual(healthInfo.serverVersion, '20261224-ocr6');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261224-ocr5');
+    assert.strictEqual(initState.serverVersion, '20261224-ocr6');
+    assert.strictEqual(initState.ingameHud.autoDetectEvents, false, 'autoDetectEvents must default to false to prevent surprise popups');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -860,6 +861,19 @@ async function main() {
     // External API call without key must return 401
     r = await postHud('/api/ingame-hud/telemetry', { source: 'external-api', killsA: 1 });
     assert.strictEqual(r.status, 401, 'External telemetry without valid X-HUD-API-Key must fail 401');
+
+    // With default autoDetectEvents=false, even normal telemetry must NOT fire surprise popups
+    r = await postHud(
+      '/api/ingame-hud/telemetry',
+      { source: 'external-api', lordsA: 1, killsA: 0 },
+      { 'X-HUD-API-Key': 'hud_secret_123' }
+    );
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.ingameHud.activePopup.visible, false, 'Default autoDetectEvents=false must not pop Lord Slain');
+    await postHud('/api/ingame-hud/reset', {});
+
+    // Explicitly enable autoDetectEvents=true to verify auto-detection still works when opted in
+    await patchHud({ autoDetectEvents: true });
 
     // Valid key: 0 -> 1 kill triggers FIRST BLOOD auto-event
     r = await postHud(
