@@ -267,7 +267,7 @@ class StateStore {
       activeProfile,
       modeCounts,
       serverTime: Date.now(),
-      serverVersion: '20261224-ocr3'
+      serverVersion: '20261224-ocr4'
     };
   }
 

@@ -327,13 +327,17 @@ function applyIngameTelemetry(state, body = {}) {
   const prev = { ...hud.stats };
   const rejectedFields = [];
 
-  const applyNumeric = (field, rawVal, min, max, maxOcrJumpUp, maxOcrDropDown) => {
+  const applyNumeric = (field, rawVal, min, max, maxOcrJumpUp, maxOcrDropDown, maxOcrFromZero = null) => {
     if (rawVal === undefined || rawVal === null || rawVal === '') return;
     const next = clampInt(rawVal, min, max, null);
     if (next === null) return;
     const cur = Number(hud.stats[field]) || 0;
-    if (isOcr && cur > 0) {
-      if (next - cur > maxOcrJumpUp || cur - next > maxOcrDropDown) {
+    if (isOcr) {
+      if (cur > 0 && (next - cur > maxOcrJumpUp || cur - next > maxOcrDropDown)) {
+        rejectedFields.push(field);
+        return;
+      }
+      if (cur === 0 && maxOcrFromZero !== null && next > maxOcrFromZero) {
         rejectedFields.push(field);
         return;
       }
@@ -362,10 +366,10 @@ function applyIngameTelemetry(state, body = {}) {
   applyNumeric('goldB', rawGoldB, 0, 250000, 12000, 0);
   applyNumeric('turretsA', body.turretsA, 0, 9, 2, 0);
   applyNumeric('turretsB', body.turretsB, 0, 9, 2, 0);
-  applyNumeric('turtlesA', body.turtlesA, 0, 10, 1, 0);
-  applyNumeric('turtlesB', body.turtlesB, 0, 10, 1, 0);
-  applyNumeric('lordsA', body.lordsA, 0, 15, 1, 0);
-  applyNumeric('lordsB', body.lordsB, 0, 15, 1, 0);
+  applyNumeric('turtlesA', body.turtlesA, 0, 10, 1, 0, 2);
+  applyNumeric('turtlesB', body.turtlesB, 0, 10, 1, 0, 2);
+  applyNumeric('lordsA', body.lordsA, 0, 15, 1, 0, 2);
+  applyNumeric('lordsB', body.lordsB, 0, 15, 1, 0, 2);
 
   if (body.gameTimeSec !== undefined && body.gameTimeSec !== null && body.gameTimeSec !== '') {
     const nextSec = clampInt(body.gameTimeSec, 0, 5400, null);

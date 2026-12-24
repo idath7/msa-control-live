@@ -16,9 +16,9 @@ import {
   initIndonesianDateTimePickers,
   syncDateTimePickers
 } from '/js/ui-widgets.js?v=20261223-idsched1';
-import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261224-ocr3e';
+import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261224-ocr4';
 
-const EXPECTED_SERVER_VERSION = '20261224-ocr3';
+const EXPECTED_SERVER_VERSION = '20261224-ocr4';
 
 // Per-PC customizable keyboard shortcuts (saved in localStorage so LAN operators don't collide)
 const SHORTCUT_STORAGE_KEY = 'msa_obs_shortcuts_v1';
@@ -4790,9 +4790,15 @@ function bindEvents() {
     },
     onStatus: (info) => {
       if (ocrStatusBadge) {
-        ocrStatusBadge.textContent = info.connected
-          ? `${info.autoSync ? '🟢 SYNC AKTIF' : '🟡 PREVIEW'} • ${info.sourceLabel}`
-          : 'Belum tersambung';
+        if (!info.connected) {
+          ocrStatusBadge.textContent = 'Belum tersambung';
+        } else if (info.hudDetected === false) {
+          ocrStatusBadge.textContent = `⏸ NON-GAME / LOBBY (Tidak Sinkron) • ${info.sourceLabel}`;
+        } else if (info.mediaMode === 'image-file') {
+          ocrStatusBadge.textContent = `🧪 TES GAMBAR (${info.hudDetected ? 'HUD OK' : 'NON-HUD'}) • ${info.sourceLabel}`;
+        } else {
+          ocrStatusBadge.textContent = `${info.autoSync ? '🟢 SYNC AKTIF' : '🟡 PREVIEW'} • ${info.sourceLabel}`;
+        }
       }
     }
   });

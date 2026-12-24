@@ -442,8 +442,8 @@ function readRoiCanvas(cropCanvas, thumbCanvas, kind, templates, opts, maxVal) {
   if (flat || fgRatio < 0.015) {
     return { text: '', value: null, confidence: 0, reason: 'Kosong / kontras kurang', previewUrl };
   }
-  if (fgRatio > 0.72) {
-    return { text: '', value: null, confidence: 0, reason: 'Terlalu terang (geser threshold +)', previewUrl };
+  if (fgRatio > 0.56) {
+    return { text: '', value: null, confidence: 0, reason: 'Terlalu terang / bukan angka HUD', previewUrl };
   }
 
   const colCounts = new Uint16Array(w);
@@ -546,11 +546,17 @@ function readRoiCanvas(cropCanvas, thumbCanvas, kind, templates, opts, maxVal) {
       }
     }
     if (b.h < medH * 0.46) continue;
+    // Reject flat horizontal stripes, stretched menu bars, and tiny noise specks that masquerade as digits
+    if (b.h < Math.max(8, h * 0.34)) continue;
+    const glyphAspect = b.w / b.h;
+    if (glyphAspect > 1.25) continue;
+    const boxFill = b.filled / (b.w * b.h);
+    if (boxFill > 0.9 && glyphAspect > 0.5) continue;
 
     const vec = resampleBinaryRegion(bin, w, b.x, b.y, b.w, b.h, 1, true);
     const dil = dilate1(vec, TMPL_W, TMPL_H);
-    const matched = matchGlyph(vec, dil, b.w / b.h, templates, allowed);
-    if (matched.score >= 0.32 && matched.ch) {
+    const matched = matchGlyph(vec, dil, glyphAspect, templates, allowed);
+    if (matched.score >= 0.5 && matched.ch) {
       out += matched.ch === 'k' ? 'K' : matched.ch;
       confSum += matched.score;
       confCount++;
@@ -567,8 +573,8 @@ function parseFieldText(rawText, kind, confidence, maxVal) {
   if (!clean) {
     return { text: '', value: null, confidence, reason: 'Karakter tidak terbaca' };
   }
-  if (confidence < 0.36) {
-    return { text: clean, value: null, confidence, reason: `Keyakinan rendah (${Math.round(confidence * 100)}%)` };
+  if (confidence < 0.62) {
+    return { text: '', value: null, confidence, reason: `Keyakinan rendah (${Math.round(confidence * 100)}%)` };
   }
 
   if (kind === 'int') {
@@ -584,13 +590,14 @@ function parseFieldText(rawText, kind, confidence, maxVal) {
   }
 
   if (kind === 'gold') {
-    const decM = clean.match(/(\d{1,3})\.(\d)K?/i);
-    const intM = !decM ? clean.match(/^(\d{1,3})(K)?$/i) : null;
-    const m = decM || intM;
-    if (m) {
-      const whole = Number(m[1]);
+    const decM = clean.match(/^(\d{1,3})\.(\d)K?$/i);
+    const intKM = !decM ? clean.match(/^(\d{1,3})K$/i) : null;
+    const zeroM = !decM && !intKM && clean === '0';
+    const m = decM || intKM;
+    if (m || zeroM) {
+      const whole = zeroM ? 0 : Number(m[1]);
       const dec = decM ? Number(decM[2]) : null;
-      const hasK = clean.toUpperCase().includes('K') || dec !== null;
+      const hasK = !zeroM && (clean.toUpperCase().includes('K') || dec !== null);
       const val = hasK ? Math.round((whole + (dec || 0) / 10) * 1000) : whole;
       const cap = Number.isFinite(maxVal) ? maxVal : 250000;
       if (val > cap) {
@@ -601,9 +608,9 @@ function parseFieldText(rawText, kind, confidence, maxVal) {
           reason: `Gold tidak wajar (>${Math.round(cap / 1000)}K)`
         };
       }
-      return { text: hasK ? `${whole}.${dec ?? 0}K` : String(val), value: val, confidence, reason: 'OK' };
+      return { text: hasK ? `${whole}.${dec ?? 0}K` : '0', value: val, confidence, reason: 'OK' };
     }
-    return { text: clean, value: null, confidence, reason: 'Format gold salah' };
+    return { text: '', value: null, confidence, reason: 'Bukan angka gold (harus berakhiran K)' };
   }
 
   if (kind === 'clock') {
@@ -659,6 +666,7 @@ export class MlbbSpectatorOcrController {
     this.lastReadings = {};
     this.stabilityBuffer = {};
     this.lastSentValues = {};
+    this.hudDetected = null;
 
     this.rafId = 0;
     this.ocrTimer = null;
@@ -709,6 +717,7 @@ export class MlbbSpectatorOcrController {
   resetSyncCache() {
     this.stabilityBuffer = {};
     this.lastSentValues = {};
+    this.hudDetected = null;
   }
 
   isActive() {
@@ -844,6 +853,7 @@ export class MlbbSpectatorOcrController {
       this.objectUrl = '';
     }
     this.mediaMode = 'none';
+    this.hudDetected = null;
     this.drawPreview();
     this.emitStatus();
   }
@@ -855,6 +865,7 @@ export class MlbbSpectatorOcrController {
       connected: running,
       mediaMode: this.mediaMode,
       autoSync: this.autoSyncEnabled,
+      hudDetected: this.hudDetected,
       sourceLabel: running ? `${this.sourceLabel} (${w}×${h})` : 'Belum tersambung'
     });
   }
@@ -934,8 +945,7 @@ export class MlbbSpectatorOcrController {
 
     const srcEl = this.getSourceElement();
     const readings = {};
-    const verifiedPayload = {};
-    let hasUpdates = false;
+    const validKeys = [];
     const isStaticImage = this.mediaMode === 'image-file';
 
     for (const def of OCR_FIELD_DEFS) {
@@ -967,15 +977,30 @@ export class MlbbSpectatorOcrController {
         def.max
       );
       readings[def.key] = res;
-
       if (res.value !== null && res.value >= 0 && res.value <= def.max) {
-        if (isStaticImage) {
-          const apiField = def.key === 'clock' ? 'gameTimeSec' : def.key;
-          verifiedPayload[apiField] = res.value;
-          if (this.lastSentValues[def.key] !== res.value) {
-            hasUpdates = true;
-          }
-        } else {
+        validKeys.push(def.key);
+      }
+    }
+
+    // Frame-level HUD Presence Gate: ignore non-gameplay frames (lobby, victory, loading, desktop stripes!)
+    const hasValidClock = validKeys.includes('clock');
+    const hasKillOrBothGold =
+      validKeys.includes('killsA') ||
+      validKeys.includes('killsB') ||
+      (validKeys.includes('goldA') && validKeys.includes('goldB'));
+    const hudDetected = hasValidClock && validKeys.length >= 5 && hasKillOrBothGold;
+    const prevHudDetected = this.hudDetected;
+    this.hudDetected = hudDetected;
+
+    const verifiedPayload = {};
+    let hasUpdates = false;
+    if (!isStaticImage) {
+      if (!hudDetected) {
+        this.stabilityBuffer = {};
+      } else {
+        for (const def of OCR_FIELD_DEFS) {
+          const res = readings[def.key];
+          if (!res || res.value === null || res.value < 0 || res.value > def.max) continue;
           // Enforce monotonic non-decreasing values during live OCR so scores/gold/turrets/clock never drop backward!
           const prevSent = this.lastSentValues[def.key];
           if (prevSent !== undefined && res.value < prevSent) {
@@ -1001,8 +1026,9 @@ export class MlbbSpectatorOcrController {
     this.lastReadings = readings;
     this.onReading(readings);
     if (isStaticImage) this.drawPreview();
+    if (prevHudDetected !== hudDetected) this.emitStatus();
 
-    if (this.autoSyncEnabled && !isStaticImage && hasUpdates && Object.keys(verifiedPayload).length > 0) {
+    if (this.autoSyncEnabled && !isStaticImage && hudDetected && hasUpdates && Object.keys(verifiedPayload).length > 0) {
       this.onTelemetryReady({ source: 'browser-ocr', ...verifiedPayload });
     }
   }

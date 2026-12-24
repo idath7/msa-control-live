@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261224-ocr3');
+    assert.strictEqual(healthInfo.serverVersion, '20261224-ocr4');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261224-ocr3');
+    assert.strictEqual(initState.serverVersion, '20261224-ocr4');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -788,6 +788,13 @@ async function main() {
     assert.strictEqual(r.data.ingameHud.matchClock.elapsedSec, 487, 'OCR must never move match clock backward');
     assert.ok(r.data.telemetryMeta.rejectedFields.includes('killsA'));
     assert.ok(r.data.telemetryMeta.rejectedFields.includes('gameTimeSec'));
+    // Live OCR must also reject impossible objective jumps from 0 (e.g. non-HUD stripe reading lordsB: 8)
+    r = await postHud('/api/ingame-hud/telemetry', { source: 'browser-ocr', lordsB: 8, turtlesB: 6 });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.ingameHud.stats.lordsB, 0, 'OCR must reject 0 -> 8 lord jump');
+    assert.strictEqual(r.data.ingameHud.stats.turtlesB, 0, 'OCR must reject 0 -> 6 turtle jump');
+    assert.ok(r.data.telemetryMeta.rejectedFields.includes('lordsB'));
+    assert.ok(r.data.telemetryMeta.rejectedFields.includes('turtlesB'));
     // Reset stats before the next first-blood test
     await postHud('/api/ingame-hud/reset', {});
 

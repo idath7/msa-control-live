@@ -1307,9 +1307,13 @@
                       </div>
                       <div class="hud-stat-row">
                         <span>🐢 Turtle / 👑 Lord</span>
-                        <div class="hud-stepper">
-                          <button type="button" class="btn btn-xs" data-hud-delta-field="turtlesA" data-hud-delta-val="1">🐢 <b id="hudTurtlesA">0</b> +</button>
-                          <button type="button" class="btn btn-xs" data-hud-delta-field="lordsA" data-hud-delta-val="1">👑 <b id="hudLordsA">0</b> +</button>
+                        <div class="hud-stepper" style="gap:4px; flex-wrap:wrap; justify-content:flex-end;">
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="turtlesA" data-hud-delta-val="-1" title="Kurangi Turtle">−</button>
+                          <span style="min-width:34px; text-align:center;">🐢 <b id="hudTurtlesA">0</b></span>
+                          <button type="button" class="btn btn-xs btn-green" data-hud-delta-field="turtlesA" data-hud-delta-val="1" title="Tambah Turtle">+</button>
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="lordsA" data-hud-delta-val="-1" title="Kurangi Lord" style="margin-left:6px;">−</button>
+                          <span style="min-width:34px; text-align:center;">👑 <b id="hudLordsA">0</b></span>
+                          <button type="button" class="btn btn-xs btn-green" data-hud-delta-field="lordsA" data-hud-delta-val="1" title="Tambah Lord">+</button>
                         </div>
                       </div>
                     </div>
@@ -1344,9 +1348,13 @@
                       </div>
                       <div class="hud-stat-row">
                         <span>🐢 Turtle / 👑 Lord</span>
-                        <div class="hud-stepper">
-                          <button type="button" class="btn btn-xs" data-hud-delta-field="turtlesB" data-hud-delta-val="1">🐢 <b id="hudTurtlesB">0</b> +</button>
-                          <button type="button" class="btn btn-xs" data-hud-delta-field="lordsB" data-hud-delta-val="1">👑 <b id="hudLordsB">0</b> +</button>
+                        <div class="hud-stepper" style="gap:4px; flex-wrap:wrap; justify-content:flex-end;">
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="turtlesB" data-hud-delta-val="-1" title="Kurangi Turtle">−</button>
+                          <span style="min-width:34px; text-align:center;">🐢 <b id="hudTurtlesB">0</b></span>
+                          <button type="button" class="btn btn-xs btn-green" data-hud-delta-field="turtlesB" data-hud-delta-val="1" title="Tambah Turtle">+</button>
+                          <button type="button" class="btn btn-xs" data-hud-delta-field="lordsB" data-hud-delta-val="-1" title="Kurangi Lord" style="margin-left:6px;">−</button>
+                          <span style="min-width:34px; text-align:center;">👑 <b id="hudLordsB">0</b></span>
+                          <button type="button" class="btn btn-xs btn-green" data-hud-delta-field="lordsB" data-hud-delta-val="1" title="Tambah Lord">+</button>
                         </div>
                       </div>
                     </div>
@@ -2826,6 +2834,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261224-ocr3e"></script>
+  <script type="module" src="/js/admin.js?v=20261224-ocr4"></script>
 </body>
 </html>
