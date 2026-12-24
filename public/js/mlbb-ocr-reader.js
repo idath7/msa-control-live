@@ -1002,7 +1002,7 @@ export class MlbbSpectatorOcrController {
     this.onReading(readings);
     if (isStaticImage) this.drawPreview();
 
-    if (this.autoSyncEnabled && hasUpdates && Object.keys(verifiedPayload).length > 0) {
+    if (this.autoSyncEnabled && !isStaticImage && hasUpdates && Object.keys(verifiedPayload).length > 0) {
       this.onTelemetryReady({ source: 'browser-ocr', ...verifiedPayload });
     }
   }

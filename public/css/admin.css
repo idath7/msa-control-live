@@ -4017,13 +4017,43 @@ code {
 
 .ocr-warn-banner,
 .ocr-diag-alert {
-  padding: 8px 12px;
+  padding: 7px 10px;
   border-radius: var(--radius-sm);
   font-size: 12px;
   line-height: 1.4;
-  border: 1px solid rgba(245, 158, 11, 0.55);
-  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.09);
   color: #fde68a;
+}
+
+.ocr-diag-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ocr-diag-text {
+  flex: 1;
+  min-width: 180px;
+}
+
+.ocr-diag-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ocr-diag-close {
+  padding: 2px 7px;
+  min-width: 24px;
+  line-height: 1.2;
+}
+
+.ocr-diag-actions .is-hidden {
+  display: none;
 }
 
 .ocr-warn-banner.is-hidden,

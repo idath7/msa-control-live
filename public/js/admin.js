@@ -16,7 +16,7 @@ import {
   initIndonesianDateTimePickers,
   syncDateTimePickers
 } from '/js/ui-widgets.js?v=20261223-idsched1';
-import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261224-ocr3c';
+import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261224-ocr3e';
 
 const EXPECTED_SERVER_VERSION = '20261224-ocr3';
 
@@ -4585,7 +4585,7 @@ function bindEvents() {
   document.getElementById('hudAutoDetectEvents').addEventListener('change', (e) => {
     api('/api/ingame-hud', 'PATCH', { autoDetectEvents: e.target.checked });
   });
-  document.getElementById('btnHudResetStats').onclick = async () => {
+  const resetHudStatsWithConfirm = async () => {
     if (
       !(await obsConfirm({
         title: 'Reset Statistik Gameplay MLBB',
@@ -4596,10 +4596,16 @@ function bindEvents() {
     ) {
       return;
     }
-    await api('/api/ingame-hud/reset', 'POST', {});
-    if (ocrController) ocrController.resetSyncCache();
-    toast('Statistik Gameplay MLBB direset!');
+    try {
+      await api('/api/ingame-hud/reset', 'POST', {});
+      if (ocrController) ocrController.resetSyncCache();
+      clearOcrDiagState();
+      toast('Statistik Gameplay MLBB direset ke 0!');
+    } catch (err) {
+      toast(err?.message || 'Gagal mereset statistik gameplay', true);
+    }
   };
+  document.getElementById('btnHudResetStats').onclick = resetHudStatsWithConfirm;
   document.getElementById('btnHudClockSet').onclick = async () => {
     const raw = document.getElementById('hudClockSetInput').value.trim();
     const m = raw.match(/^(\d{1,2})[:.](\d{2})$/);
@@ -4678,16 +4684,54 @@ function bindEvents() {
   const ocrStatusBadge = document.getElementById('ocrStatusBadge');
   const ocrReadingsGrid = document.getElementById('ocrReadingsGrid');
   const ocrDiagAlert = document.getElementById('ocrDiagAlert');
+  const ocrDiagText = document.getElementById('ocrDiagText');
+  const btnOcrDiagForce = document.getElementById('btnOcrDiagForce');
+  const btnOcrDiagReset = document.getElementById('btnOcrDiagReset');
+  const btnOcrDiagClose = document.getElementById('btnOcrDiagClose');
   const ocrInsecureWarn = document.getElementById('ocrInsecureWarn');
+  const OCR_FIELD_LABELS = {
+    lordsA: 'Lord Biru',
+    turretsA: 'Turret Biru',
+    goldA: 'Gold Biru',
+    killsA: 'Kill Biru',
+    gameTimeSec: 'Timer Match',
+    killsB: 'Kill Merah',
+    goldB: 'Gold Merah',
+    turretsB: 'Turret Merah',
+    lordsB: 'Lord Merah',
+    turtlesA: 'Turtle Biru',
+    turtlesB: 'Turtle Merah'
+  };
+  let ocrDismissedSig = '';
   if (ocrInsecureWarn) {
     const blocked = !window.isSecureContext || !navigator.mediaDevices;
     ocrInsecureWarn.classList.toggle('is-hidden', !blocked);
   }
-  const showOcrDiag = (msg = '') => {
+  const showOcrDiag = (msg = '', { showActions = false, signature = '' } = {}) => {
     if (!ocrDiagAlert) return;
-    ocrDiagAlert.textContent = msg;
+    if (msg && signature && signature === ocrDismissedSig) return;
+    if (ocrDiagText) {
+      ocrDiagText.textContent = msg;
+    } else {
+      ocrDiagAlert.textContent = msg;
+    }
+    if (btnOcrDiagForce) btnOcrDiagForce.classList.toggle('is-hidden', !msg || !showActions);
+    if (btnOcrDiagReset) btnOcrDiagReset.classList.toggle('is-hidden', !msg || !showActions);
     ocrDiagAlert.classList.toggle('is-hidden', !msg);
   };
+  function clearOcrDiagState() {
+    ocrDismissedSig = '';
+    showOcrDiag('');
+  }
+  if (btnOcrDiagClose) {
+    btnOcrDiagClose.onclick = () => {
+      ocrDismissedSig = ocrDiagAlert?.dataset?.sig || 'manual-dismiss';
+      showOcrDiag('');
+    };
+  }
+  if (btnOcrDiagReset) btnOcrDiagReset.onclick = resetHudStatsWithConfirm;
+  const btnOcrResetStats = document.getElementById('btnOcrResetStats');
+  if (btnOcrResetStats) btnOcrResetStats.onclick = resetHudStatsWithConfirm;
   const jumpBtn = document.getElementById('btnJumpToOcr');
   if (jumpBtn) {
     jumpBtn.onclick = () => {
@@ -4730,9 +4774,15 @@ function bindEvents() {
         const res = await api('/api/ingame-hud/telemetry', 'POST', payload);
         const rej = res?.telemetryMeta?.rejectedFields || [];
         if (rej.length > 0) {
-          showOcrDiag(`⚠️ Ditolak anti-jitter (lonjakan ekstrem): ${rej.join(', ')}. Jika ganti game/replay, klik "⚡ Kirim Sekarang" atau "Reset Stat".`);
+          const pretty = rej.map((k) => OCR_FIELD_LABELS[k] || k).join(', ');
+          const sig = rej.slice().sort().join(',');
+          if (ocrDiagAlert) ocrDiagAlert.dataset.sig = sig;
+          showOcrDiag(
+            `Angka berubah terlalu jauh dari statistik aktif (${pretty}) sehingga ditahan agar skor tidak loncat.`,
+            { showActions: true, signature: sig }
+          );
         } else {
-          showOcrDiag('');
+          clearOcrDiagState();
         }
       } catch (err) {
         showOcrDiag(`⚠️ Gagal mengirim hasil OCR: ${err?.message || 'error jaringan'}`);
@@ -4772,7 +4822,7 @@ function bindEvents() {
     try {
       await ocrController.startScreenCapture();
       await enableAutoSyncOnConnect();
-      showOcrDiag('');
+      clearOcrDiagState();
       toast('Capture Layar/Window terhubung & Auto-Sync OCR aktif!');
     } catch (err) {
       showOcrDiag(`⚠️ ${err.message || 'Gagal membuka tangkapan layar'}`);
@@ -4785,7 +4835,7 @@ function bindEvents() {
       await ocrController.startCameraCapture(devId);
       await populateOcrCameras();
       await enableAutoSyncOnConnect();
-      showOcrDiag('');
+      clearOcrDiagState();
       toast('Virtual Cam / Capture Card terhubung & Auto-Sync OCR aktif!');
     } catch (err) {
       showOcrDiag(`⚠️ ${err.message || 'Gagal membuka Virtual Cam / Capture Card'}`);
@@ -4804,7 +4854,7 @@ function bindEvents() {
         } else {
           await ocrController.startImageFile(file);
         }
-        showOcrDiag('');
+        clearOcrDiagState();
         toast(`File dimuat untuk uji/kalibrasi OCR: ${file.name}`);
       } catch (err) {
         showOcrDiag(`⚠️ ${err.message || 'Gagal memuat file'}`);
@@ -4814,15 +4864,18 @@ function bindEvents() {
       }
     });
   }
-  document.getElementById('btnOcrForcePush').onclick = () => {
+  const pushOcrNow = () => {
     try {
       const cnt = ocrController.forcePushNow();
+      clearOcrDiagState();
       toast(`⚡ ${cnt} angka OCR dikirim ke scoreboard & jam!`);
     } catch (err) {
       showOcrDiag(`⚠️ ${err.message}`);
       toast(err.message, true);
     }
   };
+  document.getElementById('btnOcrForcePush').onclick = pushOcrNow;
+  if (btnOcrDiagForce) btnOcrDiagForce.onclick = pushOcrNow;
   document.getElementById('ocrPolaritySelect').addEventListener('change', (e) => {
     ocrController.setOptions({ polarity: e.target.value });
   });
@@ -4833,16 +4886,27 @@ function bindEvents() {
   });
   document.getElementById('btnOcrStop').onclick = () => {
     ocrController.stop();
-    showOcrDiag('');
+    clearOcrDiagState();
     toast('Spectator Auto-Read dihentikan');
   };
-  document.getElementById('ocrPresetSelect').addEventListener('change', async (e) => {
-    const preset = OCR_PRESETS[e.target.value];
+  const applySelectedOcrPreset = async (presetKey) => {
+    const preset = OCR_PRESETS[presetKey];
     if (!preset) return;
     ocrController.setRegions(preset.regions);
     await api('/api/ingame-hud', 'PATCH', { ocrRegions: preset.regions });
-    toast(`Preset ROI: ${preset.label}`);
+    clearOcrDiagState();
+    toast(`Preset ROI diterapkan: ${preset.label}`);
+  };
+  document.getElementById('ocrPresetSelect').addEventListener('change', async (e) => {
+    await applySelectedOcrPreset(e.target.value);
   });
+  const btnOcrResetPreset = document.getElementById('btnOcrResetPreset');
+  if (btnOcrResetPreset) {
+    btnOcrResetPreset.onclick = async () => {
+      const key = document.getElementById('ocrPresetSelect')?.value || 'mlbb-16-9';
+      await applySelectedOcrPreset(key);
+    };
+  }
   document.getElementById('ocrAutoSyncToggle').addEventListener('change', async (e) => {
     ocrController.setAutoSync(e.target.checked);
     if (e.target.checked && !appState?.ingameHud?.enabled) {

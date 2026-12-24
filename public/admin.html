@@ -1423,8 +1423,9 @@
 
                     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
                       <span class="badge" id="ocrStatusBadge">Belum tersambung</span>
-                      <div class="btn-row" style="gap:8px; align-items:center;">
-                        <button type="button" class="btn btn-xs btn-primary" id="btnOcrForcePush" title="Kirim hasil OCR terbaca saat ini ke scoreboard & abaikan batas lompatan anti-jitter">⚡ Kirim Sekarang</button>
+                      <div class="btn-row" style="gap:8px; align-items:center; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-xs btn-primary" id="btnOcrForcePush" title="Kirim hasil OCR terbaca saat ini ke scoreboard & abaikan batas lompatan">⚡ Kirim Sekarang</button>
+                        <button type="button" class="btn btn-xs btn-danger" id="btnOcrResetStats" title="Reset Kill, Gold, Turret, Turtle, Lord & Match Clock ke 0">↺ Reset Stat</button>
                         <div class="toggle-row" style="padding:5px 10px;">
                           <span class="toggle-label" style="font-size:12px;">Auto-Sync Hasil OCR ke OBS</span>
                           <label class="switch"><input type="checkbox" id="ocrAutoSyncToggle" /><span class="slider"></span></label>
@@ -1432,7 +1433,7 @@
                       </div>
                     </div>
 
-                    <div class="form-grid-3" style="align-items:end;">
+                    <div class="form-grid-2" style="align-items:end;">
                       <div class="field">
                         <label>Camera / OBS Virtual Cam / Capture Card</label>
                         <select class="select" id="ocrCameraSelect">
@@ -1448,13 +1449,14 @@
                           <option value="mlbb-tablet">Tablet / iPad 4:3 (Fit 16:9)</option>
                         </select>
                       </div>
-                      <div class="btn-row" style="flex-wrap:wrap;">
-                        <button type="button" class="btn btn-sm btn-primary" id="btnOcrStartScreen">🖥️ Layar / Window</button>
-                        <button type="button" class="btn btn-sm btn-green" id="btnOcrStartCam">📹 Virtual Cam</button>
-                        <button type="button" class="btn btn-sm" id="btnOcrLoadFile" title="Uji & kalibrasi OCR dari screenshot PNG/JPG atau video MP4">📁 Tes File</button>
-                        <input type="file" id="ocrTestFileInput" accept="image/*,video/*" hidden />
-                        <button type="button" class="btn btn-sm btn-danger" id="btnOcrStop">⏹ Stop</button>
-                      </div>
+                    </div>
+                    <div class="btn-row" style="flex-wrap:wrap; gap:8px; align-items:center;">
+                      <button type="button" class="btn btn-sm btn-primary" id="btnOcrStartScreen">🖥️ Layar / Window</button>
+                      <button type="button" class="btn btn-sm btn-green" id="btnOcrStartCam">📹 Virtual Cam</button>
+                      <button type="button" class="btn btn-sm" id="btnOcrLoadFile" title="Uji & kalibrasi OCR dari screenshot PNG/JPG atau video MP4">📁 Tes File</button>
+                      <input type="file" id="ocrTestFileInput" accept="image/*,video/*" hidden />
+                      <button type="button" class="btn btn-sm" id="btnOcrResetPreset" title="Terapkan ulang koordinat bawaan preset yang sedang dipilih">↺ Reset ROI</button>
+                      <button type="button" class="btn btn-sm btn-danger" id="btnOcrStop">⏹ Stop</button>
                     </div>
 
                     <div class="form-grid-2" style="align-items:end;">
@@ -1472,13 +1474,20 @@
                       </div>
                     </div>
 
-                    <div class="ocr-diag-alert is-hidden" id="ocrDiagAlert"></div>
+                    <div class="ocr-diag-alert is-hidden" id="ocrDiagAlert" role="status">
+                      <span class="ocr-diag-text" id="ocrDiagText"></span>
+                      <div class="ocr-diag-actions" id="ocrDiagActions">
+                        <button type="button" class="btn btn-xs btn-primary is-hidden" id="btnOcrDiagForce">⚡ Sinkron Paksa</button>
+                        <button type="button" class="btn btn-xs btn-danger is-hidden" id="btnOcrDiagReset">↺ Reset Stat</button>
+                        <button type="button" class="btn btn-xs ocr-diag-close" id="btnOcrDiagClose" title="Tutup pesan">✕</button>
+                      </div>
+                    </div>
 
                     <div class="ocr-canvas-wrap">
                       <canvas id="ocrCalibCanvas" width="960" height="540"></canvas>
                     </div>
                     <div class="muted" style="font-size:11.5px;">
-                      💡 <b>9 Indikator Lengkap</b> (Lord, Turret, Gold, Kill, Timer). Saat live Auto-Sync aktif, OCR mengunci <b>3 frame stabil</b> &amp; menolak angka turun (kill/turret/lord/gold/jam tidak akan pernah turun sendiri). Gunakan <b>Reset Stat</b> atau <b>⚡ Kirim Sekarang</b> saat ganti game.
+                      💡 <b>9 Indikator Lengkap</b> (Lord, Turret, Gold, Kill, Timer). Pada siaran live, Auto-Sync mengunci <b>3 frame stabil</b> &amp; menolak angka turun. Pada mode <b>Tes File</b>, klik <b>⚡ Kirim Sekarang</b> untuk mengirim hasil ke scoreboard.
                     </div>
                     <div class="ocr-readings-grid" id="ocrReadingsGrid"></div>
                   </div>
@@ -2817,6 +2826,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261224-ocr3c"></script>
+  <script type="module" src="/js/admin.js?v=20261224-ocr3e"></script>
 </body>
 </html>
