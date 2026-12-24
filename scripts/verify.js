@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261224-ocr6');
+    assert.strictEqual(healthInfo.serverVersion, '20261224-ocr7');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261224-ocr6');
+    assert.strictEqual(initState.serverVersion, '20261224-ocr7');
     assert.strictEqual(initState.ingameHud.autoDetectEvents, false, 'autoDetectEvents must default to false to prevent surprise popups');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
@@ -874,6 +874,14 @@ async function main() {
 
     // Explicitly enable autoDetectEvents=true to verify auto-detection still works when opted in
     await patchHud({ autoDetectEvents: true });
+
+    // Even when autoDetectEvents=true, browser-ocr must NEVER auto-fire LORD SLAIN or LORD RESPAWN timer!
+    r = await postHud('/api/ingame-hud/telemetry', { source: 'browser-ocr', lordsA: 1 });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.ingameHud.stats.lordsA, 1);
+    assert.strictEqual(r.data.ingameHud.activePopup.visible, false, 'browser-ocr must NEVER pop Lord Slain');
+    assert.strictEqual(r.data.ingameHud.objectiveTimer.running, false, 'browser-ocr must NEVER start Lord Respawn timer');
+    await postHud('/api/ingame-hud/reset', {});
 
     // Valid key: 0 -> 1 kill triggers FIRST BLOOD auto-event
     r = await postHud(

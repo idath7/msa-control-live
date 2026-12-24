@@ -405,8 +405,8 @@ function applyIngameTelemetry(state, body = {}) {
     return { absDiff, leadSide, milestone, milestoneKey: milestone > 0 ? `${leadSide}-${milestone}` : '' };
   };
 
-  // Manual forceSync ("⚡ Kirim Sekarang") must update stats/clock silently without triggering popups or respawn timers!
-  if (body.forceSync) {
+  // Never auto-trigger popups or respawn timers from forceSync OR browser-ocr (OCR only mirrors raw scoreboard numbers!)
+  if (body.forceSync || source === 'browser-ocr') {
     hud.lastGoldMilestone = calcGoldMilestoneKey().milestoneKey;
   } else if (hud.autoDetectEvents === true && hud.showEventPopups !== false && !hud.paused) {
     // 1. Lord Slain (only on +1 step so joining a replay mid-game never fires a false popup)
