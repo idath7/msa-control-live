@@ -16,7 +16,7 @@ import {
   initIndonesianDateTimePickers,
   syncDateTimePickers
 } from '/js/ui-widgets.js?v=20261223-idsched1';
-import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261224-flank2';
+import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261224-flank3';
 
 const EXPECTED_SERVER_VERSION = '20261224-flank1';
 
@@ -4790,8 +4790,7 @@ function bindEvents() {
     if (ocrBoxH && document.activeElement !== ocrBoxH) ocrBoxH.value = String(Math.round(r.h * ref.h));
   };
 
-  let ocrRejectSig = '';
-  let ocrRejectStreak = 0;
+  const ocrRejectCounts = {};
   ocrController = new MlbbSpectatorOcrController({
     canvasEl: ocrCanvas,
     onSelectionChanged: syncOcrFineTuneInputs,
@@ -4829,35 +4828,27 @@ function bindEvents() {
         const res = await api('/api/ingame-hud/telemetry', 'POST', payload);
         const rej = res?.telemetryMeta?.rejectedFields || [];
         if (rej.length > 0 && !payload.forceSync) {
-          // Never nag operator with an orange box! If the live game genuinely switched/seeked
-          // (same fields rejected 3 times in a row from steady HUD frames), silently force-sync them.
-          const sig = rej.slice().sort().join(',');
-          if (sig === ocrRejectSig) {
-            ocrRejectStreak += 1;
-          } else {
-            ocrRejectSig = sig;
-            ocrRejectStreak = 1;
-          }
-          if (ocrRejectStreak >= 3) {
-            ocrRejectSig = '';
-            ocrRejectStreak = 0;
-            const resyncPayload = { source: 'browser-ocr', forceSync: true };
-            for (const f of rej) {
-              if (payload[f] !== undefined) resyncPayload[f] = payload[f];
-            }
-            if (Object.keys(resyncPayload).length > 2) {
-              await api('/api/ingame-hud/telemetry', 'POST', resyncPayload);
-            }
-          } else if (ocrController?.lastSentValues) {
-            // Re-offer steady rejected fields on next frames so a real game switch/seek auto-resyncs in ~1.3s
-            for (const f of rej) {
+          // Track rejections per individual field so a transient mismatch on one field never resets another!
+          const resyncPayload = { source: 'browser-ocr', forceSync: true };
+          let needResync = false;
+          for (const f of rej) {
+            ocrRejectCounts[f] = (ocrRejectCounts[f] || 0) + 1;
+            if (ocrRejectCounts[f] >= 3 && payload[f] !== undefined) {
+              resyncPayload[f] = payload[f];
+              ocrRejectCounts[f] = 0;
+              needResync = true;
+            } else if (ocrController?.lastSentValues) {
               const ocrKey = f === 'gameTimeSec' ? 'clock' : f;
               delete ocrController.lastSentValues[ocrKey];
             }
           }
+          if (needResync) {
+            await api('/api/ingame-hud/telemetry', 'POST', resyncPayload);
+          }
         } else {
-          ocrRejectSig = '';
-          ocrRejectStreak = 0;
+          for (const k of Object.keys(payload)) {
+            if (k !== 'source' && k !== 'forceSync') delete ocrRejectCounts[k];
+          }
           clearOcrDiagState();
         }
       } catch (err) {

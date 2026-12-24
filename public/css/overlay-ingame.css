@@ -1477,14 +1477,11 @@
   align-items: start;
 }
 
-.pro-sub-left {
-  grid-column: 1;
-  display: flex;
-  justify-content: flex-start;
-  padding-top: 6px;
-}
-
 .pro-gold-lead-chip {
+  grid-row: 1;
+  grid-column: 1;
+  justify-self: start;
+  margin-top: 6px;
   display: inline-flex;
   align-items: stretch;
   height: 26px;
@@ -1498,6 +1495,18 @@
     transform 0.7s cubic-bezier(0.45, 0, 0.55, 1),
     opacity 0.52s ease,
     visibility 0s linear 0.74s;
+}
+
+.pro-gold-lead-chip.lead-blue {
+  grid-column: 1;
+  justify-self: start;
+  flex-direction: row;
+}
+
+.pro-gold-lead-chip.lead-red {
+  grid-column: 5;
+  justify-self: end;
+  flex-direction: row-reverse;
 }
 
 .pro-gold-lead-chip.is-visible {

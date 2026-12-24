@@ -1104,42 +1104,48 @@ export class MlbbSpectatorOcrController {
           this.stabilityBuffer = {};
         }
       } else if (this.autoSyncEnabled) {
+        const forceFields = [];
         for (const def of OCR_FIELD_DEFS) {
           const res = readings[def.key];
           if (!res || res.value === null || res.value < 0 || res.value > def.max) continue;
-          // Enforce monotonic non-decreasing values during live OCR so scores/gold/turrets/clock never drop backward!
           const prevSent = this.lastSentValues[def.key];
-          if (prevSent !== undefined && res.value < prevSent) {
-            continue;
-          }
           const delta = prevSent === undefined ? 0 : res.value - prevSent;
-          // Clock ticks +1s every second & Gold ticks every ~1s — allow smooth forward steps without starving a strict identical-frame lock!
+          const apiField = def.key === 'clock' ? 'gameTimeSec' : def.key;
+
+          // Smooth live forward steps for Clock (ticks every 1s) & Gold (ticks every ~1s)
           if (def.key === 'clock' && res.value !== prevSent && res.confidence >= 0.72 && (prevSent === undefined || (delta > 0 && delta <= 5))) {
             verifiedPayload.gameTimeSec = res.value;
             this.lastSentValues.clock = res.value;
+            delete this.stabilityBuffer[def.key];
             hasUpdates = true;
             continue;
           }
-          if ((def.key === 'goldA' || def.key === 'goldB') && prevSent !== undefined && res.confidence >= 0.75 && delta > 0 && delta <= 1500) {
+          if ((def.key === 'goldA' || def.key === 'goldB') && res.confidence >= 0.75 && (prevSent === undefined || (delta > 0 && delta <= 2500))) {
             verifiedPayload[def.key] = res.value;
             this.lastSentValues[def.key] = res.value;
+            delete this.stabilityBuffer[def.key];
             hasUpdates = true;
             continue;
           }
 
+          // Track consistent stability across frames (including lower/new-game values so a single side never freezes permanently!)
           const buf = this.stabilityBuffer[def.key];
           if (buf && buf.val === res.value) {
             buf.streak += 1;
           } else {
             this.stabilityBuffer[def.key] = { val: res.value, streak: 1 };
           }
-          // 2 consistent frames (~0.9s) for kills, turrets, lords & initial gold lock
-          if (this.stabilityBuffer[def.key].streak >= 2 && prevSent !== res.value) {
-            const apiField = def.key === 'clock' ? 'gameTimeSec' : def.key;
+          const isBackwardOrBigJump = prevSent !== undefined && (res.value < prevSent || (def.key === 'clock' && delta > 5));
+          const needed = isBackwardOrBigJump ? 4 : 2; // 2 frames (~0.9s) normal, 4 frames (~1.8s) to recover from game switch/stuck side
+          if (this.stabilityBuffer[def.key].streak >= needed && prevSent !== res.value) {
             verifiedPayload[apiField] = res.value;
             this.lastSentValues[def.key] = res.value;
+            if (isBackwardOrBigJump) forceFields.push(apiField);
             hasUpdates = true;
           }
+        }
+        if (forceFields.length > 0) {
+          verifiedPayload._forceResync = true;
         }
       }
     }
@@ -1150,7 +1156,9 @@ export class MlbbSpectatorOcrController {
     if (prevHudDetected !== hudDetected) this.emitStatus();
 
     if (this.autoSyncEnabled && !isStaticImage && !isCalibrating && frameLooksLikeHud && hasUpdates && Object.keys(verifiedPayload).length > 0) {
-      this.onTelemetryReady({ source: 'browser-ocr', ...verifiedPayload });
+      const useForce = Boolean(verifiedPayload._forceResync);
+      delete verifiedPayload._forceResync;
+      this.onTelemetryReady({ source: 'browser-ocr', ...(useForce ? { forceSync: true } : {}), ...verifiedPayload });
     }
   }
 

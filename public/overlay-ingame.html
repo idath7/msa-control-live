@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OBS In-Game Overlay</title>
   <link rel="stylesheet" href="/css/overlay-base.css?v=20261223-weight1" />
-  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261224-flank2" />
+  <link rel="stylesheet" href="/css/overlay-ingame.css?v=20261224-flank3" />
 </head>
 <body data-scene="ingame">
   <div class="stage-1080" id="stage">
@@ -223,13 +223,11 @@
         </div>
       </div>
 
-      <!-- SUB-HEADER MICRO ROW: LEFT GOLD LEAD | CENTER MATCH CLOCK | RIGHT GAME & CASTERS -->
+      <!-- SUB-HEADER MICRO ROW: GOLD LEAD (AUTO-SWITCHES BLUE/RED WING) | CENTER MATCH CLOCK | RIGHT GAME & CASTERS -->
       <div class="pro-hud-subrow">
-        <div class="pro-sub-left">
-          <div class="pro-gold-lead-chip" id="proGoldLeadChip">
-            <span class="pro-gold-lead-team" id="proGoldLeadLabel">GOLD LEAD</span>
-            <span class="pro-gold-lead-val" id="proGoldLeadVal">+0.0K</span>
-          </div>
+        <div class="pro-gold-lead-chip lead-blue" id="proGoldLeadChip">
+          <span class="pro-gold-lead-team" id="proGoldLeadLabel">GOLD LEAD</span>
+          <span class="pro-gold-lead-val" id="proGoldLeadVal">+0.0K</span>
         </div>
 
         <div class="pro-sub-center">
