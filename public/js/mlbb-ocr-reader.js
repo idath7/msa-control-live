@@ -573,7 +573,7 @@ function parseFieldText(rawText, kind, confidence, maxVal) {
   if (!clean) {
     return { text: '', value: null, confidence, reason: 'Karakter tidak terbaca' };
   }
-  if (confidence < 0.62) {
+  if (confidence < 0.68) {
     return { text: '', value: null, confidence, reason: `Keyakinan rendah (${Math.round(confidence * 100)}%)` };
   }
 
@@ -667,6 +667,7 @@ export class MlbbSpectatorOcrController {
     this.stabilityBuffer = {};
     this.lastSentValues = {};
     this.hudDetected = null;
+    this.nonHudStreak = 0;
 
     this.rafId = 0;
     this.ocrTimer = null;
@@ -718,6 +719,7 @@ export class MlbbSpectatorOcrController {
     this.stabilityBuffer = {};
     this.lastSentValues = {};
     this.hudDetected = null;
+    this.nonHudStreak = 0;
   }
 
   isActive() {
@@ -854,6 +856,7 @@ export class MlbbSpectatorOcrController {
     }
     this.mediaMode = 'none';
     this.hudDetected = null;
+    this.nonHudStreak = 0;
     this.drawPreview();
     this.emitStatus();
   }
@@ -879,7 +882,7 @@ export class MlbbSpectatorOcrController {
     this.rafId = requestAnimationFrame(drawFrame);
 
     if (this.ocrTimer) clearInterval(this.ocrTimer);
-    this.ocrTimer = setInterval(() => this.runOcrPass(), 650);
+    this.ocrTimer = setInterval(() => this.runOcrPass(), 450);
   }
 
   drawPreview() {
@@ -982,22 +985,34 @@ export class MlbbSpectatorOcrController {
       }
     }
 
-    // Frame-level HUD Presence Gate: ignore non-gameplay frames (lobby, victory, loading, desktop stripes!)
+    // Frame-level HUD Presence Gate with 4-frame hysteresis (~1.8s) so brief VFX flashes never kill live sync
     const hasValidClock = validKeys.includes('clock');
-    const hasKillOrBothGold =
-      validKeys.includes('killsA') ||
-      validKeys.includes('killsB') ||
-      (validKeys.includes('goldA') && validKeys.includes('goldB'));
-    const hudDetected = hasValidClock && validKeys.length >= 5 && hasKillOrBothGold;
+    const hasBothKills = validKeys.includes('killsA') && validKeys.includes('killsB');
+    const hasBothGold = validKeys.includes('goldA') && validKeys.includes('goldB');
+    const frameLooksLikeHud = validKeys.length >= 4 && (hasValidClock || hasBothKills || hasBothGold);
+    if (frameLooksLikeHud) {
+      this.nonHudStreak = 0;
+    } else {
+      this.nonHudStreak = (this.nonHudStreak || 0) + 1;
+    }
     const prevHudDetected = this.hudDetected;
+    const hudDetected = isStaticImage
+      ? frameLooksLikeHud
+      : frameLooksLikeHud
+      ? true
+      : this.nonHudStreak >= 4
+      ? false
+      : Boolean(this.hudDetected);
     this.hudDetected = hudDetected;
 
     const verifiedPayload = {};
     let hasUpdates = false;
     if (!isStaticImage) {
-      if (!hudDetected) {
-        this.stabilityBuffer = {};
-      } else {
+      if (!frameLooksLikeHud) {
+        if (this.nonHudStreak >= 4) {
+          this.stabilityBuffer = {};
+        }
+      } else if (this.autoSyncEnabled) {
         for (const def of OCR_FIELD_DEFS) {
           const res = readings[def.key];
           if (!res || res.value === null || res.value < 0 || res.value > def.max) continue;
@@ -1006,14 +1021,29 @@ export class MlbbSpectatorOcrController {
           if (prevSent !== undefined && res.value < prevSent) {
             continue;
           }
+          const delta = prevSent === undefined ? 0 : res.value - prevSent;
+          // Clock ticks +1s every second & Gold ticks every ~1s — allow smooth forward steps without starving a strict identical-frame lock!
+          if (def.key === 'clock' && res.value !== prevSent && res.confidence >= 0.72 && (prevSent === undefined || (delta > 0 && delta <= 5))) {
+            verifiedPayload.gameTimeSec = res.value;
+            this.lastSentValues.clock = res.value;
+            hasUpdates = true;
+            continue;
+          }
+          if ((def.key === 'goldA' || def.key === 'goldB') && prevSent !== undefined && res.confidence >= 0.75 && delta > 0 && delta <= 1500) {
+            verifiedPayload[def.key] = res.value;
+            this.lastSentValues[def.key] = res.value;
+            hasUpdates = true;
+            continue;
+          }
+
           const buf = this.stabilityBuffer[def.key];
           if (buf && buf.val === res.value) {
             buf.streak += 1;
           } else {
             this.stabilityBuffer[def.key] = { val: res.value, streak: 1 };
           }
-          // Require 3 identical consecutive frames (~1.9s) before auto-syncing live stream/video
-          if (this.stabilityBuffer[def.key].streak >= 3 && prevSent !== res.value) {
+          // 2 consistent frames (~0.9s) for kills, turrets, lords & initial gold lock
+          if (this.stabilityBuffer[def.key].streak >= 2 && prevSent !== res.value) {
             const apiField = def.key === 'clock' ? 'gameTimeSec' : def.key;
             verifiedPayload[apiField] = res.value;
             this.lastSentValues[def.key] = res.value;
@@ -1028,7 +1058,7 @@ export class MlbbSpectatorOcrController {
     if (isStaticImage) this.drawPreview();
     if (prevHudDetected !== hudDetected) this.emitStatus();
 
-    if (this.autoSyncEnabled && !isStaticImage && hudDetected && hasUpdates && Object.keys(verifiedPayload).length > 0) {
+    if (this.autoSyncEnabled && !isStaticImage && frameLooksLikeHud && hasUpdates && Object.keys(verifiedPayload).length > 0) {
       this.onTelemetryReady({ source: 'browser-ocr', ...verifiedPayload });
     }
   }

@@ -16,9 +16,9 @@ import {
   initIndonesianDateTimePickers,
   syncDateTimePickers
 } from '/js/ui-widgets.js?v=20261223-idsched1';
-import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261224-ocr4';
+import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261224-ocr5';
 
-const EXPECTED_SERVER_VERSION = '20261224-ocr4';
+const EXPECTED_SERVER_VERSION = '20261224-ocr5';
 
 // Per-PC customizable keyboard shortcuts (saved in localStorage so LAN operators don't collide)
 const SHORTCUT_STORAGE_KEY = 'msa_obs_shortcuts_v1';
@@ -4857,6 +4857,7 @@ function bindEvents() {
       try {
         if (file.type.startsWith('video/')) {
           await ocrController.startVideoFile(file);
+          await enableAutoSyncOnConnect();
         } else {
           await ocrController.startImageFile(file);
         }

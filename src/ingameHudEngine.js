@@ -397,10 +397,20 @@ function applyIngameTelemetry(state, body = {}) {
 
   const elapsedSec = getLiveElapsedSec(hud);
   const autoEvents = [];
+  const calcGoldMilestoneKey = () => {
+    const diff = hud.stats.goldA - hud.stats.goldB;
+    const absDiff = Math.abs(diff);
+    const milestone = absDiff >= 15000 ? 15000 : absDiff >= 10000 ? 10000 : absDiff >= 5000 ? 5000 : 0;
+    const leadSide = diff > 0 ? 'A' : 'B';
+    return { absDiff, leadSide, milestone, milestoneKey: milestone > 0 ? `${leadSide}-${milestone}` : '' };
+  };
 
-  if (hud.autoDetectEvents !== false && hud.showEventPopups !== false && !hud.paused) {
-    // 1. Lord Slain (highest priority)
-    if (hud.stats.lordsA > prev.lordsA) {
+  // Manual forceSync ("⚡ Kirim Sekarang") must update stats/clock silently without triggering popups or respawn timers!
+  if (body.forceSync) {
+    hud.lastGoldMilestone = calcGoldMilestoneKey().milestoneKey;
+  } else if (hud.autoDetectEvents !== false && hud.showEventPopups !== false && !hud.paused) {
+    // 1. Lord Slain (only on +1 step so joining a replay mid-game never fires a false popup)
+    if (hud.stats.lordsA === prev.lordsA + 1) {
       const title = resolveLordTierLabel(elapsedSec);
       setActivePopup(hud, {
         type: 'lord',
@@ -411,7 +421,7 @@ function applyIngameTelemetry(state, body = {}) {
       });
       startObjectiveRespawn(hud, 'lord', 'A');
       autoEvents.push({ type: 'lord', side: 'A', title });
-    } else if (hud.stats.lordsB > prev.lordsB) {
+    } else if (hud.stats.lordsB === prev.lordsB + 1) {
       const title = resolveLordTierLabel(elapsedSec);
       setActivePopup(hud, {
         type: 'lord',
@@ -422,7 +432,7 @@ function applyIngameTelemetry(state, body = {}) {
       });
       startObjectiveRespawn(hud, 'lord', 'B');
       autoEvents.push({ type: 'lord', side: 'B', title });
-    } else if (hud.stats.turtlesA > prev.turtlesA) {
+    } else if (hud.stats.turtlesA === prev.turtlesA + 1) {
       // 2. Turtle Slain
       setActivePopup(hud, {
         type: 'turtle',
@@ -433,7 +443,7 @@ function applyIngameTelemetry(state, body = {}) {
       });
       if (elapsedSec < 8 * 60) startObjectiveRespawn(hud, 'turtle', 'A');
       autoEvents.push({ type: 'turtle', side: 'A' });
-    } else if (hud.stats.turtlesB > prev.turtlesB) {
+    } else if (hud.stats.turtlesB === prev.turtlesB + 1) {
       setActivePopup(hud, {
         type: 'turtle',
         side: 'B',
@@ -443,8 +453,12 @@ function applyIngameTelemetry(state, body = {}) {
       });
       if (elapsedSec < 8 * 60) startObjectiveRespawn(hud, 'turtle', 'B');
       autoEvents.push({ type: 'turtle', side: 'B' });
-    } else if (prev.killsA + prev.killsB === 0 && hud.stats.killsA + hud.stats.killsB >= 1) {
-      // 3. First Blood
+    } else if (
+      prev.killsA + prev.killsB === 0 &&
+      hud.stats.killsA + hud.stats.killsB >= 1 &&
+      hud.stats.killsA + hud.stats.killsB <= 2
+    ) {
+      // 3. First Blood (only on 0 -> 1 or 0 -> 2, never when syncing mid-game 0 -> 30!)
       const fbSide = hud.stats.killsA > 0 ? 'A' : 'B';
       setActivePopup(hud, {
         type: 'first-blood',
@@ -456,11 +470,7 @@ function applyIngameTelemetry(state, body = {}) {
       autoEvents.push({ type: 'first-blood', side: fbSide });
     } else {
       // 4. Gold Lead Milestone (+5k / +10k / +15k)
-      const diff = hud.stats.goldA - hud.stats.goldB;
-      const absDiff = Math.abs(diff);
-      const milestone = absDiff >= 15000 ? 15000 : absDiff >= 10000 ? 10000 : absDiff >= 5000 ? 5000 : 0;
-      const leadSide = diff > 0 ? 'A' : 'B';
-      const milestoneKey = milestone > 0 ? `${leadSide}-${milestone}` : '';
+      const { absDiff, leadSide, milestone, milestoneKey } = calcGoldMilestoneKey();
       if (milestone > 0 && milestoneKey !== hud.lastGoldMilestone) {
         hud.lastGoldMilestone = milestoneKey;
         setActivePopup(hud, {
