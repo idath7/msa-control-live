@@ -592,12 +592,20 @@ function parseFieldText(rawText, kind, confidence, maxVal) {
   if (kind === 'gold') {
     const decM = clean.match(/^(\d{1,3})\.(\d)K?$/i);
     const intKM = !decM ? clean.match(/^(\d{1,3})K$/i) : null;
-    const zeroM = !decM && !intKM && clean === '0';
+    const earlyM = !decM && !intKM ? clean.match(/^([1-9]\d{2})$/) : null; // Early-game raw gold 100..999 before 'k' appears
+    const zeroM = !decM && !intKM && !earlyM && /^0{1,3}$/.test(clean);
     const m = decM || intKM;
-    if (m || zeroM) {
-      const whole = zeroM ? 0 : Number(m[1]);
+    if (m || earlyM || zeroM) {
+      if (zeroM) {
+        return { text: '0', value: 0, confidence, reason: 'OK' };
+      }
+      if (earlyM) {
+        const raw = Number(earlyM[1]);
+        return { text: String(raw), value: raw, confidence, reason: 'OK' };
+      }
+      const whole = Number(m[1]);
       const dec = decM ? Number(decM[2]) : null;
-      const hasK = !zeroM && (clean.toUpperCase().includes('K') || dec !== null);
+      const hasK = clean.toUpperCase().includes('K') || dec !== null;
       const val = hasK ? Math.round((whole + (dec || 0) / 10) * 1000) : whole;
       const cap = Number.isFinite(maxVal) ? maxVal : 250000;
       if (val > cap) {
@@ -608,9 +616,9 @@ function parseFieldText(rawText, kind, confidence, maxVal) {
           reason: `Gold tidak wajar (>${Math.round(cap / 1000)}K)`
         };
       }
-      return { text: hasK ? `${whole}.${dec ?? 0}K` : '0', value: val, confidence, reason: 'OK' };
+      return { text: hasK ? `${whole}.${dec ?? 0}K` : String(val), value: val, confidence, reason: 'OK' };
     }
-    return { text: '', value: null, confidence, reason: 'Bukan angka gold (harus berakhiran K)' };
+    return { text: '', value: null, confidence, reason: 'Bukan angka gold (contoh: 300 / 12.5K)' };
   }
 
   if (kind === 'clock') {

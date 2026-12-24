@@ -2110,7 +2110,20 @@
   border-right: 4px solid var(--flank-accent);
 }
 
-/* Mode: FRAME (transparent center so MLBB native HP/Spell/KDA stay visible) */
+/* Mode: FRAME (transparent center so MLBB native HP/Spell/KDA stay visible — tight 174px width!) */
+.pro-side-flank.mode-frame {
+  width: 174px;
+}
+
+.pro-side-flank.mode-frame .pro-flank-head {
+  padding: 0 8px;
+  gap: 6px;
+}
+
+.pro-side-flank.mode-frame .pro-flank-team-name {
+  font-size: 16px;
+}
+
 .pro-side-flank.mode-frame .pro-flank-card {
   background: transparent;
   box-shadow: none;
