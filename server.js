@@ -43,7 +43,7 @@ const {
   tickIngameHud
 } = require('./src/ingameHudEngine');
 
-const SERVER_VERSION = '20261224-wec14';
+const SERVER_VERSION = '20261224-ocr2';
 
 const PORT = Number(process.env.PORT) || 3456;
 const HOST = process.env.HOST || '0.0.0.0';

@@ -1261,6 +1261,7 @@
                     <div class="card-title">
                       <span>📊 Statistik Gameplay &amp; Match Clock</span>
                       <span class="badge" id="hudTelemetrySourceBadge">MANUAL</span>
+                      <button type="button" class="btn btn-xs" id="btnJumpToOcr" title="Lompat ke pengatur OCR otomatis">📹 OCR Auto-Read →</button>
                     </div>
                     <div class="draft-timer-controls">
                       <span class="draft-admin-clock" id="hudAdminMatchClock">00:00</span>
@@ -1272,6 +1273,9 @@
                     </div>
                   </div>
 
+                    <div class="field-hint" style="margin-bottom:8px;">
+                      Terisi <b>otomatis</b> saat <b>OCR Auto-Read</b> atau <b>External API</b> aktif — tombol di bawah dipakai untuk koreksi cepat / darurat.
+                    </div>
                   <div class="hud-stats-grid">
                     <!-- BLUE SIDE STATS -->
                     <div class="hud-side-card is-blue">
@@ -1407,47 +1411,74 @@
                 </div>
 
                 <!-- CARD 4: BROWSER SPECTATOR AUTO-READ (OCR) & VISUAL ROI CALIBRATOR -->
-                <details class="card studio-accordion" id="hudOcrAccordion">
+                <details class="card studio-accordion" id="hudOcrAccordion" open>
                   <summary class="accordion-summary">
                     <span>📹 Spectator Auto-Read (Browser OCR — Zero Install) &amp; Kalibrasi Kotak ROI</span>
                     <span class="accordion-caret" aria-hidden="true">▾</span>
                   </summary>
                   <div class="accordion-body stack" style="gap:10px;">
+                    <div class="ocr-warn-banner is-hidden" id="ocrInsecureWarn">
+                      ⚠️ Browser memblokir Screen/Camera Capture pada alamat <b>HTTP LAN</b>. Buka Admin lewat <b>http://localhost:3456</b> atau <b>http://127.0.0.1:3456</b> di PC yang menangkap layar MLBB (atau gunakan HTTPS). Anda tetap bisa memakai <b>📁 Tes Gambar / Video</b> di bawah.
+                    </div>
+
                     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
                       <span class="badge" id="ocrStatusBadge">Belum tersambung</span>
-                      <div class="toggle-row" style="padding:5px 10px;">
-                        <span class="toggle-label" style="font-size:12px;">Auto-Sync Hasil OCR ke OBS</span>
-                        <label class="switch"><input type="checkbox" id="ocrAutoSyncToggle" /><span class="slider"></span></label>
+                      <div class="btn-row" style="gap:8px; align-items:center;">
+                        <button type="button" class="btn btn-xs btn-primary" id="btnOcrForcePush" title="Kirim hasil OCR terbaca saat ini ke scoreboard & abaikan batas lompatan anti-jitter">⚡ Kirim Sekarang</button>
+                        <div class="toggle-row" style="padding:5px 10px;">
+                          <span class="toggle-label" style="font-size:12px;">Auto-Sync Hasil OCR ke OBS</span>
+                          <label class="switch"><input type="checkbox" id="ocrAutoSyncToggle" /><span class="slider"></span></label>
+                        </div>
                       </div>
                     </div>
 
                     <div class="form-grid-3" style="align-items:end;">
                       <div class="field">
-                        <label>Pilih Camera / OBS Virtual Cam / Capture Card</label>
+                        <label>Camera / OBS Virtual Cam / Capture Card</label>
                         <select class="select" id="ocrCameraSelect">
                           <option value="">Default Video Input</option>
                         </select>
                       </div>
                       <div class="field">
-                        <label>Preset Koordinat ROI MLBB</label>
+                        <label>Preset Koordinat ROI</label>
                         <select class="select" id="ocrPresetSelect">
                           <option value="mlbb-16-9">MLBB Spectator 16:9 (Standar 1080p)</option>
+                          <option value="wec-broadcast-16-9">Broadcast MPL / WEC26 16:9 (Overlay Siaran)</option>
                           <option value="mlbb-20-9">HP Layar Lebar 20:9 (scrcpy / USB)</option>
                           <option value="mlbb-tablet">Tablet / iPad 4:3 (Fit 16:9)</option>
                         </select>
                       </div>
-                      <div class="btn-row">
+                      <div class="btn-row" style="flex-wrap:wrap;">
                         <button type="button" class="btn btn-sm btn-primary" id="btnOcrStartScreen">🖥️ Layar / Window</button>
                         <button type="button" class="btn btn-sm btn-green" id="btnOcrStartCam">📹 Virtual Cam</button>
+                        <button type="button" class="btn btn-sm" id="btnOcrLoadFile" title="Uji & kalibrasi OCR dari screenshot PNG/JPG atau video MP4">📁 Tes File</button>
+                        <input type="file" id="ocrTestFileInput" accept="image/*,video/*" hidden />
                         <button type="button" class="btn btn-sm btn-danger" id="btnOcrStop">⏹ Stop</button>
                       </div>
                     </div>
+
+                    <div class="form-grid-2" style="align-items:end;">
+                      <div class="field">
+                        <label>Polaritas Teks HUD</label>
+                        <select class="select" id="ocrPolaritySelect">
+                          <option value="light">Teks Terang di Latar Gelap (MLBB Standar)</option>
+                          <option value="auto">Otomatis (Deteksi Latar)</option>
+                          <option value="dark">Teks Gelap di Latar Terang</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label>Koreksi Kontras / Threshold: <b id="ocrThreshVal">0</b></label>
+                        <input type="range" id="ocrThresholdBias" min="-50" max="50" step="2" value="0" style="width:100%;" />
+                      </div>
+                    </div>
+
+                    <div class="ocr-diag-alert is-hidden" id="ocrDiagAlert"></div>
 
                     <div class="ocr-canvas-wrap">
                       <canvas id="ocrCalibCanvas" width="960" height="540"></canvas>
                     </div>
                     <div class="muted" style="font-size:11.5px;">
-                      💡 Geser kotak warna tepat ke angka <b>Kills, Gold, Turret, dan Timer</b> di layar Spectator MLBB (tarik sudut kanan-bawah kotak untuk ubah ukuran). Perubahan kotak tersimpan otomatis ke server.
+                      💡 Geser kotak tepat membungkus <b>angka saja</b> (hindari ikon koin/turret/border). Periksa thumbnail <b>hitam-putih</b> di bawah tiap kotak — angka harus tampak <b>putih bersih di latar hitam</b>. Jika terlalu tebal/putus, geser slider Threshold.
                     </div>
                     <div class="ocr-readings-grid" id="ocrReadingsGrid"></div>
                   </div>
@@ -2786,6 +2817,6 @@ Content-Type: application/json
   <!-- TOAST NOTIFICATIONS -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <script type="module" src="/js/admin.js?v=20261224-wec14"></script>
+  <script type="module" src="/js/admin.js?v=20261224-ocr2b"></script>
 </body>
 </html>

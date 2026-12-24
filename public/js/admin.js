@@ -16,9 +16,9 @@ import {
   initIndonesianDateTimePickers,
   syncDateTimePickers
 } from '/js/ui-widgets.js?v=20261223-idsched1';
-import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261223-mpl3';
+import { MlbbSpectatorOcrController, OCR_FIELD_DEFS, OCR_PRESETS } from '/js/mlbb-ocr-reader.js?v=20261224-ocr2b';
 
-const EXPECTED_SERVER_VERSION = '20261224-wec14';
+const EXPECTED_SERVER_VERSION = '20261224-ocr2';
 
 // Per-PC customizable keyboard shortcuts (saved in localStorage so LAN operators don't collide)
 const SHORTCUT_STORAGE_KEY = 'msa_obs_shortcuts_v1';
@@ -4597,6 +4597,7 @@ function bindEvents() {
       return;
     }
     await api('/api/ingame-hud/reset', 'POST', {});
+    if (ocrController) ocrController.resetSyncCache();
     toast('Statistik Gameplay MLBB direset!');
   };
   document.getElementById('btnHudClockSet').onclick = async () => {
@@ -4676,6 +4677,28 @@ function bindEvents() {
   const ocrCanvas = document.getElementById('ocrCalibCanvas');
   const ocrStatusBadge = document.getElementById('ocrStatusBadge');
   const ocrReadingsGrid = document.getElementById('ocrReadingsGrid');
+  const ocrDiagAlert = document.getElementById('ocrDiagAlert');
+  const ocrInsecureWarn = document.getElementById('ocrInsecureWarn');
+  if (ocrInsecureWarn) {
+    const blocked = !window.isSecureContext || !navigator.mediaDevices;
+    ocrInsecureWarn.classList.toggle('is-hidden', !blocked);
+  }
+  const showOcrDiag = (msg = '') => {
+    if (!ocrDiagAlert) return;
+    ocrDiagAlert.textContent = msg;
+    ocrDiagAlert.classList.toggle('is-hidden', !msg);
+  };
+  const jumpBtn = document.getElementById('btnJumpToOcr');
+  if (jumpBtn) {
+    jumpBtn.onclick = () => {
+      const acc = document.getElementById('hudOcrAccordion');
+      if (acc) {
+        acc.open = true;
+        acc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+  }
+
   ocrController = new MlbbSpectatorOcrController({
     canvasEl: ocrCanvas,
     onRegionsChanged: (regions) => {
@@ -4686,15 +4709,34 @@ function bindEvents() {
       ocrReadingsGrid.innerHTML = OCR_FIELD_DEFS.map((def) => {
         const r = readings[def.key] || {};
         const pct = Math.round((r.confidence || 0) * 100);
+        const cls = r.value !== null && r.value !== undefined
+          ? (pct >= 55 ? 'is-ok' : 'is-warn')
+          : 'is-bad';
+        const displayVal = r.value !== null && r.value !== undefined ? r.text : (r.text ? `?${r.text}` : '—');
+        const thumb = r.previewUrl
+          ? `<img class="ocr-bin-thumb" src="${r.previewUrl}" alt="${escapeHtml(def.label)}" />`
+          : '';
         return `
-          <div class="ocr-read-chip" style="border-left:3px solid ${def.color};">
+          <div class="ocr-read-chip ${cls}" style="border-left:3px solid ${def.color};">
             <span class="muted" style="font-size:10px;">${escapeHtml(def.label)} (${pct}%)</span>
-            <b>${escapeHtml(r.text || '—')}</b>
+            ${thumb}
+            <b>${escapeHtml(displayVal)}</b>
+            <span class="ocr-read-reason">${escapeHtml(r.reason || 'Menunggu sumber')}</span>
           </div>`;
       }).join('');
     },
-    onTelemetryReady: (payload) => {
-      api('/api/ingame-hud/telemetry', 'POST', payload).catch(() => {});
+    onTelemetryReady: async (payload) => {
+      try {
+        const res = await api('/api/ingame-hud/telemetry', 'POST', payload);
+        const rej = res?.telemetryMeta?.rejectedFields || [];
+        if (rej.length > 0) {
+          showOcrDiag(`⚠️ Ditolak anti-jitter (lonjakan ekstrem): ${rej.join(', ')}. Jika ganti game/replay, klik "⚡ Kirim Sekarang" atau "Reset Stat".`);
+        } else {
+          showOcrDiag('');
+        }
+      } catch (err) {
+        showOcrDiag(`⚠️ Gagal mengirim hasil OCR: ${err?.message || 'error jaringan'}`);
+      }
     },
     onStatus: (info) => {
       if (ocrStatusBadge) {
@@ -4715,11 +4757,25 @@ function bindEvents() {
   };
   populateOcrCameras();
 
+  const enableAutoSyncOnConnect = async () => {
+    const tgl = document.getElementById('ocrAutoSyncToggle');
+    if (tgl && !tgl.checked) {
+      tgl.checked = true;
+      ocrController.setAutoSync(true);
+    }
+    if (!appState?.ingameHud?.enabled) {
+      await api('/api/ingame-hud', 'PATCH', { enabled: true });
+    }
+  };
+
   document.getElementById('btnOcrStartScreen').onclick = async () => {
     try {
       await ocrController.startScreenCapture();
-      toast('Capture Layar/Window Spectator MLBB terhubung!');
+      await enableAutoSyncOnConnect();
+      showOcrDiag('');
+      toast('Capture Layar/Window terhubung & Auto-Sync OCR aktif!');
     } catch (err) {
+      showOcrDiag(`⚠️ ${err.message || 'Gagal membuka tangkapan layar'}`);
       toast(err.message || 'Gagal membuka tangkapan layar', true);
     }
   };
@@ -4728,13 +4784,56 @@ function bindEvents() {
       const devId = document.getElementById('ocrCameraSelect').value;
       await ocrController.startCameraCapture(devId);
       await populateOcrCameras();
-      toast('Virtual Cam / Capture Card terhubung!');
+      await enableAutoSyncOnConnect();
+      showOcrDiag('');
+      toast('Virtual Cam / Capture Card terhubung & Auto-Sync OCR aktif!');
     } catch (err) {
+      showOcrDiag(`⚠️ ${err.message || 'Gagal membuka Virtual Cam / Capture Card'}`);
       toast(err.message || 'Gagal membuka Virtual Cam / Capture Card', true);
     }
   };
+  const ocrFileInp = document.getElementById('ocrTestFileInput');
+  document.getElementById('btnOcrLoadFile').onclick = () => ocrFileInp?.click();
+  if (ocrFileInp) {
+    ocrFileInp.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        if (file.type.startsWith('video/')) {
+          await ocrController.startVideoFile(file);
+        } else {
+          await ocrController.startImageFile(file);
+        }
+        showOcrDiag('');
+        toast(`File dimuat untuk uji/kalibrasi OCR: ${file.name}`);
+      } catch (err) {
+        showOcrDiag(`⚠️ ${err.message || 'Gagal memuat file'}`);
+        toast(err.message || 'Gagal memuat file', true);
+      } finally {
+        ocrFileInp.value = '';
+      }
+    });
+  }
+  document.getElementById('btnOcrForcePush').onclick = () => {
+    try {
+      const cnt = ocrController.forcePushNow();
+      toast(`⚡ ${cnt} angka OCR dikirim ke scoreboard & jam!`);
+    } catch (err) {
+      showOcrDiag(`⚠️ ${err.message}`);
+      toast(err.message, true);
+    }
+  };
+  document.getElementById('ocrPolaritySelect').addEventListener('change', (e) => {
+    ocrController.setOptions({ polarity: e.target.value });
+  });
+  document.getElementById('ocrThresholdBias').addEventListener('input', (e) => {
+    const lbl = document.getElementById('ocrThreshVal');
+    if (lbl) lbl.textContent = e.target.value;
+    ocrController.setOptions({ thresholdBias: Number(e.target.value) });
+  });
   document.getElementById('btnOcrStop').onclick = () => {
     ocrController.stop();
+    showOcrDiag('');
     toast('Spectator Auto-Read dihentikan');
   };
   document.getElementById('ocrPresetSelect').addEventListener('change', async (e) => {

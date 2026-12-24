@@ -48,10 +48,10 @@ function normalizeOcrRegions(input) {
   const out = {};
   for (const key of Object.keys(def)) {
     const src = input && input[key] && typeof input[key] === 'object' ? input[key] : def[key];
-    const x = clampFloat(src.x, 0, 0.96, def[key].x);
-    const y = clampFloat(src.y, 0, 0.96, def[key].y);
-    const w = clampFloat(src.w, 0.015, 0.5, def[key].w);
-    const h = clampFloat(src.h, 0.015, 0.3, def[key].h);
+    const x = clampFloat(src.x, 0, 0.98, def[key].x);
+    const y = clampFloat(src.y, 0, 0.98, def[key].y);
+    const w = clampFloat(src.w, 0.008, 0.5, def[key].w);
+    const h = clampFloat(src.h, 0.01, 0.3, def[key].h);
     out[key] = {
       x: Math.min(x, 1 - w),
       y: Math.min(y, 1 - h),
@@ -323,7 +323,7 @@ function applyIngameHudPatch(hud, body = {}) {
 function applyIngameTelemetry(state, body = {}) {
   const hud = state.ingameHud;
   const source = ['browser-ocr', 'external-api', 'manual'].includes(body.source) ? body.source : 'external-api';
-  const isOcr = source === 'browser-ocr';
+  const isOcr = source === 'browser-ocr' && !body.forceSync;
   const prev = { ...hud.stats };
   const rejectedFields = [];
 

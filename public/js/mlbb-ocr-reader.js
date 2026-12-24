@@ -1,8 +1,14 @@
 // =========================================================
-// MLBB SPECTATOR AUTO-READER (ZERO-DEPENDENCY BROWSER OCR)
-// Uses WebRTC Capture (OBS Virtual Cam / Capture Card / Screen Share)
-// + Canvas Adaptive Thresholding + Multi-Template Digit Matcher
-// + Interactive Drag/Resize ROI Calibrator + 2-Frame Stability Filter
+// MLBB SPECTATOR AUTO-READER (ZERO-DEPENDENCY BROADCAST OCR)
+// Features:
+// - WebRTC Capture (Screen/Window, OBS Virtual Cam, Capture Card)
+// - Local Image/Video File Test Mode (calibrate before live match!)
+// - Chroma-aware white/gold text extraction (suppresses blue/red HUD bars)
+// - Auto/Light/Dark polarity + manual threshold bias slider
+// - Multi-font + bold + italic-sheared template library with soft-IoU matching
+// - Touching-digit vertical valley splitter + tolerant '.' & ':' detection
+// - Per-field live B&W diagnostic mask thumbnail + clear failure reason
+// - 2-frame stability filter + force push + resettable sync cache
 // =========================================================
 
 export const OCR_FIELD_DEFS = [
@@ -26,6 +32,18 @@ export const OCR_PRESETS = {
       turretsA: { x: 0.338, y: 0.015, w: 0.028, h: 0.032 },
       turretsB: { x: 0.634, y: 0.015, w: 0.028, h: 0.032 },
       clock: { x: 0.478, y: 0.048, w: 0.044, h: 0.026 }
+    }
+  },
+  'wec-broadcast-16-9': {
+    label: 'Broadcast MPL / WEC26 16:9 (Overlay Siaran)',
+    regions: {
+      killsA: { x: 0.382, y: 0.05, w: 0.026, h: 0.044 },
+      killsB: { x: 0.592, y: 0.05, w: 0.026, h: 0.044 },
+      goldA: { x: 0.213, y: 0.012, w: 0.035, h: 0.022 },
+      goldB: { x: 0.754, y: 0.012, w: 0.035, h: 0.022 },
+      turretsA: { x: 0.404, y: 0.012, w: 0.009, h: 0.022 },
+      turretsB: { x: 0.588, y: 0.012, w: 0.009, h: 0.022 },
+      clock: { x: 0.48, y: 0.106, w: 0.04, h: 0.024 }
     }
   },
   'mlbb-20-9': {
@@ -54,66 +72,110 @@ export const OCR_PRESETS = {
   }
 };
 
-const TMPL_W = 14;
-const TMPL_H = 22;
+const TMPL_W = 16;
+const TMPL_H = 24;
+
+function dilate1(vec, w, h) {
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let hit = 0;
+      for (let dy = -1; dy <= 1 && !hit; dy++) {
+        const ny = y + dy;
+        if (ny < 0 || ny >= h) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          if (nx < 0 || nx >= w) continue;
+          if (vec[ny * w + nx]) {
+            hit = 1;
+            break;
+          }
+        }
+      }
+      out[y * w + x] = hit;
+    }
+  }
+  return out;
+}
 
 function buildDigitTemplates() {
   const chars = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'K'];
   const fontSpecs = [
-    '800 36px "Chakra Petch", "Barlow Condensed", "Segoe UI", Arial, sans-serif',
-    '700 36px "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif',
-    '900 36px "Arial Narrow", Impact, Arial, sans-serif'
+    '900 40px "Arial", "Helvetica", sans-serif',
+    '700 40px "Segoe UI", "Roboto", "Arial", sans-serif',
+    '800 40px "Chakra Petch", "Segoe UI", sans-serif',
+    '800 40px "Barlow Condensed", "Arial Narrow", sans-serif',
+    '700 40px "Verdana", "Trebuchet MS", sans-serif'
   ];
+  const shears = [0, -0.15]; // upright + slight MLBB italic shear
   const off = document.createElement('canvas');
-  off.width = 48;
-  off.height = 56;
+  off.width = 64;
+  off.height = 64;
   const ctx = off.getContext('2d', { willReadFrequently: true });
   const templates = [];
 
   for (const ch of chars) {
     for (const font of fontSpecs) {
-      ctx.clearRect(0, 0, off.width, off.height);
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, off.width, off.height);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = font;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(ch, off.width / 2, off.height / 2);
+      for (const shear of shears) {
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, off.width, off.height);
+        ctx.translate(off.width / 2, off.height / 2);
+        if (shear) ctx.transform(1, 0, shear, 1, 0, 0);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = font;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ch, 0, 0);
+        ctx.restore();
 
-      const img = ctx.getImageData(0, 0, off.width, off.height).data;
-      let minX = off.width;
-      let minY = off.height;
-      let maxX = -1;
-      let maxY = -1;
-      for (let y = 0; y < off.height; y++) {
-        for (let x = 0; x < off.width; x++) {
-          if (img[(y * off.width + x) * 4] > 110) {
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
+        const img = ctx.getImageData(0, 0, off.width, off.height).data;
+        let minX = off.width;
+        let minY = off.height;
+        let maxX = -1;
+        let maxY = -1;
+        for (let y = 0; y < off.height; y++) {
+          for (let x = 0; x < off.width; x++) {
+            if (img[(y * off.width + x) * 4] > 115) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
           }
         }
+        if (maxX < minX || maxY < minY) continue;
+        const bw = maxX - minX + 1;
+        const bh = maxY - minY + 1;
+        const vec = resampleBinaryRegion(img, off.width, minX, minY, bw, bh, 115, false);
+        const dilated = dilate1(vec, TMPL_W, TMPL_H);
+        let mass = 0;
+        for (let i = 0; i < vec.length; i++) mass += vec[i];
+        templates.push({ ch, vec, dilated, mass, aspect: bw / bh });
       }
-      if (maxX < minX || maxY < minY) continue;
-      const bw = maxX - minX + 1;
-      const bh = maxY - minY + 1;
-      const vec = resampleBinaryRegion(img, off.width, minX, minY, bw, bh, 110);
-      templates.push({ ch, vec, aspect: bw / bh });
     }
   }
   return templates;
 }
 
 function resampleBinaryRegion(rgbaOrGray, stride, bx, by, bw, bh, thresh, isGray = false) {
-  const vec = new Float32Array(TMPL_W * TMPL_H);
+  const vec = new Uint8Array(TMPL_W * TMPL_H);
   for (let ty = 0; ty < TMPL_H; ty++) {
-    const sy = by + Math.min(bh - 1, Math.floor((ty + 0.5) * (bh / TMPL_H)));
+    const sy0 = by + Math.floor((ty * bh) / TMPL_H);
+    const sy1 = Math.max(sy0 + 1, by + Math.floor(((ty + 1) * bh) / TMPL_H));
     for (let tx = 0; tx < TMPL_W; tx++) {
-      const sx = bx + Math.min(bw - 1, Math.floor((tx + 0.5) * (bw / TMPL_W)));
-      const v = isGray ? rgbaOrGray[sy * stride + sx] : rgbaOrGray[(sy * stride + sx) * 4];
-      vec[ty * TMPL_W + tx] = v >= thresh ? 1 : 0;
+      const sx0 = bx + Math.floor((tx * bw) / TMPL_W);
+      const sx1 = Math.max(sx0 + 1, bx + Math.floor(((tx + 1) * bw) / TMPL_W));
+      let sum = 0;
+      let cnt = 0;
+      for (let sy = sy0; sy < sy1 && sy < by + bh; sy++) {
+        for (let sx = sx0; sx < sx1 && sx < bx + bw; sx++) {
+          sum += isGray ? rgbaOrGray[sy * stride + sx] : rgbaOrGray[(sy * stride + sx) * 4];
+          cnt++;
+        }
+      }
+      vec[ty * TMPL_W + tx] = cnt > 0 && sum / cnt >= thresh ? 1 : 0;
     }
   }
   return vec;
@@ -121,14 +183,22 @@ function resampleBinaryRegion(rgbaOrGray, stride, bx, by, bw, bh, thresh, isGray
 
 function otsuThreshold(gray) {
   const hist = new Uint32Array(256);
-  for (let i = 0; i < gray.length; i++) hist[gray[i]]++;
+  let minV = 255;
+  let maxV = 0;
+  for (let i = 0; i < gray.length; i++) {
+    const v = gray[i];
+    hist[v]++;
+    if (v < minV) minV = v;
+    if (v > maxV) maxV = v;
+  }
+  if (maxV - minV < 26) return -1; // Flat/blank crop (no visible text)
   const total = gray.length;
   let sum = 0;
   for (let i = 0; i < 256; i++) sum += i * hist[i];
   let sumB = 0;
   let wB = 0;
   let maxVar = 0;
-  let threshold = 145;
+  let threshold = Math.round((minV + maxV) * 0.52);
   for (let t = 0; t < 256; t++) {
     wB += hist[t];
     if (wB === 0) continue;
@@ -143,73 +213,230 @@ function otsuThreshold(gray) {
       threshold = t;
     }
   }
-  return Math.max(120, Math.min(215, threshold));
+  return Math.max(55, Math.min(225, threshold));
 }
 
-function matchGlyph(vec, aspect, templates, allowedChars) {
+function matchGlyph(vec, dilated, aspect, templates, allowedChars) {
+  let vecMass = 0;
+  for (let i = 0; i < vec.length; i++) vecMass += vec[i];
+  if (vecMass === 0) return { ch: '', score: 0 };
+
   let bestChar = '';
   let bestScore = -1;
   for (const t of templates) {
     if (!allowedChars.has(t.ch)) continue;
-    // Aspect ratio penalty avoids confusing '1' with '0'/'8'
-    const aspectDiff = Math.abs(aspect - t.aspect);
-    if (t.ch === '1' && aspect > 0.65) continue;
-    if (t.ch !== '1' && aspect < 0.28) continue;
+    if (t.ch === '1' && aspect > 0.68) continue;
+    if (t.ch !== '1' && aspect < 0.24) continue;
 
     let inter = 0;
     let union = 0;
+    let softA = 0;
+    let softB = 0;
     for (let i = 0; i < vec.length; i++) {
-      const a = vec[i] > 0.5;
-      const b = t.vec[i] > 0.5;
+      const a = vec[i];
+      const b = t.vec[i];
       if (a && b) inter++;
       if (a || b) union++;
+      if (a && t.dilated[i]) softA++;
+      if (b && dilated[i]) softB++;
     }
     const iou = union > 0 ? inter / union : 0;
-    const score = iou - aspectDiff * 0.22;
+    const softDice = (softA + softB) / (vecMass + t.mass);
+    const aspectDiff = Math.abs(aspect - t.aspect);
+    const score = iou * 0.48 + softDice * 0.52 - aspectDiff * 0.2;
     if (score > bestScore) {
       bestScore = score;
       bestChar = t.ch;
     }
   }
-  return { ch: bestChar, score: bestScore };
+  return { ch: bestChar, score: Math.max(0, Math.min(1, bestScore)) };
 }
 
-function readRoiCanvas(cropCanvas, kind, templates) {
+function splitWideBox(bin, w, h, box, medH, depth = 0) {
+  if (depth >= 2 || box.w <= Math.max(12, medH * 0.98)) return [box];
+  const minSplit = box.x + Math.max(4, Math.floor(box.w * 0.26));
+  const maxSplit = box.x + Math.min(box.w - 4, Math.floor(box.w * 0.74));
+  let bestX = -1;
+  let bestCount = Infinity;
+  for (let x = minSplit; x <= maxSplit; x++) {
+    let c = 0;
+    for (let y = box.y; y < box.y + box.h; y++) {
+      if (bin[y * w + x]) c++;
+    }
+    if (c < bestCount) {
+      bestCount = c;
+      bestX = x;
+    }
+  }
+  // Only split if there is a clear valley
+  if (bestX < 0 || bestCount > box.h * 0.42) return [box];
+  const makeSub = (sx, ex) => {
+    let minY = h;
+    let maxY = -1;
+    let minX = w;
+    let maxX = -1;
+    for (let y = box.y; y < box.y + box.h; y++) {
+      for (let x = sx; x <= ex; x++) {
+        if (bin[y * w + x]) {
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+        }
+      }
+    }
+    if (maxY < minY || maxX < minX) return null;
+    return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+  };
+  const left = makeSub(box.x, bestX - 1);
+  const right = makeSub(bestX + 1, box.x + box.w - 1);
+  if (!left || !right) return [box];
+  return [
+    ...splitWideBox(bin, w, h, left, medH, depth + 1),
+    ...splitWideBox(bin, w, h, right, medH, depth + 1)
+  ];
+}
+
+function buildBinaryThumb(bin, w, h, outCanvas) {
+  const tw = 76;
+  const th = 28;
+  outCanvas.width = tw;
+  outCanvas.height = th;
+  const ctx = outCanvas.getContext('2d');
+  const img = ctx.createImageData(tw, th);
+  const d = img.data;
+  for (let y = 0; y < th; y++) {
+    const sy = Math.min(h - 1, Math.floor((y * h) / th));
+    for (let x = 0; x < tw; x++) {
+      const sx = Math.min(w - 1, Math.floor((x * w) / tw));
+      const v = bin[sy * w + sx] ? 255 : 16;
+      const p = (y * tw + x) * 4;
+      d[p] = v;
+      d[p + 1] = v;
+      d[p + 2] = v;
+      d[p + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return outCanvas.toDataURL('image/png');
+}
+
+function extractBinary(rgba, w, h, { polarity = 'light', thresholdBias = 0 } = {}) {
+  const gray = new Uint8Array(w * h);
+  let borderSum = 0;
+  let borderCnt = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const p = i * 4;
+      const r = rgba[p];
+      const g = rgba[p + 1];
+      const b = rgba[p + 2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const maxCh = Math.max(r, g, b);
+      const minCh = Math.min(r, g, b);
+      const sat = maxCh - minCh;
+      // Boost clean white/silver & warm gold HUD digits while suppressing saturated red/blue bars
+      const isGold = r > 175 && g > 140 && b < 155;
+      const score = isGold ? lum * 1.12 : lum - sat * 0.36;
+      const v = Math.max(0, Math.min(255, Math.round(score)));
+      gray[i] = v;
+      if (y === 0 || y === h - 1 || x === 0 || x === w - 1) {
+        borderSum += v;
+        borderCnt++;
+      }
+    }
+  }
+
+  let effectivePolarity = polarity;
+  if (polarity === 'auto') {
+    const borderMean = borderCnt > 0 ? borderSum / borderCnt : 0;
+    effectivePolarity = borderMean > 135 ? 'dark' : 'light';
+  }
+
+  const base = effectivePolarity === 'dark'
+    ? (() => {
+        const inv = new Uint8Array(gray.length);
+        for (let i = 0; i < gray.length; i++) inv[i] = 255 - gray[i];
+        return inv;
+      })()
+    : gray;
+
+  const autoT = otsuThreshold(base);
+  const bin = new Uint8Array(w * h);
+  if (autoT < 0) {
+    return { bin, thresh: -1, flat: true, fgRatio: 0 };
+  }
+  const thresh = Math.max(40, Math.min(238, autoT + Math.round(thresholdBias)));
+
+  let active = 0;
+  for (let i = 0; i < base.length; i++) {
+    if (base[i] >= thresh) {
+      bin[i] = 1;
+      active++;
+    }
+  }
+
+  // Remove isolated 1px speckles
+  const clean = new Uint8Array(w * h);
+  let fg = 0;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = y * w + x;
+      if (!bin[idx]) continue;
+      const nb =
+        bin[idx - 1] +
+        bin[idx + 1] +
+        bin[idx - w] +
+        bin[idx + w];
+      if (nb >= 1) {
+        clean[idx] = 1;
+        fg++;
+      }
+    }
+  }
+
+  // Remove full-width top/bottom 1-3px border bars accidentally captured in ROI
+  for (let y = 0; y < h; y++) {
+    let rowSum = 0;
+    for (let x = 0; x < w; x++) rowSum += clean[y * w + x];
+    if (rowSum > w * 0.88) {
+      for (let x = 0; x < w; x++) clean[y * w + x] = 0;
+    }
+  }
+
+  return { bin: clean, thresh, flat: false, fgRatio: fg / (w * h) };
+}
+
+function readRoiCanvas(cropCanvas, thumbCanvas, kind, templates, opts) {
   const w = cropCanvas.width;
   const h = cropCanvas.height;
   const ctx = cropCanvas.getContext('2d', { willReadFrequently: true });
   const rgba = ctx.getImageData(0, 0, w, h).data;
 
-  // High-contrast bright-channel extraction (preserves white, cyan, gold, and bright red HUD text)
-  const gray = new Uint8Array(w * h);
-  for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
-    const r = rgba[p];
-    const g = rgba[p + 1];
-    const b = rgba[p + 2];
-    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-    const maxCh = Math.max(r, g, b);
-    gray[i] = Math.round(lum * 0.55 + maxCh * 0.45);
+  const { bin, flat, fgRatio } = extractBinary(rgba, w, h, opts);
+  const previewUrl = buildBinaryThumb(bin, w, h, thumbCanvas);
+
+  if (flat || fgRatio < 0.015) {
+    return { text: '', value: null, confidence: 0, reason: 'Kosong / kontras kurang', previewUrl };
+  }
+  if (fgRatio > 0.72) {
+    return { text: '', value: null, confidence: 0, reason: 'Terlalu terang (geser threshold +)', previewUrl };
   }
 
-  const thresh = otsuThreshold(gray);
-  const bin = new Uint8Array(w * h);
   const colCounts = new Uint16Array(w);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const idx = y * w + x;
-      if (gray[idx] >= thresh) {
-        bin[idx] = 255;
-        colCounts[x]++;
-      }
+      if (bin[y * w + x]) colCounts[x]++;
     }
   }
 
-  // Segment horizontal character spans
+  const minCol = h > 54 ? 2 : 1;
   const spans = [];
   let inRun = false;
   let startX = 0;
   for (let x = 0; x < w; x++) {
-    const active = colCounts[x] >= 2;
+    const active = colCounts[x] >= minCol;
     if (active && !inRun) {
       inRun = true;
       startX = x;
@@ -220,66 +447,88 @@ function readRoiCanvas(cropCanvas, kind, templates) {
   }
   if (inRun && w - startX >= 2) spans.push([startX, w - 1]);
 
-  if (spans.length === 0) return { text: '', value: null, confidence: 0 };
+  if (!spans.length) {
+    return { text: '', value: null, confidence: 0, reason: 'Tidak ada angka terdeteksi', previewUrl };
+  }
 
-  const allowed =
-    kind === 'gold'
-      ? new Set(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'K'])
-      : new Set(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
-
-  // Measure median glyph height to distinguish '.' and ':' from full digits
-  const boxes = [];
+  const rawBoxes = [];
+  let globalMinY = h;
   for (const [sx, ex] of spans) {
     let minY = h;
     let maxY = -1;
     let filled = 0;
     for (let y = 0; y < h; y++) {
       for (let x = sx; x <= ex; x++) {
-        if (bin[y * w + x] > 0) {
+        if (bin[y * w + x]) {
           filled++;
           if (y < minY) minY = y;
           if (y > maxY) maxY = y;
         }
       }
     }
-    if (maxY < minY) continue;
+    if (maxY < minY || filled < 6) continue;
     const bw = ex - sx + 1;
     const bh = maxY - minY + 1;
-    if (bh < 3 || bh > h * 0.96 || bw > w * 0.72) continue;
-    boxes.push({ x: sx, y: minY, w: bw, h: bh, filled });
+    if (bh < 4 || bh > h * 0.99 || bw > w * 0.96) continue;
+    if (minY < globalMinY) globalMinY = minY;
+    rawBoxes.push({ x: sx, y: minY, w: bw, h: bh, filled });
   }
 
-  if (boxes.length === 0) return { text: '', value: null, confidence: 0 };
+  if (!rawBoxes.length) {
+    return { text: '', value: null, confidence: 0, reason: 'Kotak terlalu sempit / penuh', previewUrl };
+  }
 
-  const sortedHeights = boxes.map((b) => b.h).sort((a, b) => a - b);
-  const medH = sortedHeights[Math.floor(sortedHeights.length * 0.65)] || h * 0.5;
+  const sortedH = rawBoxes.map((b) => b.h).sort((a, b) => a - b);
+  const medH = sortedH[Math.floor(sortedH.length * 0.65)] || h * 0.5;
+
+  // Split glued/touching digits
+  const boxes = [];
+  for (const b of rawBoxes) {
+    if (b.h >= medH * 0.65 && b.w > medH * 0.98) {
+      boxes.push(...splitWideBox(bin, w, h, b, medH));
+    } else {
+      boxes.push(b);
+    }
+  }
+
+  const allowed =
+    kind === 'gold'
+      ? new Set(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'K'])
+      : new Set(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+
   let out = '';
   let confSum = 0;
   let confCount = 0;
-
   for (const b of boxes) {
-    // Decimal dot in gold (e.g., 42.3K): small square near bottom
-    if (kind === 'gold' && b.h < medH * 0.42 && b.w < medH * 0.45 && b.y > h * 0.45) {
+    const midCenterY = b.y + b.h / 2;
+    // Decimal dot in gold (e.g., 10.2K, 48.6K)
+    if (kind === 'gold' && b.h < medH * 0.52 && b.w < medH * 0.55 && midCenterY > globalMinY + medH * 0.42) {
       out += '.';
       continue;
     }
-    // Colon in clock (e.g., 12:34): narrow vertical box with a middle gap
-    if (kind === 'clock' && b.w < medH * 0.45 && b.h >= medH * 0.35) {
-      const midY = Math.floor(b.y + b.h / 2);
-      let midPixels = 0;
-      for (let x = b.x; x < b.x + b.w; x++) {
-        if (bin[midY * w + x] > 0) midPixels++;
+    // Colon in clock (e.g., 04:06, 12:34) — tolerant to 1 compression pixel in middle
+    if (kind === 'clock' && b.w < medH * 0.52 && b.h >= medH * 0.3) {
+      const midY0 = Math.max(b.y, Math.floor(b.y + b.h * 0.42));
+      const midY1 = Math.min(b.y + b.h - 1, Math.floor(b.y + b.h * 0.58));
+      let midFg = 0;
+      let midTot = 0;
+      for (let y = midY0; y <= midY1; y++) {
+        for (let x = b.x; x < b.x + b.w; x++) {
+          midFg += bin[y * w + x];
+          midTot++;
+        }
       }
-      if (midPixels === 0) {
+      if (midTot > 0 && midFg / midTot < 0.25) {
         out += ':';
         continue;
       }
     }
-    if (b.h < medH * 0.48) continue;
+    if (b.h < medH * 0.46) continue;
 
-    const vec = resampleBinaryRegion(bin, w, b.x, b.y, b.w, b.h, 128, true);
-    const matched = matchGlyph(vec, b.w / b.h, templates, allowed);
-    if (matched.score >= 0.24 && matched.ch) {
+    const vec = resampleBinaryRegion(bin, w, b.x, b.y, b.w, b.h, 1, true);
+    const dil = dilate1(vec, TMPL_W, TMPL_H);
+    const matched = matchGlyph(vec, dil, b.w / b.h, templates, allowed);
+    if (matched.score >= 0.32 && matched.ch) {
       out += matched.ch;
       confSum += matched.score;
       confCount++;
@@ -287,34 +536,41 @@ function readRoiCanvas(cropCanvas, kind, templates) {
   }
 
   const confidence = confCount > 0 ? Math.min(1, confSum / confCount) : 0;
-  return parseFieldText(out, kind, confidence);
+  const parsed = parseFieldText(out, kind, confidence);
+  return { ...parsed, previewUrl };
 }
 
 function parseFieldText(rawText, kind, confidence) {
   const clean = String(rawText || '').trim();
-  if (!clean || confidence < 0.28) return { text: clean, value: null, confidence };
+  if (!clean) {
+    return { text: '', value: null, confidence, reason: 'Karakter tidak terbaca' };
+  }
+  if (confidence < 0.36) {
+    return { text: clean, value: null, confidence, reason: `Keyakinan rendah (${Math.round(confidence * 100)}%)` };
+  }
 
   if (kind === 'int') {
     const digits = clean.replace(/[^0-9]/g, '');
-    if (!digits || digits.length > 3) return { text: clean, value: null, confidence };
-    return { text: digits, value: Number(digits), confidence };
+    if (!digits || digits.length > 3) {
+      return { text: clean, value: null, confidence, reason: 'Format angka salah' };
+    }
+    return { text: digits, value: Number(digits), confidence, reason: 'OK' };
   }
 
   if (kind === 'gold') {
-    // Matches "42.3K", "42.3", "850", "102.4K"
-    const m = clean.match(/^(\d{1,3})(?:\.(\d))?K?$/i);
+    const m = clean.match(/(\d{1,3})(?:\.(\d))?K?/i);
     if (m) {
       const whole = Number(m[1]);
       const dec = m[2] !== undefined ? Number(m[2]) : null;
       const hasK = clean.toUpperCase().includes('K') || dec !== null;
       const val = hasK ? Math.round((whole + (dec || 0) / 10) * 1000) : whole;
-      return { text: hasK ? `${whole}.${dec ?? 0}K` : String(val), value: val, confidence };
+      return { text: hasK ? `${whole}.${dec ?? 0}K` : String(val), value: val, confidence, reason: 'OK' };
     }
-    return { text: clean, value: null, confidence };
+    return { text: clean, value: null, confidence, reason: 'Format gold salah' };
   }
 
   if (kind === 'clock') {
-    const m = clean.match(/^(\d{1,2}):?(\d{2})$/);
+    const m = clean.match(/(\d{1,2}):?(\d{2})/);
     if (m) {
       const mins = Number(m[1]);
       const secs = Number(m[2]);
@@ -322,14 +578,15 @@ function parseFieldText(rawText, kind, confidence) {
         return {
           text: `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`,
           value: mins * 60 + secs,
-          confidence
+          confidence,
+          reason: 'OK'
         };
       }
     }
-    return { text: clean, value: null, confidence };
+    return { text: clean, value: null, confidence, reason: 'Format jam MM:SS salah' };
   }
 
-  return { text: clean, value: null, confidence };
+  return { text: clean, value: null, confidence, reason: 'Format tidak dikenal' };
 }
 
 export class MlbbSpectatorOcrController {
@@ -345,17 +602,25 @@ export class MlbbSpectatorOcrController {
     this.videoEl.muted = true;
     this.videoEl.playsInline = true;
     this.videoEl.autoplay = true;
+    this.videoEl.loop = true;
+
+    this.imageEl = null;
+    this.objectUrl = '';
+    this.mediaMode = 'none'; // 'none' | 'stream' | 'video-file' | 'image-file'
 
     this.cropCanvas = document.createElement('canvas');
     this.cropCtx = this.cropCanvas.getContext('2d', { willReadFrequently: true });
+    this.thumbCanvas = document.createElement('canvas');
     this.templates = null;
 
     this.stream = null;
     this.regions = structuredClone(OCR_PRESETS['mlbb-16-9'].regions);
     this.selectedKey = 'killsA';
     this.autoSyncEnabled = false;
+    this.polarity = 'light';
+    this.thresholdBias = 0;
     this.lastReadings = {};
-    this.stabilityBuffer = {}; // key -> { val, streak }
+    this.stabilityBuffer = {};
     this.lastSentValues = {};
 
     this.rafId = 0;
@@ -371,6 +636,16 @@ export class MlbbSpectatorOcrController {
     }
   }
 
+  setOptions({ polarity, thresholdBias } = {}) {
+    if (polarity && ['auto', 'light', 'dark'].includes(polarity)) {
+      this.polarity = polarity;
+    }
+    if (thresholdBias !== undefined && Number.isFinite(Number(thresholdBias))) {
+      this.thresholdBias = Math.max(-50, Math.min(50, Math.round(Number(thresholdBias))));
+    }
+    if (this.isActive()) this.runOcrPass();
+  }
+
   setRegions(regions) {
     if (!regions || typeof regions !== 'object') return;
     const merged = structuredClone(OCR_PRESETS['mlbb-16-9'].regions);
@@ -381,19 +656,41 @@ export class MlbbSpectatorOcrController {
     }
     this.regions = merged;
     this.drawPreview();
+    if (this.mediaMode === 'image-file') this.runOcrPass();
   }
 
   setAutoSync(enabled) {
     this.autoSyncEnabled = Boolean(enabled);
     if (!enabled) {
       this.stabilityBuffer = {};
+    } else {
       this.lastSentValues = {};
     }
     this.emitStatus();
   }
 
+  resetSyncCache() {
+    this.stabilityBuffer = {};
+    this.lastSentValues = {};
+  }
+
   isActive() {
-    return Boolean(this.stream && this.stream.active);
+    if (this.mediaMode === 'stream') return Boolean(this.stream && this.stream.active);
+    if (this.mediaMode === 'video-file') return Boolean(this.videoEl && this.videoEl.src);
+    if (this.mediaMode === 'image-file') return Boolean(this.imageEl && this.imageEl.complete && this.imageEl.naturalWidth > 0);
+    return false;
+  }
+
+  getSourceElement() {
+    if (this.mediaMode === 'image-file') return this.imageEl;
+    return this.videoEl;
+  }
+
+  getSourceSize() {
+    if (this.mediaMode === 'image-file' && this.imageEl) {
+      return { w: this.imageEl.naturalWidth || 0, h: this.imageEl.naturalHeight || 0 };
+    }
+    return { w: this.videoEl.videoWidth || 0, h: this.videoEl.videoHeight || 0 };
   }
 
   async listVideoDevices() {
@@ -407,8 +704,10 @@ export class MlbbSpectatorOcrController {
   }
 
   async startScreenCapture() {
-    if (!navigator.mediaDevices?.getDisplayMedia) {
-      throw new Error('Browser tidak mendukung Screen / Window Capture (gunakan Chrome/Edge terbaru).');
+    if (!window.isSecureContext || !navigator.mediaDevices?.getDisplayMedia) {
+      throw new Error(
+        'Browser memblokir Screen Capture pada alamat HTTP LAN. Buka Admin melalui http://localhost:3456 atau http://127.0.0.1:3456 di PC penangkap layar MLBB (atau gunakan HTTPS).'
+      );
     }
     this.stop();
     const stream = await navigator.mediaDevices.getDisplayMedia({
@@ -419,8 +718,10 @@ export class MlbbSpectatorOcrController {
   }
 
   async startCameraCapture(deviceId = '') {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error('Browser tidak mendukung Camera / OBS Virtual Cam capture.');
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      throw new Error(
+        'Browser memblokir Virtual Cam / Capture Card pada alamat HTTP LAN. Buka Admin melalui http://localhost:3456 atau http://127.0.0.1:3456 di PC OBS (atau gunakan HTTPS).'
+      );
     }
     this.stop();
     const constraints = {
@@ -436,18 +737,55 @@ export class MlbbSpectatorOcrController {
     await this.attachStream(stream, 'Capture Card / OBS Virtual Cam');
   }
 
+  async startImageFile(file) {
+    this.stop();
+    const url = URL.createObjectURL(file);
+    this.objectUrl = url;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error('Gagal memuat gambar screenshot.'));
+      img.src = url;
+    });
+    this.ensureTemplates();
+    this.imageEl = img;
+    this.mediaMode = 'image-file';
+    this.sourceLabel = `Tes Gambar: ${file.name}`;
+    this.resetSyncCache();
+    this.drawPreview();
+    this.runOcrPass();
+    this.emitStatus();
+  }
+
+  async startVideoFile(file) {
+    this.stop();
+    const url = URL.createObjectURL(file);
+    this.objectUrl = url;
+    this.ensureTemplates();
+    this.videoEl.srcObject = null;
+    this.videoEl.src = url;
+    this.mediaMode = 'video-file';
+    this.sourceLabel = `Tes Video: ${file.name}`;
+    await this.videoEl.play();
+    this.resetSyncCache();
+    this.startLoops();
+    this.emitStatus();
+  }
+
   async attachStream(stream, sourceLabel) {
     this.ensureTemplates();
     this.stream = stream;
+    this.mediaMode = 'stream';
     this.sourceLabel = sourceLabel;
+    this.videoEl.src = '';
     this.videoEl.srcObject = stream;
     const track = stream.getVideoTracks()[0];
     if (track) {
       track.addEventListener('ended', () => this.stop());
     }
     await this.videoEl.play();
-    this.stabilityBuffer = {};
-    this.lastSentValues = {};
+    this.resetSyncCache();
     this.startLoops();
     this.emitStatus();
   }
@@ -462,24 +800,31 @@ export class MlbbSpectatorOcrController {
       this.stream = null;
     }
     this.videoEl.srcObject = null;
+    this.videoEl.removeAttribute('src');
+    this.imageEl = null;
+    if (this.objectUrl) {
+      URL.revokeObjectURL(this.objectUrl);
+      this.objectUrl = '';
+    }
+    this.mediaMode = 'none';
     this.drawPreview();
     this.emitStatus();
   }
 
   emitStatus() {
     const running = this.isActive();
-    const vw = this.videoEl.videoWidth || 0;
-    const vh = this.videoEl.videoHeight || 0;
+    const { w, h } = this.getSourceSize();
     this.onStatus({
       connected: running,
+      mediaMode: this.mediaMode,
       autoSync: this.autoSyncEnabled,
-      sourceLabel: running ? `${this.sourceLabel} (${vw}×${vh})` : 'Belum tersambung'
+      sourceLabel: running ? `${this.sourceLabel} (${w}×${h})` : 'Belum tersambung'
     });
   }
 
   startLoops() {
     const drawFrame = () => {
-      if (!this.isActive()) return;
+      if (!this.isActive() || this.mediaMode === 'image-file') return;
       this.drawPreview();
       this.rafId = requestAnimationFrame(drawFrame);
     };
@@ -494,21 +839,21 @@ export class MlbbSpectatorOcrController {
     const cw = this.canvasEl.width;
     const ch = this.canvasEl.height;
     const ctx = this.ctx;
+    const { w: sw } = this.getSourceSize();
 
     ctx.clearRect(0, 0, cw, ch);
-    if (this.isActive() && this.videoEl.videoWidth > 0) {
-      ctx.drawImage(this.videoEl, 0, 0, cw, ch);
+    if (this.isActive() && sw > 0) {
+      ctx.drawImage(this.getSourceElement(), 0, 0, cw, ch);
     } else {
       ctx.fillStyle = '#090612';
       ctx.fillRect(0, 0, cw, ch);
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillStyle = 'rgba(255,255,255,0.58)';
       ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('Hubungkan OBS Virtual Cam / Capture Card / Window Spectator MLBB untuk kalibrasi kotak OCR', cw / 2, ch / 2);
+      ctx.fillText('Hubungkan OBS Virtual Cam / Layar Spectator MLBB / Tes Gambar untuk kalibrasi kotak OCR', cw / 2, ch / 2);
     }
 
-    // Draw interactive ROI boxes
     for (const def of OCR_FIELD_DEFS) {
       const r = this.regions[def.key];
       if (!r) continue;
@@ -520,23 +865,22 @@ export class MlbbSpectatorOcrController {
 
       ctx.save();
       ctx.strokeStyle = def.color;
-      ctx.lineWidth = isSel ? 2.5 : 1.6;
-      ctx.fillStyle = isSel ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.22)';
+      ctx.lineWidth = isSel ? 2.4 : 1.6;
+      ctx.fillStyle = isSel ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.16)';
       ctx.fillRect(rx, ry, rw, rh);
       ctx.strokeRect(rx, ry, rw, rh);
 
-      // Resize handle on bottom-right corner
+      const handle = Math.min(7, Math.max(4, Math.min(rw, rh) * 0.35));
       ctx.fillStyle = def.color;
-      ctx.fillRect(rx + rw - 7, ry + rh - 7, 7, 7);
+      ctx.fillRect(rx + rw - handle, ry + rh - handle, handle, handle);
 
-      // Compact tag above or below ROI
       const reading = this.lastReadings[def.key];
-      const valTag = reading?.text ? `: ${reading.text}` : '';
+      const valTag = reading?.value !== null && reading?.value !== undefined ? `: ${reading.text}` : '';
       const label = `${def.label}${valTag}`;
       ctx.font = '700 10.5px "Chakra Petch", sans-serif';
       const tw = ctx.measureText(label).width + 8;
       const tagY = ry > 18 ? ry - 16 : ry + rh + 2;
-      ctx.fillStyle = 'rgba(8, 5, 16, 0.88)';
+      ctx.fillStyle = 'rgba(8, 5, 16, 0.9)';
       ctx.fillRect(rx, tagY, tw, 15);
       ctx.fillStyle = def.color;
       ctx.textAlign = 'left';
@@ -547,14 +891,15 @@ export class MlbbSpectatorOcrController {
   }
 
   runOcrPass() {
-    if (!this.isActive() || this.videoEl.videoWidth < 64) return;
+    const { w: vw, h: vh } = this.getSourceSize();
+    if (!this.isActive() || vw < 64) return;
     this.ensureTemplates();
 
-    const vw = this.videoEl.videoWidth;
-    const vh = this.videoEl.videoHeight;
+    const srcEl = this.getSourceElement();
     const readings = {};
     const verifiedPayload = {};
     let hasUpdates = false;
+    const isStaticImage = this.mediaMode === 'image-file';
 
     for (const def of OCR_FIELD_DEFS) {
       const r = this.regions[def.key];
@@ -564,38 +909,75 @@ export class MlbbSpectatorOcrController {
       const sw = Math.max(8, Math.floor(r.w * vw));
       const sh = Math.max(8, Math.floor(r.h * vh));
 
-      const scale = 3;
-      this.cropCanvas.width = Math.min(360, sw * scale);
-      this.cropCanvas.height = Math.min(180, sh * scale);
+      // Normalize crop height to ~52px for clean, font-matched segmentation regardless of 720p/1080p/4K
+      const targetH = 52;
+      const scale = Math.max(2, Math.min(5, targetH / sh));
+      this.cropCanvas.width = Math.min(360, Math.max(24, Math.round(sw * scale)));
+      this.cropCanvas.height = Math.min(120, Math.max(24, Math.round(sh * scale)));
       this.cropCtx.imageSmoothingEnabled = true;
-      this.cropCtx.drawImage(this.videoEl, sx, sy, sw, sh, 0, 0, this.cropCanvas.width, this.cropCanvas.height);
+      this.cropCtx.imageSmoothingQuality = 'high';
+      this.cropCtx.drawImage(srcEl, sx, sy, sw, sh, 0, 0, this.cropCanvas.width, this.cropCanvas.height);
 
-      const res = readRoiCanvas(this.cropCanvas, def.kind, this.templates);
+      const res = readRoiCanvas(this.cropCanvas, this.thumbCanvas, def.kind, this.templates, {
+        polarity: this.polarity,
+        thresholdBias: this.thresholdBias
+      });
       readings[def.key] = res;
 
-      // 2-frame stability check before emitting to backend API
       if (res.value !== null && res.value >= 0 && res.value <= def.max) {
-        const buf = this.stabilityBuffer[def.key];
-        if (buf && buf.val === res.value) {
-          buf.streak += 1;
-        } else {
-          this.stabilityBuffer[def.key] = { val: res.value, streak: 1 };
-        }
-        if (this.stabilityBuffer[def.key].streak >= 2 && this.lastSentValues[def.key] !== res.value) {
+        if (isStaticImage) {
           const apiField = def.key === 'clock' ? 'gameTimeSec' : def.key;
           verifiedPayload[apiField] = res.value;
-          this.lastSentValues[def.key] = res.value;
-          hasUpdates = true;
+          if (this.lastSentValues[def.key] !== res.value) {
+            hasUpdates = true;
+          }
+        } else {
+          const buf = this.stabilityBuffer[def.key];
+          if (buf && buf.val === res.value) {
+            buf.streak += 1;
+          } else {
+            this.stabilityBuffer[def.key] = { val: res.value, streak: 1 };
+          }
+          if (this.stabilityBuffer[def.key].streak >= 2 && this.lastSentValues[def.key] !== res.value) {
+            const apiField = def.key === 'clock' ? 'gameTimeSec' : def.key;
+            verifiedPayload[apiField] = res.value;
+            this.lastSentValues[def.key] = res.value;
+            hasUpdates = true;
+          }
         }
       }
     }
 
     this.lastReadings = readings;
     this.onReading(readings);
+    if (isStaticImage) this.drawPreview();
 
-    if (this.autoSyncEnabled && hasUpdates) {
+    if (this.autoSyncEnabled && hasUpdates && Object.keys(verifiedPayload).length > 0) {
       this.onTelemetryReady({ source: 'browser-ocr', ...verifiedPayload });
     }
+  }
+
+  forcePushNow() {
+    if (!this.isActive()) {
+      throw new Error('Belum ada sumber video / gambar aktif.');
+    }
+    this.runOcrPass();
+    const payload = { source: 'browser-ocr', forceSync: true };
+    let count = 0;
+    for (const def of OCR_FIELD_DEFS) {
+      const r = this.lastReadings[def.key];
+      if (r && r.value !== null && r.value >= 0 && r.value <= def.max) {
+        const apiField = def.key === 'clock' ? 'gameTimeSec' : def.key;
+        payload[apiField] = r.value;
+        this.lastSentValues[def.key] = r.value;
+        count++;
+      }
+    }
+    if (!count) {
+      throw new Error('Belum ada angka OCR yang terbaca valid. Geser kotak tepat ke angka lalu cek preview hitam-putih.');
+    }
+    this.onTelemetryReady(payload);
+    return count;
   }
 
   bindCanvasPointer() {
@@ -611,14 +993,15 @@ export class MlbbSpectatorOcrController {
 
     this.canvasEl.addEventListener('pointerdown', (e) => {
       const { nx, ny } = toNorm(e);
-      // Hit-test reverse order so top-most drawn box wins
       for (let i = OCR_FIELD_DEFS.length - 1; i >= 0; i--) {
         const key = OCR_FIELD_DEFS[i].key;
         const r = this.regions[key];
         if (!r) continue;
         if (nx >= r.x && nx <= r.x + r.w && ny >= r.y && ny <= r.y + r.h) {
           this.selectedKey = key;
-          const nearResize = nx >= r.x + r.w - 0.018 && ny >= r.y + r.h - 0.025;
+          const rxPad = Math.min(0.015, Math.max(0.006, r.w * 0.35));
+          const ryPad = Math.min(0.022, Math.max(0.009, r.h * 0.35));
+          const nearResize = nx >= r.x + r.w - rxPad && ny >= r.y + r.h - ryPad;
           this.dragState = {
             key,
             mode: nearResize ? 'resize' : 'move',
@@ -646,16 +1029,18 @@ export class MlbbSpectatorOcrController {
         r.x = Math.max(0, Math.min(1 - o.w, o.x + dx));
         r.y = Math.max(0, Math.min(1 - o.h, o.y + dy));
       } else {
-        r.w = Math.max(0.018, Math.min(1 - o.x, o.w + dx));
-        r.h = Math.max(0.018, Math.min(1 - o.y, o.h + dy));
+        r.w = Math.max(0.006, Math.min(1 - o.x, o.w + dx));
+        r.h = Math.max(0.01, Math.min(1 - o.y, o.h + dy));
       }
       this.drawPreview();
+      if (this.mediaMode === 'image-file') this.runOcrPass();
     });
 
     const finishDrag = () => {
       if (!this.dragState) return;
       this.dragState = null;
       this.onRegionsChanged(structuredClone(this.regions));
+      if (this.isActive()) this.runOcrPass();
     };
 
     this.canvasEl.addEventListener('pointerup', finishDrag);

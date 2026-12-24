@@ -3965,8 +3965,8 @@ code {
 
 .ocr-readings-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+  gap: 8px;
 }
 
 .ocr-read-chip {
@@ -3977,13 +3977,58 @@ code {
   font-size: 11px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
+}
+
+.ocr-read-chip.is-ok {
+  border-color: rgba(16, 185, 129, 0.55);
+}
+
+.ocr-read-chip.is-warn {
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.ocr-read-chip.is-bad {
+  border-color: rgba(239, 68, 68, 0.5);
 }
 
 .ocr-read-chip b {
   font-family: 'Chakra Petch', monospace;
-  font-size: 14px;
+  font-size: 15px;
   color: #ffffff;
+}
+
+.ocr-bin-thumb {
+  width: 100%;
+  height: 28px;
+  object-fit: contain;
+  background: #050508;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+  image-rendering: pixelated;
+  display: block;
+}
+
+.ocr-read-reason {
+  font-size: 9.5px;
+  line-height: 1.2;
+  opacity: 0.72;
+}
+
+.ocr-warn-banner,
+.ocr-diag-alert {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  line-height: 1.4;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fde68a;
+}
+
+.ocr-warn-banner.is-hidden,
+.ocr-diag-alert.is-hidden {
+  display: none;
 }
 
 .hud-api-sample {

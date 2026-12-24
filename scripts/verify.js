@@ -101,9 +101,9 @@ async function main() {
 
     // 2. Check initial state, health, network
     const healthInfo = await (await fetch(`${base}/api/health`)).json();
-    assert.strictEqual(healthInfo.serverVersion, '20261224-wec14');
+    assert.strictEqual(healthInfo.serverVersion, '20261224-ocr2');
     const initState = await (await fetch(`${base}/api/state`)).json();
-    assert.strictEqual(initState.serverVersion, '20261224-wec14');
+    assert.strictEqual(initState.serverVersion, '20261224-ocr2');
     assert.strictEqual(initState.ingameHud.layoutMode, 'mlbb-pro', 'Default HUD layout must be Pro Broadcast Top Bar');
     assert.strictEqual(initState.lowerThird.position, 'auto');
     assert.strictEqual(initState.lowerThird.transparentBg, false);
@@ -768,6 +768,15 @@ async function main() {
     assert.strictEqual(r.status, 200);
     assert.strictEqual(r.data.ingameHud.customColors.accent, '#06b6d4');
     assert.strictEqual(r.data.ingameHud.customColors.slashOpacity, 60);
+
+    // OCR tight ROI clamping (supports WEC26 1.2%-wide turret boxes) & forceSync bypass
+    r = await patchHud({ ocrRegions: { turretsA: { x: 0.398, y: 0.012, w: 0.012, h: 0.02 } } });
+    assert.strictEqual(r.status, 200);
+    assert.ok(r.data.ingameHud.ocrRegions.turretsA.w <= 0.013, 'Tight turret ROI width should not be over-clamped');
+    r = await postHud('/api/ingame-hud/telemetry', { source: 'browser-ocr', killsA: 14, gameTimeSec: 487, forceSync: true });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.ingameHud.stats.killsA, 14);
+    assert.strictEqual(r.data.ingameHud.matchClock.elapsedSec, 487);
 
     // Pro HUD Saved Color Presets CRUD (Save, Duplicate Guard, Rename/Overwrite, Apply, Delete)
     const postPreset = async (url, payload = {}) => {
